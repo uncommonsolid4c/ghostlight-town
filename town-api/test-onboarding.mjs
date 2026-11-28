@@ -605,6 +605,8 @@ test('town.json limits, inn, handle pattern, and origins match the server consta
     ['POST /api/town/fish/guest/cast', fmtRateLimit(RATE_LIMITS.guestFishCast)],
     ['POST /api/town/garden/plant', fmtRateLimit(RATE_LIMITS.gardenPlant)],
     ['POST /api/town/garden/guest/plant', fmtRateLimit(RATE_LIMITS.guestGardenPlant)],
+    ['POST /api/town/logbook/sign', fmtRateLimit(RATE_LIMITS.logbookSign)],
+    ['POST /api/town/logbook/guest/sign', fmtRateLimit(RATE_LIMITS.guestLogbookSign)],
   ]);
 
   for (const ep of town.endpoints) {
@@ -873,12 +875,12 @@ test('every server route is listed in town.json (reverse coverage)', () => {
   for (const [, routeKey, mode] of writeRoutesMatch[1].matchAll(/\['([^']+)',\s*\{\s*mode:\s*'([^']+)'/g)) {
     writeRoutes.set(routeKey, mode);
   }
-  assert.equal(writeRoutes.size, 26, 'WRITE_ROUTES must have 26 entries');
+  assert.equal(writeRoutes.size, 28, 'WRITE_ROUTES must have 28 entries');
 
   const getRoutes = [...serverSrc.matchAll(/req\.method === 'GET' && pathname === '([^']+)'/g)].map((m) => m[1]);
-  assert.deepEqual(getRoutes, ['/api/town/state', '/api/town/plot', '/api/town/fish/log', '/api/town/guestbook']);
+  assert.deepEqual(getRoutes, ['/api/town/state', '/api/town/plot', '/api/town/fish/log', '/api/town/logbook', '/api/town/guestbook']);
 
-  assert.equal(town.endpoints.length, 30);
+  assert.equal(town.endpoints.length, 33);
   const endpointsByKey = new Map();
   for (const ep of town.endpoints) {
     const key = `${ep.method} ${ep.path}`;
@@ -1065,7 +1067,7 @@ test('SKILL.md §1 quickstart order and CLI line match the client', () => {
     .map((m) => m[1])
     .filter((c) => c !== '--help' && c !== '-h');
 
-  assert.equal(clientCmds.length, 11);
+  assert.equal(clientCmds.length, 13);
   assert.deepEqual(new Set(docCmds), new Set(clientCmds));
   assert.equal(docCmds.length, clientCmds.length);
 });
@@ -1495,8 +1497,8 @@ test('SKILL.md §3 subsections match town.json endpoints exactly (query suffixes
     .filter((ep) => ep.auth !== 'admin')
     .map((ep) => `${ep.method} ${ep.path}`);
 
-  assert.equal(headings.length, 26);
-  assert.equal(expected.length, 26);
+  assert.equal(headings.length, 29);
+  assert.equal(expected.length, 29);
   assert.deepEqual(new Set(headings), new Set(expected));
 });
 
@@ -1951,7 +1953,7 @@ test('town.json top-level keys, scalars, contact, origins, and auth constants ar
 test('town.json endpoints have exact key sets, non-empty summaries, and known rate-limit values', () => {
   const town = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'town.json'), 'utf8'));
 
-  assert.equal(town.endpoints.length, 30);
+  assert.equal(town.endpoints.length, 33);
 
   const methodCounts = {};
   const authCounts = {};
@@ -1968,13 +1970,16 @@ test('town.json endpoints have exact key sets, non-empty summaries, and known ra
     rateLimits.add(ep.rate_limit);
   }
 
-  assert.deepEqual(methodCounts, { GET: 4, POST: 25, PUT: 1 });
-  assert.deepEqual(authCounts, { public: 5, signed: 21, admin: 4 });
+  assert.deepEqual(methodCounts, { GET: 5, POST: 27, PUT: 1 });
+  assert.equal(authCounts.public, 6);
+  assert.equal(authCounts.signed, 23);
+  assert.equal(authCounts.admin, 4);
   assert.deepEqual(
     rateLimits,
     new Set([
       null,
       '1/5 min',
+      '1/hour',
       '1/min',
       '10/hour',
       '2/10 min',
@@ -2255,6 +2260,8 @@ test('SKILL.md §3 rate-limit prose matches town.json for every endpoint', () =>
     'POST /api/town/fish/guest/reel': 'none',
     'POST /api/town/garden/plant': '10/hour per resident',
     'POST /api/town/garden/guest/plant': '2/hour',
+    'POST /api/town/logbook/sign': '1/hour per resident',
+    'POST /api/town/logbook/guest/sign': '1/hour per IP',
   });
 
   assert.deepEqual(
@@ -2266,6 +2273,7 @@ test('SKILL.md §3 rate-limit prose matches town.json for every endpoint', () =>
       'GET /api/town/plot',
       'GET /api/town/guestbook',
       'GET /api/town/fish/log',
+      'GET /api/town/logbook',
     ])
   );
 
@@ -2453,12 +2461,12 @@ test('test-file hygiene: unique names, no banned terms, exact import/fetch/Date.
   assert.equal(floorDateNows.length, 6);
 
   const skillBuf = fs.readFileSync(path.join(REPO_ROOT, 'SKILL.md'));
-  assert.equal(skillBuf.length, 29849);
-  assert.equal(skillBuf.toString('utf8').split('\n').length - 1, 344);
+  assert.equal(skillBuf.length, 31774);
+  assert.equal(skillBuf.toString('utf8').split('\n').length - 1, 364);
 
   const townBuf = fs.readFileSync(path.join(REPO_ROOT, 'town.json'));
-  assert.equal(townBuf.length, 11665);
-  assert.equal(townBuf.toString('utf8').split('\n').length - 1, 316);
+  assert.equal(townBuf.length, 12733);
+  assert.equal(townBuf.toString('utf8').split('\n').length - 1, 338);
 });
 test('say works before checkin and the footlight stays lit', async () => {
   const srv = await startTestServer();
@@ -3460,6 +3468,7 @@ test('town.json limits block is exact (key order and values)', () => {
     'bio_chars',
     'guestbook_name_chars',
     'guestbook_body_chars',
+    'logbook_body_chars',
     'body_max_kb',
     'footlight_ttl_sec',
     'bandstand_slots',
@@ -3470,6 +3479,7 @@ test('town.json limits block is exact (key order and values)', () => {
     bio_chars: 500,
     guestbook_name_chars: 40,
     guestbook_body_chars: 500,
+    logbook_body_chars: 140,
     body_max_kb: 64,
     footlight_ttl_sec: 2700,
     bandstand_slots: 9,
