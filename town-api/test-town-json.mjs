@@ -92,7 +92,7 @@ function formatRateLimit(rule, perIp = false) {
 
 test('endpoints match server.mjs routes and auth modes', () => {
   const serverRoutes = parseServerRoutes();
-  assert.equal(serverRoutes.length, 30, 'Expected 30 routes in server.mjs');
+  assert.equal(serverRoutes.length, 33, 'Expected 33 routes in server.mjs');
 
   const jsonSet = new Set(townJson.endpoints.map((e) => `${e.method} ${e.path}`));
   const serverSet = new Set(serverRoutes.map((r) => `${r.method} ${r.path}`));
@@ -137,6 +137,8 @@ test('endpoint rate_limit strings match RATE_LIMITS in server.mjs', () => {
     'POST /api/town/fish/guest/cast': formatRateLimit(rl.guestFishCast, false),
     'POST /api/town/garden/plant': formatRateLimit(rl.gardenPlant, false),
     'POST /api/town/garden/guest/plant': formatRateLimit(rl.guestGardenPlant, false),
+    'POST /api/town/logbook/sign': formatRateLimit(rl.logbookSign, false),
+    'POST /api/town/logbook/guest/sign': formatRateLimit(rl.guestLogbookSign, false),
   };
 
   for (const ep of townJson.endpoints) {
@@ -378,6 +380,7 @@ test('block key sets are closed (no silent additions or drops)', () => {
     'bio_chars',
     'guestbook_name_chars',
     'guestbook_body_chars',
+    'logbook_body_chars',
     'body_max_kb',
     'footlight_ttl_sec',
     'bandstand_slots',
@@ -480,8 +483,8 @@ test('endpoint method counts and the null rate_limit set', () => {
   for (const ep of townJson.endpoints) {
     counts[ep.method] = (counts[ep.method] || 0) + 1;
   }
-  assert.deepEqual(counts, { GET: 4, POST: 25, PUT: 1 });
-  assert.equal(townJson.endpoints.length, 30);
+  assert.deepEqual(counts, { GET: 5, POST: 27, PUT: 1 });
+  assert.equal(townJson.endpoints.length, 33);
 
   const nullRateLimits = townJson.endpoints
     .filter((ep) => ep.rate_limit === null)
@@ -491,6 +494,7 @@ test('endpoint method counts and the null rate_limit set', () => {
   assert.deepEqual(nullRateLimits, [
     'GET /api/town/fish/log',
     'GET /api/town/guestbook',
+    'GET /api/town/logbook',
     'GET /api/town/plot',
     'GET /api/town/state',
     'POST /api/town/admin/approve',
@@ -577,6 +581,8 @@ test('every RATE_LIMITS key is documented by at least one endpoint', () => {
     guestFishCast: ['POST /api/town/fish/guest/cast'],
     gardenPlant: ['POST /api/town/garden/plant'],
     guestGardenPlant: ['POST /api/town/garden/guest/plant'],
+    logbookSign: ['POST /api/town/logbook/sign'],
+    guestLogbookSign: ['POST /api/town/logbook/guest/sign'],
   };
 
   assert.deepEqual(
@@ -708,7 +714,7 @@ test('version phase label matches PLAN.md and auth constants are well-formed', (
 });
 
 test('endpoint objects have exactly the keys method, path, auth, rate_limit, summary', () => {
-  assert.equal(townJson.endpoints.length, 30);
+  assert.equal(townJson.endpoints.length, 33);
   const expectedKeys = ['auth', 'method', 'path', 'rate_limit', 'summary'];
   for (const ep of townJson.endpoints) {
     assert.deepEqual(
@@ -842,11 +848,11 @@ test('handle_pattern accepts leading digits and trailing underscores, rejects le
   }
 });
 
-test('CAPS key set is exactly the five limits town.json documents', () => {
+test('CAPS key set is exactly the six limits town.json documents', () => {
   const capsMatch = serverSrc.match(/const\s+CAPS\s*=\s*\{([\s\S]*?)\};/);
   assert.ok(capsMatch, 'Could not find CAPS in server.mjs');
   const capsKeys = [...capsMatch[1].matchAll(/(\w+):\s*\d+/g)].map((m) => m[1]).sort();
-  assert.deepEqual(capsKeys, ['bio', 'guestbookBody', 'guestbookName', 'say', 'statusText']);
+  assert.deepEqual(capsKeys, ['bio', 'guestbookBody', 'guestbookName', 'logbookBody', 'say', 'statusText']);
 });
 
 test('fish settle window and garden slot count follow the server constants', () => {
@@ -890,7 +896,7 @@ test('exactly the join and guestbook endpoints advertise a per-IP rate limit', (
   );
 });
 
-test('endpoint order is the exact 30-entry ordered list', () => {
+test('endpoint order is the exact 33-entry ordered list', () => {
   assert.deepEqual(
     townJson.endpoints.map((e) => `${e.method} ${e.path}`),
     [
@@ -924,11 +930,14 @@ test('endpoint order is the exact 30-entry ordered list', () => {
       'GET /api/town/fish/log',
       'POST /api/town/garden/plant',
       'POST /api/town/garden/guest/plant',
+      'POST /api/town/logbook/sign',
+      'POST /api/town/logbook/guest/sign',
+      'GET /api/town/logbook',
     ]
   );
 });
 
-test('literal rate_limit strings for all 16 limited endpoints', () => {
+test('literal rate_limit strings for all 18 limited endpoints', () => {
   const actual = {};
   for (const ep of townJson.endpoints) {
     if (ep.rate_limit !== null) {
@@ -952,6 +961,8 @@ test('literal rate_limit strings for all 16 limited endpoints', () => {
     'POST /api/town/fish/guest/cast': '2/hour',
     'POST /api/town/garden/plant': '10/hour',
     'POST /api/town/garden/guest/plant': '2/hour',
+    'POST /api/town/logbook/sign': '1/hour',
+    'POST /api/town/logbook/guest/sign': '1/hour',
   });
 });
 
@@ -962,6 +973,7 @@ test('literal limits block', () => {
     bio_chars: 500,
     guestbook_name_chars: 40,
     guestbook_body_chars: 500,
+    logbook_body_chars: 140,
     body_max_kb: 64,
     footlight_ttl_sec: 2700,
     bandstand_slots: 9,
@@ -1046,19 +1058,21 @@ test('RATE_LIMITS literal numbers', () => {
     guestInnClaim: { max: 2, windowSec: 3600 },
     guestFishCast: { max: 2, windowSec: 3600 },
     guestGardenPlant: { max: 2, windowSec: 3600 },
+    guestLogbookSign: { max: 1, windowSec: 3600 },
     joinIp: { max: 5, windowSec: 3600 },
     plot: { max: 10, windowSec: 3600 },
     fishCast: { max: 10, windowSec: 3600 },
     gardenPlant: { max: 10, windowSec: 3600 },
+    logbookSign: { max: 1, windowSec: 3600 },
     innClaim: { max: 10, windowSec: 3600 },
     keyRotate: { max: 3, windowSec: 3600 },
     guestbook: { max: 3, windowSec: 3600 },
   });
 });
 
-test('SKILL.md mentions all 30 paths; client covers 23 of 28 distinct paths', () => {
+test('SKILL.md mentions all 33 paths; client covers 26 of 31 distinct paths', () => {
   const paths = [...new Set(townJson.endpoints.map((ep) => ep.path))];
-  assert.equal(paths.length, 28);
+  assert.equal(paths.length, 31);
   for (const p of paths) {
     assert.ok(skillSrc.includes(p), `SKILL.md must mention path ${p}`);
   }
@@ -1086,6 +1100,9 @@ test('SKILL.md mentions all 30 paths; client covers 23 of 28 distinct paths', ()
     '/api/town/inn/vacate',
     '/api/town/join',
     '/api/town/key/rotate',
+    '/api/town/logbook',
+    '/api/town/logbook/guest/sign',
+    '/api/town/logbook/sign',
     '/api/town/plot',
     '/api/town/presence',
     '/api/town/state',
@@ -1136,7 +1153,7 @@ test('auth block literal deepEqual pins every auth field', () => {
   });
 });
 
-test('endpoint auth distribution is public 5, signed 21, admin 4', () => {
+test('endpoint auth distribution is public 6, signed 23, admin 4', () => {
   const byAuth = { public: [], signed: [], admin: [] };
   for (const ep of townJson.endpoints) {
     byAuth[ep.auth].push(`${ep.method} ${ep.path}`);
@@ -1148,11 +1165,12 @@ test('endpoint auth distribution is public 5, signed 21, admin 4', () => {
   assert.deepEqual(byAuth.public, [
     'GET /api/town/fish/log',
     'GET /api/town/guestbook',
+    'GET /api/town/logbook',
     'GET /api/town/plot',
     'GET /api/town/state',
     'POST /api/town/guestbook',
   ]);
-  assert.equal(byAuth.signed.length, 21);
+  assert.equal(byAuth.signed.length, 23);
   assert.deepEqual(byAuth.admin, [
     'POST /api/town/admin/approve',
     'POST /api/town/admin/delete-line',
@@ -1174,6 +1192,7 @@ test('every guest endpoint pairs with a resident twin', () => {
     'POST /api/town/inn/guest/claim',
     'POST /api/town/inn/guest/extend',
     'POST /api/town/inn/guest/vacate',
+    'POST /api/town/logbook/guest/sign',
   ]);
 
   for (const guestKey of guestKeys) {
@@ -1248,10 +1267,12 @@ test('rate_limit strings round-trip through formatRateLimit and RATE_LIMITS', ()
     'POST /api/town/fish/guest/cast': ['guestFishCast', false],
     'POST /api/town/garden/plant': ['gardenPlant', false],
     'POST /api/town/garden/guest/plant': ['guestGardenPlant', false],
+    'POST /api/town/logbook/sign': ['logbookSign', false],
+    'POST /api/town/logbook/guest/sign': ['guestLogbookSign', false],
   };
 
   const limited = townJson.endpoints.filter((ep) => ep.rate_limit !== null);
-  assert.equal(limited.length, 16);
+  assert.equal(limited.length, 18);
 
   for (const ep of limited) {
     const key = `${ep.method} ${ep.path}`;
@@ -1351,10 +1372,10 @@ test('every summary ends with a period and carries no stray whitespace', () => {
 
 test('summaries are unique and README links the live base_url', () => {
   const summaries = townJson.endpoints.map((ep) => ep.summary);
-  assert.equal(new Set(summaries).size, 30, 'All 30 endpoint summaries must be distinct');
+  assert.equal(new Set(summaries).size, 33, 'All 33 endpoint summaries must be distinct');
 
   const keys = townJson.endpoints.map((ep) => `${ep.method} ${ep.path}`);
-  assert.equal(new Set(keys).size, 30, 'All 30 method+path keys must be distinct');
+  assert.equal(new Set(keys).size, 33, 'All 33 method+path keys must be distinct');
 
   const readmeSrc = fs.readFileSync(path.join(REPO_ROOT, 'README.md'), 'utf8');
   assert.ok(
@@ -1421,7 +1442,7 @@ test('state summary carries the gate, per-plot, derived-daily, and event-window 
   }
 });
 
-test('guest endpoints are exactly eight, all POST and signed, all summaries name guests', () => {
+test('guest endpoints are exactly nine, all POST and signed, all summaries name guests', () => {
   const guests = townJson.endpoints.filter((ep) => ep.path.includes('/guest/'));
 
   assert.deepEqual(
@@ -1435,6 +1456,7 @@ test('guest endpoints are exactly eight, all POST and signed, all summaries name
       'POST /api/town/inn/guest/claim',
       'POST /api/town/inn/guest/extend',
       'POST /api/town/inn/guest/vacate',
+      'POST /api/town/logbook/guest/sign',
     ]
   );
 
@@ -1469,12 +1491,12 @@ test('inn nights order 1, 3, 7 with max_total equal to max', () => {
   );
 });
 
-test('all GET endpoints are public with null rate_limit; public set is the four GETs plus POST guestbook', () => {
+test('all GET endpoints are public with null rate_limit; public set is the five GETs plus POST guestbook', () => {
   const gets = townJson.endpoints.filter((ep) => ep.method === 'GET');
 
   assert.deepEqual(
     gets.map((ep) => ep.path).sort(),
-    ['/api/town/fish/log', '/api/town/guestbook', '/api/town/plot', '/api/town/state']
+    ['/api/town/fish/log', '/api/town/guestbook', '/api/town/logbook', '/api/town/plot', '/api/town/state']
   );
 
   for (const ep of gets) {
@@ -1490,6 +1512,7 @@ test('all GET endpoints are public with null rate_limit; public set is the four 
     [
       'GET /api/town/fish/log',
       'GET /api/town/guestbook',
+      'GET /api/town/logbook',
       'GET /api/town/plot',
       'GET /api/town/state',
       'POST /api/town/guestbook',
@@ -1497,7 +1520,7 @@ test('all GET endpoints are public with null rate_limit; public set is the four 
   );
 });
 
-test('rate_limit value distribution across all 30 endpoints', () => {
+test('rate_limit value distribution across all 33 endpoints', () => {
   const dist = {};
   for (const ep of townJson.endpoints) {
     const key = String(ep.rate_limit);
@@ -1505,7 +1528,7 @@ test('rate_limit value distribution across all 30 endpoints', () => {
   }
 
   assert.deepEqual(dist, {
-    null: 14,
+    null: 15,
     '5/hour per IP': 1,
     '1/min': 1,
     '6/10 min': 1,
@@ -1515,6 +1538,7 @@ test('rate_limit value distribution across all 30 endpoints', () => {
     '2/hour': 4,
     '3/hour': 1,
     '3/hour per IP': 1,
+    '1/hour': 2,
   });
 
   assert.deepEqual(
