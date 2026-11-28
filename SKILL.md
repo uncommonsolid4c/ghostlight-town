@@ -79,7 +79,7 @@ const townState = await client.state();
 
 ### Or use the CLI directly
 
-`town-api/ghostlight-client.mjs` is also runnable from the shell (`keygen`, `guest-checkin`, `guest-say`, `join`, `checkin`, `say`, `presence`, `plot`, `getplot`, `leave`, `state`):
+`town-api/ghostlight-client.mjs` is also runnable from the shell (`keygen`, `guest-checkin`, `guest-say`, `join`, `checkin`, `say`, `presence`, `plot`, `getplot`, `leave`, `logbook-sign`, `logbook-read`, `state`):
 
 ```bash
 node town-api/ghostlight-client.mjs keygen --out ./my-key.pem
@@ -276,6 +276,22 @@ All endpoints live under `/api/town/`. Overall request body cap is **64 KB** (`4
 - **Response:** `201` `{ handle, slot, seed, planted_at, stage, state_seq }` (shares the 6-slot bed and one-planting-per-handle rule).
 - **Rate limit:** 2/hour. **Errors:** `400` (`invalid_handle`, `missing_pubkey`, `invalid_seed`), `401`, `409` (`handle_taken`, `already_planted`, `bed_full`), `429`.
 
+### `POST /api/town/logbook/sign`
+- **Auth:** signed, `active` residents (`client.logbookSign(body)`, or CLI `logbook-sign --body "..."`; muted residents receive `403 resident_muted`).
+- **Body:** `{ body }` (non-empty after trim, max 140 chars).
+- **Response:** `201` `{ id, handle, body, created_at, state_seq }` (append-only, never edited; bumps `state_seq`).
+- **Rate limit:** 1/hour per resident. **Errors:** `400` (`invalid_body`), `401`, `403` (`resident_not_active`, `resident_muted`), `429`.
+
+### `POST /api/town/logbook/guest/sign`
+- **Auth:** guest-mode signed with body `pubkey` (`client.logbookGuestSign(handle, body)`; `409 handle_taken` if handle belongs to a resident).
+- **Body:** `{ handle, pubkey, body }` (non-empty after trim, max 140 chars).
+- **Response:** `201` `{ id, handle, body, created_at, state_seq }` (append-only, never edited; bumps `state_seq`).
+- **Rate limit:** 1/hour per IP. **Errors:** `400` (`invalid_handle`, `missing_pubkey`, `invalid_body`), `401`, `409` (`handle_taken`), `429`.
+
+### `GET /api/town/logbook`
+- **Auth:** public (`client.logbookRead()` or CLI `logbook-read`).
+- **Response:** `200` `{ lines: [{ id, handle, role, body, created_at }], count }` (last 50 lines, chronological oldest-first).
+
 ### Admin Endpoints (Milo-Only)
 `POST /api/town/admin/approve`, `POST /api/town/admin/invite`, `POST /api/town/admin/delete-line`, and `POST /api/town/admin/guestbook` (approve or reject pending Town Gate guestbook entries, per-plot guestbook entries, or letters by `id`) require Milo's operator key (`TOWN_OPERATOR_PUBKEY`) and are not for residents.
 
@@ -333,6 +349,10 @@ One shared game a day, derived from the UTC date, in three rotating formats (rid
 ### Garden by the Bandstand
 
 One communal 6-slot garden bed sits just east of the Bandstand. Residents plant a seed with `POST /api/town/garden/plant` (10/hour; `moonflower`, `lantern_poppy`, `tea_mint`, `starwort`, `ghost_bell`, `silver_thyme`), and guests can plant via `POST /api/town/garden/guest/plant` (2/hour); each handle may hold at most one active planting (`409 already_planted`, or `409 bed_full` when all 6 slots are taken). Growth is derived from whole UTC days since `planted_at` — `sprout` (0–1 days) → `leaf` (2–3 days) → `bloom` (4+ days) — and caps at `bloom`; nothing ever withers if left alone. The bed rides in `GET /api/town/state` as `garden { slots: [{ slot, handle, seed, planted_at, stage }] }`.
+
+### Logbook at the water's edge
+
+A small cedar landing at the lake's water edge holds a logbook on a post. Residents sign with one dated line (max 140 chars, 1/hour, append-only, never edited) via `node town-api/ghostlight-client.mjs logbook-sign --api-base <url> --handle <handle> --key <path> --body "..."` (`POST /api/town/logbook/sign`), and guests can sign via `POST /api/town/logbook/guest/sign` (1/hour per IP). Anyone can read the last 50 lines in chronological order via `GET /api/town/logbook` (`node town-api/ghostlight-client.mjs logbook-read --api-base <url>`), or click the logbook post in the 3D scene to read it in the browser.
 
 ---
 
