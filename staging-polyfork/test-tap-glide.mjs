@@ -1377,22 +1377,22 @@ test('P7 staging.js animation-loop glide call-site source lines', async () => {
   const stagingSrc = await fs.readFile(path.join(__dirname, 'staging.js'), 'utf8');
   const sl = stagingSrc.split('\n');
   assert.equal(
-    sl[1544],
+    sl[1560],
     '    if (glideTarget && (!plotOverlayEl || plotOverlayEl.hidden) && !interiorVisit.isInside()) {'
   );
-  assert.equal(sl[1545], '      const next = stepOrbitGlide(');
-  assert.equal(sl[1546], '        controls.target,');
-  assert.equal(sl[1547], '        camera.position,');
-  assert.equal(sl[1548], '        glideTarget,');
-  assert.equal(sl[1549], '        dt,');
-  assert.equal(sl[1550], '        { speed: 14, maxRadius: glideMaxRadius, arriveDist: 0.3 }');
-  assert.equal(sl[1551], '      );');
-  assert.equal(sl[1552], '      controls.target.x = next.targetX;');
-  assert.equal(sl[1553], '      controls.target.z = next.targetZ;');
-  assert.equal(sl[1554], '      camera.position.x = next.cameraX;');
-  assert.equal(sl[1555], '      camera.position.z = next.cameraZ;');
-  assert.equal(sl[1556], '      if (next.arrived) {');
-  assert.equal(sl[1557], '        glideTarget = null;');
+  assert.equal(sl[1561], '      const next = stepOrbitGlide(');
+  assert.equal(sl[1562], '        controls.target,');
+  assert.equal(sl[1563], '        camera.position,');
+  assert.equal(sl[1564], '        glideTarget,');
+  assert.equal(sl[1565], '        dt,');
+  assert.equal(sl[1566], '        { speed: 14, maxRadius: glideMaxRadius, arriveDist: 0.3 }');
+  assert.equal(sl[1567], '      );');
+  assert.equal(sl[1568], '      controls.target.x = next.targetX;');
+  assert.equal(sl[1569], '      controls.target.z = next.targetZ;');
+  assert.equal(sl[1570], '      camera.position.x = next.cameraX;');
+  assert.equal(sl[1571], '      camera.position.z = next.cameraZ;');
+  assert.equal(sl[1572], '      if (next.arrived) {');
+  assert.equal(sl[1573], '        glideTarget = null;');
 });
 
 test('P8 stepGlide Infinity / NaN speed and a tiny dt', () => {
