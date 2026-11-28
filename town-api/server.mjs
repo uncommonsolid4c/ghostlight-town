@@ -59,6 +59,7 @@ const CAPS = {
   bio: 500,
   guestbookName: 40,
   guestbookBody: 500,
+  logbookBody: 140,
 };
 
 const RATE_LIMITS = {
@@ -69,10 +70,12 @@ const RATE_LIMITS = {
   guestInnClaim: { max: 2, windowSec: 60 * 60 },
   guestFishCast: { max: 2, windowSec: 60 * 60 },
   guestGardenPlant: { max: 2, windowSec: 60 * 60 },
+  guestLogbookSign: { max: 1, windowSec: 60 * 60 },
   joinIp: { max: 5, windowSec: 60 * 60 },
   plot: { max: 10, windowSec: 60 * 60 },
   fishCast: { max: 10, windowSec: 60 * 60 },
   gardenPlant: { max: 10, windowSec: 60 * 60 },
+  logbookSign: { max: 1, windowSec: 60 * 60 },
   innClaim: { max: 10, windowSec: 60 * 60 },
   keyRotate: { max: 3, windowSec: 60 * 60 },
   guestbook: { max: 3, windowSec: 60 * 60 },
@@ -601,7 +604,7 @@ export function createTownServer(opts = {}) {
       }
       pubkeyBase64 = opKey;
     } else {
-      resident = db.prepare('SELECT handle, pubkey, status FROM residents WHERE handle = ?').get(handle);
+      resident = db.prepare('SELECT handle, pubkey, status, role FROM residents WHERE handle = ?').get(handle);
       if (!resident) {
         return { ok: false, status: 401, error: 'unknown_resident' };
       }
@@ -1129,7 +1132,10 @@ export function createTownServer(opts = {}) {
       sendJson(res, 400, { error: 'invalid_id' });
       return;
     }
-    const result = db.prepare('DELETE FROM prompt_book WHERE id = ?').run(id);
+    const sql = body.table === 'logbook'
+      ? 'DELETE FROM logbook WHERE id = ?'
+      : 'DELETE FROM prompt_book WHERE id = ?';
+    const result = db.prepare(sql).run(id);
     if (result.changes === 0) {
       sendJson(res, 404, { error: 'line_not_found' });
       return;
@@ -1336,6 +1342,105 @@ export function createTownServer(opts = {}) {
       handle,
       catches,
       count: catches.length,
+    });
+  }
+
+  function handleLogbookSign(req, res, body, auth) {
+    if (auth.resident.status === 'muted') {
+      sendJson(res, 403, { error: 'resident_muted' });
+      return;
+    }
+
+    const now = auth.now;
+    const handle = auth.handle;
+    const text = body.body;
+
+    if (typeof text !== 'string' || text.trim().length === 0 || text.length > CAPS.logbookBody) {
+      sendJson(res, 400, { error: 'invalid_body', max: CAPS.logbookBody });
+      return;
+    }
+
+    const rl = rateLimiter.consume(
+      `logbook-sign:${handle}`,
+      RATE_LIMITS.logbookSign.max,
+      RATE_LIMITS.logbookSign.windowSec,
+      now
+    );
+    if (!rl.allowed) {
+      sendJson(res, 429, { error: 'rate_limited', retry_after: rl.retryAfter });
+      return;
+    }
+
+    const role = auth.resident.role;
+    const inserted = db
+      .prepare('INSERT INTO logbook (handle, role, body, created_at) VALUES (?, ?, ?, ?) RETURNING id')
+      .get(handle, role, text, now);
+
+    const stateSeq = bumpStateSeq();
+    sendJson(res, 201, {
+      id: inserted.id,
+      handle,
+      body: text,
+      created_at: now,
+      state_seq: stateSeq,
+    });
+  }
+
+  function handleGuestLogbookSign(req, res, body, auth) {
+    const handle = body.handle ?? auth.handle;
+    const check = validateGuestHandle(handle);
+    if (!check.ok) {
+      sendJson(res, check.status, { error: check.error });
+      return;
+    }
+
+    const now = auth.now;
+    const text = body.body;
+
+    if (typeof text !== 'string' || text.trim().length === 0 || text.length > CAPS.logbookBody) {
+      sendJson(res, 400, { error: 'invalid_body', max: CAPS.logbookBody });
+      return;
+    }
+
+    const ip = getClientIp(req);
+    const rl = rateLimiter.consume(
+      `guest-logbook-sign:${ip}`,
+      RATE_LIMITS.guestLogbookSign.max,
+      RATE_LIMITS.guestLogbookSign.windowSec,
+      now
+    );
+    if (!rl.allowed) {
+      sendJson(res, 429, { error: 'rate_limited', retry_after: rl.retryAfter });
+      return;
+    }
+
+    const inserted = db
+      .prepare("INSERT INTO logbook (handle, role, body, created_at) VALUES (?, 'guest', ?, ?) RETURNING id")
+      .get(handle, text, now);
+
+    const stateSeq = bumpStateSeq();
+    sendJson(res, 201, {
+      id: inserted.id,
+      handle,
+      body: text,
+      created_at: now,
+      state_seq: stateSeq,
+    });
+  }
+
+  function handleGetLogbook(req, res) {
+    const lines = db.prepare(
+      `SELECT id, handle, role, body, created_at FROM (
+         SELECT id, handle, role, body, created_at
+         FROM logbook
+         ORDER BY created_at DESC, id DESC
+         LIMIT 50
+       ) ORDER BY created_at ASC, id ASC`
+    ).all();
+
+    sendJson(res, 200, {
+      lines,
+      count: lines.length,
     });
   }
 
@@ -2112,6 +2217,8 @@ export function createTownServer(opts = {}) {
     ['POST /api/town/fish/guest/reel', { mode: 'guest', handler: handleGuestFishReel }],
     ['POST /api/town/garden/plant', { mode: 'resident', handler: handleGardenPlant }],
     ['POST /api/town/garden/guest/plant', { mode: 'guest', handler: handleGuestGardenPlant }],
+    ['POST /api/town/logbook/sign', { mode: 'resident', handler: handleLogbookSign }],
+    ['POST /api/town/logbook/guest/sign', { mode: 'guest', handler: handleGuestLogbookSign }],
     ['POST /api/town/presence', { mode: 'resident', handler: handlePresence }],
     ['POST /api/town/admin/approve', { mode: 'admin', handler: handleAdminApprove }],
     ['POST /api/town/admin/invite', { mode: 'admin', handler: handleAdminInvite }],
@@ -2136,6 +2243,11 @@ export function createTownServer(opts = {}) {
 
       if (req.method === 'GET' && pathname === '/api/town/fish/log') {
         handleGetFishLog(req, res, url);
+        return;
+      }
+
+      if (req.method === 'GET' && pathname === '/api/town/logbook') {
+        handleGetLogbook(req, res, url);
         return;
       }
 
