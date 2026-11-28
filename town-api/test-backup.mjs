@@ -697,6 +697,7 @@ test('SCHEMA_TABLES covers every table in schema.sql; backup verifies inn_claims
     'fish_casts',
     'fish_catches',
     'garden_plants',
+    'logbook',
   ];
 
   const schemaSql = fs.readFileSync(SCHEMA_PATH, 'utf8');
@@ -1809,7 +1810,7 @@ test('success payload tables keys are exactly SCHEMA_TABLES in order', async () 
     const outDir = path.join(tmpDir, 'backups');
     const expectedCounts = seedDatabase(dbPath);
 
-    assert.equal(SCHEMA_TABLES.length, 12);
+    assert.equal(SCHEMA_TABLES.length, 13);
 
     const res = await runBackupCli(['--db', dbPath, '--out-dir', outDir]);
     assert.equal(res.code, 0, `Expected exit 0, got ${res.code}: ${res.stderr}`);
