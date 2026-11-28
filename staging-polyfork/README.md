@@ -53,7 +53,7 @@ Bandstand's Nightly Call card from `state.nightly_call`. Judged against
   holds one scheduled one-off reading (`"Gazette #3 — read aloud at the
   Bandstand"`, host `milo`, `2026-11-18T15:30:00Z` / Wed 2026-11-18
   07:30–08:30 PST, 60 min, at `the Bandstand`). Ships in the
-  `staging-polyfork` bundle (196 files, verified by
+  `staging-polyfork` bundle (198 files, verified by
   `scripts/stage-deploy.mjs --bundle staging-polyfork`).
 - `daylight-drift.mjs` — dynamic minimal daylight controller (`DAYLIGHT_DRIFT_CONFIG`,
   `daylightAt`, `buildDaylightDrift`): 30-minute town-clock cycle
@@ -62,6 +62,10 @@ Bandstand's Nightly Call card from `state.nightly_call`. Judged against
 - `fishing.mjs` — minimal lakeside fishing spot (`findFishingSpot`,
   `buildFishingSpot`): deterministic 45° shore-crossing finder plus propped
   rod, tackle box, cedar line, cream bobber, and three ripple rings.
+- `logbook-landing.mjs` — water's-edge cedar landing + post + open logbook
+  (`buildLogbookLanding`) anchored at `findFishingSpot`.
+- `logbook-overlay.mjs` — read-only water's-edge logbook overlay
+  (`openLogbookOverlay`) fetching `/api/town/logbook` on open.
 - `garden.mjs` — communal 6-slot garden bed east of the Bandstand (`GARDEN_BED`,
   `SEED_COLORS`, `gardenStageForAgeDays`, `buildGardenPlant`, `buildGardenBed`,
   `updateGardenBed`): deterministic `sprout` → `leaf` → `bloom` stages.
@@ -162,6 +166,8 @@ Bandstand's Nightly Call card from `state.nightly_call`. Judged against
 - `test-catchup.mjs` — unit tests for `catchup.mjs` (snapshot round-trip,
   corrupt/throwing storage, first-visit welcome, reply/neighbor/garden/line
   diffs, handle input, `textContent`-only safety).
+- `test-logbook-landing.mjs` — unit tests for `logbook-landing.mjs` and
+  `logbook-overlay.mjs` (landing geometry, palette colors, read-only overlay).
 - `test-seed-door-props.mjs` — unit tests for `seed-door-props.mjs`.
 - `test-staging-readme.mjs` — drift-guard tests for this `README.md` against
   `PLAN.md`, `staging-polyfork/index.html`, `staging.js`, `events.json`,
