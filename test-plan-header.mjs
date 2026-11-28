@@ -149,8 +149,8 @@ test('PLAN.md header deployed bundle ?v= and file count match staging-polyfork/i
   const stageTestSrc = fs.readFileSync(STAGE_TEST_PATH, 'utf8');
   assert.match(
     stageTestSrc,
-    /assert\.equal\(summary\.file_count,\s*196\)/,
-    'scripts/test-stage-deploy.mjs must pin staging-polyfork file_count === 196'
+    /assert\.equal\(summary\.file_count,\s*198\)/,
+    'scripts/test-stage-deploy.mjs must pin staging-polyfork file_count === 198'
   );
 
   assert.equal(
@@ -389,7 +389,7 @@ test('PLAN.md §12.6 live-API deploy record agrees with the header', () => {
     /Phase 2 code is complete as of\s+slice 93/,
     'PLAN.md §12.6 must record Phase 2 code is complete as of slice 93'
   );
-  assert.ok(sec126.includes('`?v=42` / 196 files'), 'PLAN.md §12.6 must record `?v=42` / 196 files');
+  assert.ok(sec126.includes('`?v=42` / 198 files'), 'PLAN.md §12.6 must record `?v=42` / 198 files');
   assert.ok(sec126.includes('deployed 2026-11-28'), 'PLAN.md §12.6 must record deployed 2026-11-28');
   assert.ok(sec126.includes('serves `staging.js?v=42`'), 'PLAN.md §12.6 must record serves `staging.js?v=42`');
 
@@ -536,20 +536,20 @@ test('PLAN.md bundle counts agree across header, README Status, §4 Performance 
   const { planText, statusLine } = readPlanHeader();
   const bundleMatch = statusLine.match(/`\?v=(\d+)` bundle \/ (\d+) files deployed 2026-11-28/);
   assert.ok(bundleMatch, 'PLAN.md **Status:** must state `?v=<N>` bundle / <M> files deployed 2026-11-28');
-  assert.equal(bundleMatch[2], '196', 'Header deployed bundle count must be 196');
+  assert.equal(bundleMatch[2], '198', 'Header deployed bundle count must be 198');
 
   const fallbackMatch = statusLine.match(/`town\.js\?v=(\d+)`\s*\/\s*(\d+) files/);
   assert.ok(fallbackMatch, 'PLAN.md **Status:** must state `town.js?v=<N>` / <M> files');
   assert.equal(fallbackMatch[2], '25', 'Header fallback bundle count must be 25');
 
   const readmeStatus = readReadmeStatusSection();
-  assert.ok(readmeStatus.includes(`\`?v=${bundleMatch[1]}\` / ${bundleMatch[2]}-file bundle`), 'README.md ## Status must match bundle version and 196-file count');
+  assert.ok(readmeStatus.includes(`\`?v=${bundleMatch[1]}\` / ${bundleMatch[2]}-file bundle`), 'README.md ## Status must match bundle version and 198-file count');
 
   assert.ok(planText.includes(`the ${fallbackMatch[2]}-file procedural fallback`), 'PLAN.md §4 must state the 25-file procedural fallback');
-  assert.ok(planText.includes('whose staged bundle is 196 files'), 'PLAN.md §4 must state staged bundle is 196 files');
+  assert.ok(planText.includes('whose staged bundle is 198 files'), 'PLAN.md §4 must state staged bundle is 198 files');
 
   const stageTestSrc = fs.readFileSync(STAGE_TEST_PATH, 'utf8');
-  assert.match(stageTestSrc, /assert\.equal\(summary\.file_count,\s*196\)/, 'scripts/test-stage-deploy.mjs must pin staging-polyfork file_count === 196');
+  assert.match(stageTestSrc, /assert\.equal\(summary\.file_count,\s*198\)/, 'scripts/test-stage-deploy.mjs must pin staging-polyfork file_count === 198');
   assert.match(stageTestSrc, new RegExp(`assert\\.equal\\(summary\\.file_count,\\s*${fallbackMatch[2]}\\)`), 'scripts/test-stage-deploy.mjs must pin town-3d file_count === 25');
 });
 
@@ -633,21 +633,26 @@ test('PLAN.md §12.6, header, README Status, and staging-polyfork/index.html agr
   assert.ok(htmlV, 'staging-polyfork/index.html must reference staging.js?v=<N>');
   const v = htmlV[1];
 
-  assert.ok(statusLine.includes(`\`?v=${v}\` bundle / 196 files deployed 2026-11-28, no pending deploy candidate`), 'PLAN.md **Status:** must record deployed ?v=42 bundle with no pending deploy candidate');
-  assert.ok(sec126.includes(`serves \`staging.js?v=${v}\` (the \`?v=${v}\` / 196 files bundle deployed 2026-11-28`), 'PLAN.md §12.6 must record deployed ?v=42 bundle');
-  assert.ok(readmeStatus.includes(`The \`?v=${v}\` / 196-file bundle deployed 2026-11-28 (no pending deploy candidate)`), 'README.md ## Status must record deployed ?v=42 bundle with no pending deploy candidate');
+  assert.ok(statusLine.includes(`\`?v=${v}\` bundle / 198 files deployed 2026-11-28, no pending deploy candidate`), 'PLAN.md **Status:** must record deployed ?v=42 bundle with no pending deploy candidate');
+  assert.ok(sec126.includes(`serves \`staging.js?v=${v}\` (the \`?v=${v}\` / 198 files bundle deployed 2026-11-28`), 'PLAN.md §12.6 must record deployed ?v=42 bundle');
+  assert.ok(readmeStatus.includes(`The \`?v=${v}\` / 198-file bundle deployed 2026-11-28 (no pending deploy candidate)`), 'README.md ## Status must record deployed ?v=42 bundle with no pending deploy candidate');
 });
 
 test('README.md ## Status per-file test tiers fall between 54 and 65 (new small suites exempt) and sum with unlisted suites to TOTAL', () => {
   const { statusLine } = readPlanHeader();
-  const totalMatch = statusLine.match(/TOTAL pass=(\d+) fail=0 skipped=3 suites=67/);
-  assert.ok(totalMatch, 'PLAN.md **Status:** must record TOTAL pass=<N> fail=0 skipped=3 suites=67');
+  const totalMatch = statusLine.match(/TOTAL pass=(\d+) fail=0 skipped=3 suites=69/);
+  assert.ok(totalMatch, 'PLAN.md **Status:** must record TOTAL pass=<N> fail=0 skipped=3 suites=69');
 
   const readmeStatus = readReadmeStatusSection();
   const pins = [...readmeStatus.matchAll(/`([^`]+\.mjs)` (\d+)\/(\d+)/g)];
-  assert.equal(pins.length, 63, 'README.md ## Status must list 63 per-file test pins');
+  assert.equal(pins.length, 65, 'README.md ## Status must list 65 per-file test pins');
+  const smallExempt = new Set([
+    'staging-polyfork/test-catchup.mjs',
+    'town-api/test-logbook.mjs',
+    'staging-polyfork/test-logbook-landing.mjs',
+  ]);
   const counts = pins
-    .filter((m) => m[1] !== 'staging-polyfork/test-catchup.mjs')
+    .filter((m) => !smallExempt.has(m[1]))
     .map((m) => Number(m[2]));
   const minTier = Math.min(...counts);
   const maxTier = Math.max(...counts);
@@ -655,6 +660,12 @@ test('README.md ## Status per-file test tiers fall between 54 and 65 (new small 
   const catchupPin = pins.find((m) => m[1] === 'staging-polyfork/test-catchup.mjs');
   assert.ok(catchupPin, 'README.md ## Status must pin staging-polyfork/test-catchup.mjs');
   assert.equal(Number(catchupPin[2]), 5, 'README.md ## Status must pin test-catchup.mjs at its true small count 5/5');
+  const logbookPin = pins.find((m) => m[1] === 'town-api/test-logbook.mjs');
+  assert.ok(logbookPin, 'README.md ## Status must pin town-api/test-logbook.mjs');
+  assert.equal(Number(logbookPin[2]), 7, 'README.md ## Status must pin test-logbook.mjs at its true small count 7/7');
+  const logbookLandingPin = pins.find((m) => m[1] === 'staging-polyfork/test-logbook-landing.mjs');
+  assert.ok(logbookLandingPin, 'README.md ## Status must pin staging-polyfork/test-logbook-landing.mjs');
+  assert.equal(Number(logbookLandingPin[2]), 3, 'README.md ## Status must pin test-logbook-landing.mjs at its true small count 3/3');
 });
 
 test('scripts/check-live.mjs and scripts/stage-deploy.mjs verify live and staged bundle integrity', () => {
@@ -673,7 +684,7 @@ test('run-tests.mjs summary parser matches node --test pass/fail/skipped output 
   assert.ok(runTestsSrc.includes('TOTAL pass=${totalPass} fail=${totalFail} skipped=${totalSkipped} suites=${suites.length}'), 'run-tests.mjs must print TOTAL pass=... fail=... skipped=... suites=...');
 
   const { statusLine } = readPlanHeader();
-  assert.match(statusLine, /`run-tests\.mjs` TOTAL pass=\d+ fail=0 skipped=3 suites=67/, 'PLAN.md **Status:** must record run-tests.mjs TOTAL line');
+  assert.match(statusLine, /`run-tests\.mjs` TOTAL pass=\d+ fail=0 skipped=3 suites=69/, 'PLAN.md **Status:** must record run-tests.mjs TOTAL line');
 });
 
 test('README.md named-list pins match actual top-level test counts', () => {
@@ -791,7 +802,7 @@ test('test-plan-body.mjs and test-plan-sections-9-12.mjs live top-level test cou
 test('README.md named-list pins are 63 unique existing files with equal counts, TOTAL after the last pin', () => {
   const readmeStatus = readReadmeStatusSection();
   const pins = [...readmeStatus.matchAll(/`([^`]+\.mjs)` (\d+)\/(\d+)/g)];
-  assert.equal(pins.length, 63, 'README.md ## Status must contain exactly 63 per-file test-count pins');
+  assert.equal(pins.length, 65, 'README.md ## Status must contain exactly 65 per-file test-count pins');
   const files = pins.map((p) => p[1]);
   assert.equal(new Set(files).size, files.length, 'README.md ## Status pins must name each file once');
   for (const file of files) {
