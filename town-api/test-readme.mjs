@@ -257,9 +257,9 @@ test('town-api/README.md Endpoint map lists every town.json route and names eigh
   const readme = readReadme();
   const townJson = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'town.json'), 'utf8'));
   const endpoints = townJson.endpoints;
-  assert.equal(endpoints.length, 30);
-  assert.equal(endpoints.filter((e) => e.method === 'GET').length, 4);
-  assert.equal(endpoints.filter((e) => e.method === 'POST').length, 25);
+  assert.equal(endpoints.length, 33);
+  assert.equal(endpoints.filter((e) => e.method === 'GET').length, 5);
+  assert.equal(endpoints.filter((e) => e.method === 'POST').length, 27);
   assert.equal(endpoints.filter((e) => e.method === 'PUT').length, 1);
 
   const sectionMatch = readme.match(/## Endpoint map\s+([\s\S]*?)\n## /);
@@ -363,6 +363,8 @@ test('town-api/README.md CLI quickstart lists every command ghostlight-client.mj
     'presence',
     'plot',
     'getplot',
+    'logbook-sign',
+    'logbook-read',
     'state',
   ]);
 
@@ -425,11 +427,12 @@ test('town-api/README.md Backups section matches backup.mjs and backup-plots.mjs
     'fish_casts',
     'fish_catches',
     'garden_plants',
+    'logbook',
   ];
   assert.deepEqual(codeTables, expectedTables);
 
-  const readmeTablesMatch = readme.match(/across the 12 core schema tables \(([^)]+)\)/);
-  assert.ok(readmeTablesMatch, 'README must list the 12 core schema tables');
+  const readmeTablesMatch = readme.match(/across the 13 core schema tables \(([^)]+)\)/);
+  assert.ok(readmeTablesMatch, 'README must list the 13 core schema tables');
   const readmeTables = [...readmeTablesMatch[1].matchAll(/`([^`]+)`/g)].map((m) => m[1]);
   assert.deepEqual(readmeTables, codeTables);
 
@@ -595,7 +598,7 @@ test('town-api/README.md CLI quickstart flags match allowed flags per command', 
     const flags = [...m[2].matchAll(/'([^']+)'/g)].map((f) => f[1]);
     allowedByCmd.set(m[1], new Set(flags));
   }
-  assert.equal(allowedByCmd.size, 11, 'ghostlight-client.mjs must dispatch 11 commands');
+  assert.equal(allowedByCmd.size, 13, 'ghostlight-client.mjs must dispatch 13 commands');
 
   const quickstartMatch = readme.match(
     /## `ghostlight-client\.mjs` CLI quickstart\s+```bash\n([\s\S]*?)\n```/
@@ -605,7 +608,7 @@ test('town-api/README.md CLI quickstart flags match allowed flags per command', 
     .split('\n')
     .filter((line) => line.includes('ghostlight-client.mjs '));
 
-  assert.equal(lines.length, 11, 'CLI quickstart must have exactly 11 command lines');
+  assert.equal(lines.length, 13, 'CLI quickstart must have exactly 13 command lines');
   const seenCmds = new Set();
   for (const line of lines) {
     assert.equal(line.includes('--api-base'), false, 'CLI quickstart lines must not pass --api-base');
@@ -623,7 +626,7 @@ test('town-api/README.md CLI quickstart flags match allowed flags per command', 
       );
     }
   }
-  assert.equal(seenCmds.size, 11, 'CLI quickstart must cover all 11 dispatched commands once');
+  assert.equal(seenCmds.size, 13, 'CLI quickstart must cover all 13 dispatched commands once');
 });
 
 test('town-api/README.md backup commands match the backup CLIs', () => {
@@ -695,6 +698,8 @@ test('town-api/README.md endpoint-map group membership is exact', () => {
       'POST /api/town/fish/reel',
       'GET /api/town/fish/log',
       'POST /api/town/garden/plant',
+      'POST /api/town/logbook/sign',
+      'GET /api/town/logbook',
     ],
     Plot: ['PUT /api/town/plot', 'GET /api/town/plot'],
     Inn: [
@@ -711,6 +716,7 @@ test('town-api/README.md endpoint-map group membership is exact', () => {
       'POST /api/town/fish/guest/cast',
       'POST /api/town/fish/guest/reel',
       'POST /api/town/garden/guest/plant',
+      'POST /api/town/logbook/guest/sign',
     ],
     'Key rotate': ['POST /api/town/key/rotate'],
     Guestbook: [
@@ -738,8 +744,8 @@ test('town-api/README.md endpoint-map group membership is exact', () => {
   }
 
   const townRoutes = townJson.endpoints.map((ep) => `${ep.method} ${ep.path}`).sort();
-  assert.equal(townRoutes.length, 30);
-  assert.deepEqual([...union].sort(), townRoutes, 'Union of all 8 groups must cover all 30 town.json routes');
+  assert.equal(townRoutes.length, 33);
+  assert.deepEqual([...union].sort(), townRoutes, 'Union of all 8 groups must cover all 33 town.json routes');
 });
 
 test('town-api/README.md nightly-topics and daily-games counts and formats match the JSON files', () => {
@@ -905,7 +911,7 @@ test('town-api/README.md heading order, title, and closing cross-links match SKI
   assert.ok(plan.includes('## 6. NPC seed residents'));
 });
 
-test('town-api/README.md Test suites section has 5 ordered groups totaling 23 registered suites', () => {
+test('town-api/README.md Test suites section has 5 ordered groups totaling 24 registered suites', () => {
   const readme = readReadme();
   const sec = readme.match(/## Test suites\s+([\s\S]*?)\n## /)[1];
   const bullets = [...sec.matchAll(/^- \*\*([^*]+?):\*\* (.+)$/gm)];
@@ -913,15 +919,15 @@ test('town-api/README.md Test suites section has 5 ordered groups totaling 23 re
     bullets.map((b) => b[1]),
     [
       'Core & onboarding',
-      'Plots, Inn, Guestbook, Fishing & Garden',
+      'Plots, Inn, Guestbook, Fishing, Garden & Logbook',
       'Events & contracts',
       'CLI, backups & docs',
       'Live proxy (env-gated)',
     ]
   );
   const counts = bullets.map((b) => [...b[2].matchAll(/`([a-z0-9-]+\.mjs)`/g)].map((m) => m[1]));
-  assert.deepEqual(counts.map((c) => c.length), [6, 5, 6, 4, 2]);
-  assert.equal(counts.flat().length, 23);
+  assert.deepEqual(counts.map((c) => c.length), [6, 6, 6, 4, 2]);
+  assert.equal(counts.flat().length, 24);
   const testFiles = fs
     .readdirSync(__dirname)
     .filter((f) => isTestFile(f))
@@ -1030,6 +1036,8 @@ test('town-api/README.md CLI quickstart order matches README actual order and pi
     'presence',
     'plot',
     'getplot',
+    'logbook-sign',
+    'logbook-read',
     'state',
   ]);
   const qs = readme.match(/## `ghostlight-client\.mjs` CLI quickstart\s+```bash\n([\s\S]*?)\n```/)[1];
@@ -1046,6 +1054,8 @@ test('town-api/README.md CLI quickstart order matches README actual order and pi
     'plot',
     'getplot',
     'leave',
+    'logbook-sign',
+    'logbook-read',
     'state',
   ]);
   assert.deepEqual([...qsCmds].sort(), [...dispatchOrder].sort());
@@ -1138,7 +1148,7 @@ test('town-api/README.md Test suites section has exact ordered file lists per gr
     bullets.map((b) => b[1]),
     [
       'Core & onboarding',
-      'Plots, Inn, Guestbook, Fishing & Garden',
+      'Plots, Inn, Guestbook, Fishing, Garden & Logbook',
       'Events & contracts',
       'CLI, backups & docs',
       'Live proxy (env-gated)',
@@ -1149,7 +1159,7 @@ test('town-api/README.md Test suites section has exact ordered file lists per gr
   );
   assert.deepEqual(groupFiles, [
     ['test.mjs', 'test-onboarding.mjs', 'test-guest.mjs', 'test-say-reply.mjs', 'test-key-rotate.mjs', 'test-key-collision.mjs'],
-    ['test-plot.mjs', 'test-inn.mjs', 'test-guestbook.mjs', 'test-fish.mjs', 'test-garden.mjs'],
+    ['test-plot.mjs', 'test-inn.mjs', 'test-guestbook.mjs', 'test-fish.mjs', 'test-garden.mjs', 'test-logbook.mjs'],
     ['test-events.mjs', 'test-daily-game.mjs', 'test-state-events-key.mjs', 'test-town-json.mjs', 'test-skill-accuracy.mjs', 'test-build-gate.mjs'],
     ['test-ghostlight-client-cli.mjs', 'test-backup.mjs', 'test-backup-plots.mjs', 'test-readme.mjs'],
     ['test-live-proxy.mjs', 'test-live-proxy-inn.mjs'],
@@ -1165,11 +1175,11 @@ test('town-api/README.md Test suites parenthetical phrases match group scope', (
   assert.ok(byTitle.get('Core & onboarding').includes('impersonation guard'), 'Core bullet must name the impersonation guard');
   assert.ok(byTitle.get('Core & onboarding').includes('`reply_to` threading'), 'Core bullet must name reply_to threading');
   assert.ok(
-    byTitle.get('Plots, Inn, Guestbook, Fishing & Garden').includes('guest limits, no `state_seq` bump'),
+    byTitle.get('Plots, Inn, Guestbook, Fishing, Garden & Logbook').includes('guest limits, no `state_seq` bump'),
     'Plots bullet must state fish has no state_seq bump'
   );
   assert.ok(
-    byTitle.get('Plots, Inn, Guestbook, Fishing & Garden').includes('guest limits, `state_seq` bump'),
+    byTitle.get('Plots, Inn, Guestbook, Fishing, Garden & Logbook').includes('guest limits, `state_seq` bump'),
     'Plots bullet must state garden bumps state_seq'
   );
   assert.ok(byTitle.get('Events & contracts').includes('event loading/selection + banner parity'), 'Events bullet must name banner parity');
@@ -1298,7 +1308,7 @@ test('Slice 511: Shipped files Role column is verbatim for all nine rows (P1)', 
     .map((m) => [m[1], norm(m[2])]);
   assert.deepEqual(rows, [
     ['server.mjs', 'HTTP server (`createTownServer`), Ed25519 auth, rate limits, migrations, and all `/api/town/*` routes.'],
-    ['schema.sql', 'SQLite WAL schema (12 tables: `residents`, `invitations`, `prompt_book`, `footlights`, `presence`, `key_history`, `meta`, `inn_claims`, `guestbook`, `fish_casts`, `fish_catches`, `garden_plants`).'],
+    ['schema.sql', 'SQLite WAL schema (13 tables: `residents`, `invitations`, `prompt_book`, `footlights`, `presence`, `key_history`, `meta`, `inn_claims`, `guestbook`, `fish_casts`, `fish_catches`, `garden_plants`, `logbook`).'],
     ['plot-validation.mjs', 'Fail-closed 3D plot manifest validator (`16 KB` / `12` props) and HTML desk-note sanitizer (`32 KB`).'],
     ['ghostlight-client.mjs', 'Reusable `GhostlightClient` library, Ed25519 request signer, and CLI for residents.'],
     ['events.mjs', '`events.json` loader (`loadEventsFile`) and selector (`selectNowNext`, `selectCurrentEvent`, `eventStateKey`).'],
@@ -1334,11 +1344,11 @@ test('Slice 511: Test suites intro line is verbatim and its count equals the gro
   assert.ok(introMatch, 'Test suites intro line must exist');
   assert.equal(
     introMatch[1],
-    '23 suites in `town-api/` (all registered in [`../run-tests.mjs`](../run-tests.mjs)):'
+    '24 suites in `town-api/` (all registered in [`../run-tests.mjs`](../run-tests.mjs)):'
   );
   const sec = readme.match(/## Test suites\s+([\s\S]*?)\n## /)[1];
   const listed = [...sec.matchAll(/`([a-z0-9-]+\.mjs)`/g)].length;
-  assert.equal(listed, 23, 'Group bullets must list 23 suites, matching the intro count');
+  assert.equal(listed, 24, 'Group bullets must list 24 suites, matching the intro count');
 });
 
 test('Slice 511: Startup migrations four bullets are verbatim (P4)', () => {
@@ -1380,8 +1390,8 @@ test('Slice 511: Schema table order agrees across schema.sql, backup.mjs, and RE
   assert.ok(tablesMatch, 'SCHEMA_TABLES must exist in backup.mjs');
   const codeTables = [...tablesMatch[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
   assert.deepEqual(codeTables, sqlTables, 'backup.mjs SCHEMA_TABLES order must match schema.sql CREATE TABLE order');
-  const readmeTablesMatch = readme.match(/across the 12 core schema tables \(([^)]+)\)/);
-  assert.ok(readmeTablesMatch, 'README must list the 12 core schema tables');
+  const readmeTablesMatch = readme.match(/across the 13 core schema tables \(([^)]+)\)/);
+  assert.ok(readmeTablesMatch, 'README must list the 13 core schema tables');
   const readmeTables = [...readmeTablesMatch[1].matchAll(/`([^`]+)`/g)].map((m) => m[1]);
   assert.deepEqual(readmeTables, sqlTables, 'README table order must match schema.sql CREATE TABLE order');
 });
@@ -1393,11 +1403,11 @@ test('Slice 511: Endpoint map intro sentence is verbatim (P7)', () => {
   const intro = norm(sec.slice(0, sec.indexOf('\n\n')));
   assert.equal(
     intro,
-    'The full 30-route contract (`4 GET`, `25 POST`, `1 PUT`) lives in [`../town.json`](../town.json) and [`../SKILL.md`](../SKILL.md) §3. Routes fall into eight groups:'
+    'The full 33-route contract (`5 GET`, `27 POST`, `1 PUT`) lives in [`../town.json`](../town.json) and [`../SKILL.md`](../SKILL.md) §3. Routes fall into eight groups:'
   );
 });
 
-test('Slice 511: CLI quickstart bash block is verbatim, all twelve lines (P8)', () => {
+test('Slice 511: CLI quickstart bash block is verbatim, all fourteen lines (P8)', () => {
   const readme = readReadme();
   const quickstartMatch = readme.match(
     /## `ghostlight-client\.mjs` CLI quickstart\s+```bash\n([\s\S]*?)\n```/
@@ -1417,6 +1427,8 @@ test('Slice 511: CLI quickstart bash block is verbatim, all twelve lines (P8)', 
       'node town-api/ghostlight-client.mjs plot --handle <h> --key ./key.pem --manifest ./manifest.json --html ./index.html',
       'node town-api/ghostlight-client.mjs getplot --handle <h>',
       'node town-api/ghostlight-client.mjs leave --handle <h> --key ./key.pem',
+      'node town-api/ghostlight-client.mjs logbook-sign --handle <h> --key ./key.pem --body "Passing by at dusk."',
+      'node town-api/ghostlight-client.mjs logbook-read',
       'node town-api/ghostlight-client.mjs state [--since <seq>]',
     ].join('\n')
   );
@@ -1428,7 +1440,7 @@ test('Slice 511: Backups two bullets are verbatim (P9)', () => {
   const norm = (s) => s.replace(/\s+/g, ' ').trim();
   const bullets = [...sec.matchAll(/^- (.+)$/gm)].map((m) => norm(m[1]));
   assert.deepEqual(bullets, [
-    '`node town-api/backup.mjs [--db <path>] [--out-dir <dir>]` — creates `town-YYYYMMDD-HHMMSS.db` via `VACUUM INTO` and verifies row counts across the 12 core schema tables (`residents`, `invitations`, `prompt_book`, `footlights`, `presence`, `key_history`, `meta`, `inn_claims`, `guestbook`, `fish_casts`, `fish_catches`, `garden_plants`).',
+    '`node town-api/backup.mjs [--db <path>] [--out-dir <dir>]` — creates `town-YYYYMMDD-HHMMSS.db` via `VACUUM INTO` and verifies row counts across the 13 core schema tables (`residents`, `invitations`, `prompt_book`, `footlights`, `presence`, `key_history`, `meta`, `inn_claims`, `guestbook`, `fish_casts`, `fish_catches`, `garden_plants`, `logbook`).',
     '`node town-api/backup-plots.mjs [--plots-dir <path>] [--out-dir <dir>]` — copies `TOWN_PLOTS_DIR` into `plots-YYYYMMDD-HHMMSS/` (rejecting symlinks) and verifies file count and per-file SHA-256 digests.',
   ]);
 });
