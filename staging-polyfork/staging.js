@@ -37,6 +37,8 @@ import {
 } from './inn-nightly-call.mjs?v=39';
 import { buildDaylightDrift } from './daylight-drift.mjs?v=40';
 import { findFishingSpot, buildFishingSpot } from './fishing.mjs?v=40';
+import { buildLogbookLanding } from './logbook-landing.mjs?v=42';
+import { openLogbookOverlay } from './logbook-overlay.mjs?v=42';
 import { GARDEN_BED, buildGardenBed, updateGardenBed } from './garden.mjs?v=40';
 import { createAsset as createFishingRod } from './kit-campground/propped-fishing-rod.mjs';
 import { createAsset as createTackleBox } from './kit-campground/tackle-box.mjs';
@@ -1124,6 +1126,7 @@ async function init() {
       createRod: createFishingRod,
       createTackleBox,
     }));
+    scene.add(buildLogbookLanding(THREE, fishingSpot, { waterY }));
   }
   const gardenBed = buildGardenBed(THREE, {
     garden: { slots: [] },
@@ -1436,6 +1439,19 @@ async function init() {
           currentPlotHandle = null;
           setPlotTabs(null);
           openGuestbookOverlay({
+            overlayEl: plotOverlayEl,
+            titleEl: plotOverlayTitleEl,
+            iframeEl: plotIframeEl,
+            fetchFn,
+            onBeforeOpen: onBeforeOverlayOpen,
+          });
+          return true;
+        }
+        if (kind === 'logbook') {
+          if (infoStripEl) infoStripEl.hidden = true;
+          currentPlotHandle = null;
+          setPlotTabs(null);
+          openLogbookOverlay({
             overlayEl: plotOverlayEl,
             titleEl: plotOverlayTitleEl,
             iframeEl: plotIframeEl,
