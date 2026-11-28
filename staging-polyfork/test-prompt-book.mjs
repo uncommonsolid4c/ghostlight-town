@@ -929,31 +929,31 @@ test('staging.js applyStagingState wires renderPromptBook with scroll-to-bottom'
   const stagingSrc = await fs.readFile(path.join(__dirname, 'staging.js'), 'utf8');
   const stagingLines = stagingSrc.split('\n');
   assert.equal(stagingLines[25], "import { renderPromptBook } from './prompt-book.mjs';");
-  assert.equal(stagingLines[777], 'function applyStagingState(liveStore, bandstandBuilt, npcStandIns, state = {}, promptBookLinesEl = null, tavernGroup = null, eventBannerEl = null) {');
-  assert.equal(stagingLines[865], '  if (promptBookLinesEl) {');
-  assert.equal(stagingLines[866], '    renderPromptBook(promptBookLinesEl, state?.prompt_book, document);');
-  assert.equal(stagingLines[867], '    promptBookLinesEl.scrollTop = promptBookLinesEl.scrollHeight;');
-  assert.equal(stagingLines[868], '  }');
+  assert.equal(stagingLines[779], 'function applyStagingState(liveStore, bandstandBuilt, npcStandIns, state = {}, promptBookLinesEl = null, tavernGroup = null, eventBannerEl = null) {');
+  assert.equal(stagingLines[867], '  if (promptBookLinesEl) {');
+  assert.equal(stagingLines[868], '    renderPromptBook(promptBookLinesEl, state?.prompt_book, document);');
+  assert.equal(stagingLines[869], '    promptBookLinesEl.scrollTop = promptBookLinesEl.scrollHeight;');
+  assert.equal(stagingLines[870], '  }');
   assert.equal(stagingLines.filter((l) => l.includes('renderPromptBook(')).length, 1); // only the applyStagingState call
 });
 
 test('staging.js setPromptBookVisible toggles hidden, aria-expanded, and button label', async () => {
   const stagingSrc = await fs.readFile(path.join(__dirname, 'staging.js'), 'utf8');
   const stagingLines = stagingSrc.split('\n');
-  assert.equal(stagingLines[1228], "  const promptBookEl = document.getElementById('prompt-book');");
-  assert.equal(stagingLines[1229], "  const promptBookToggleEl = document.getElementById('prompt-book-toggle');");
-  assert.equal(stagingLines[1230], "  const promptBookLinesEl = document.getElementById('prompt-book-lines');");
-  assert.equal(stagingLines[1231], "  const eventBannerEl = document.getElementById('prompt-book-event');");
-  assert.equal(stagingLines[1232], '  function setPromptBookVisible(visible) {');
-  assert.equal(stagingLines[1233], '    if (!promptBookEl || !promptBookToggleEl) return;');
-  assert.equal(stagingLines[1234], '    promptBookEl.hidden = !visible;');
-  assert.equal(stagingLines[1235], "    promptBookToggleEl.setAttribute('aria-expanded', String(visible));");
-  assert.equal(stagingLines[1236], "    promptBookToggleEl.textContent = visible ? 'Hide Prompt Book' : 'Prompt Book';");
-  assert.equal(stagingLines[1237], '  }');
-  assert.equal(stagingLines[1238], '  setPromptBookVisible(window.innerWidth >= 640);');
-  assert.equal(stagingLines[1239], "  promptBookToggleEl?.addEventListener('click', () => {");
-  assert.equal(stagingLines[1240], '    setPromptBookVisible(Boolean(promptBookEl?.hidden));');
-  assert.equal(stagingLines[1241], '  });');
+  assert.equal(stagingLines[1231], "  const promptBookEl = document.getElementById('prompt-book');");
+  assert.equal(stagingLines[1232], "  const promptBookToggleEl = document.getElementById('prompt-book-toggle');");
+  assert.equal(stagingLines[1233], "  const promptBookLinesEl = document.getElementById('prompt-book-lines');");
+  assert.equal(stagingLines[1234], "  const eventBannerEl = document.getElementById('prompt-book-event');");
+  assert.equal(stagingLines[1235], '  function setPromptBookVisible(visible) {');
+  assert.equal(stagingLines[1236], '    if (!promptBookEl || !promptBookToggleEl) return;');
+  assert.equal(stagingLines[1237], '    promptBookEl.hidden = !visible;');
+  assert.equal(stagingLines[1238], "    promptBookToggleEl.setAttribute('aria-expanded', String(visible));");
+  assert.equal(stagingLines[1239], "    promptBookToggleEl.textContent = visible ? 'Hide Prompt Book' : 'Prompt Book';");
+  assert.equal(stagingLines[1240], '  }');
+  assert.equal(stagingLines[1241], '  setPromptBookVisible(window.innerWidth >= 640);');
+  assert.equal(stagingLines[1242], "  promptBookToggleEl?.addEventListener('click', () => {");
+  assert.equal(stagingLines[1243], '    setPromptBookVisible(Boolean(promptBookEl?.hidden));');
+  assert.equal(stagingLines[1244], '  });');
 });
 
 test('prompt-book.mjs header line range matches town.js definitions and call site', async () => {
@@ -1265,15 +1265,15 @@ test('formatPromptBookEntries deep-equals role and kind matrix (P19)', () => {
 test('staging.js applyStagingState call site and town.js ensureLiveStore init (P20)', async () => {
   const stagingSrc = await fs.readFile(STAGING_JS_PATH, 'utf8');
   const S = stagingSrc.split('\n');
-  assert.equal(S[1296], '      const footlightSlotByHandle = applyStagingState(');
-  assert.equal(S[1297], '        liveStore,');
-  assert.equal(S[1298], '        bandstandBuilt,');
-  assert.equal(S[1299], '        npcStandIns,');
-  assert.equal(S[1300], '        state,');
-  assert.equal(S[1301], '        promptBookLinesEl,');
-  assert.equal(S[1302], '        tavernGroup,');
-  assert.equal(S[1303], '        eventBannerEl');
-  assert.equal(S[1304], '      );');
+  assert.equal(S[1299], '      const footlightSlotByHandle = applyStagingState(');
+  assert.equal(S[1300], '        liveStore,');
+  assert.equal(S[1301], '        bandstandBuilt,');
+  assert.equal(S[1302], '        npcStandIns,');
+  assert.equal(S[1303], '        state,');
+  assert.equal(S[1304], '        promptBookLinesEl,');
+  assert.equal(S[1305], '        tavernGroup,');
+  assert.equal(S[1306], '        eventBannerEl');
+  assert.equal(S[1307], '      );');
   assert.equal(S.filter((l) => l.includes('applyStagingState(')).length, 2);
   assert.equal(S.filter((l) => l.includes('promptBookLinesEl,')).length, 2);
 
