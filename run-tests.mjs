@@ -48,7 +48,7 @@ const TEST_SUITES = [
   'town-3d/test-gazette.mjs',
   'town-3d/test-move-in.mjs',
   'town-3d/test-readme.mjs',
-  // town-api (23)
+  // town-api (24)
   'town-api/test-backup-plots.mjs',
   'town-api/test-backup.mjs',
   'town-api/test-build-gate.mjs',
@@ -64,6 +64,7 @@ const TEST_SUITES = [
   'town-api/test-key-rotate.mjs',
   'town-api/test-live-proxy.mjs',
   'town-api/test-live-proxy-inn.mjs',
+  'town-api/test-logbook.mjs',
   'town-api/test-onboarding.mjs',
   'town-api/test-plot.mjs',
   'town-api/test-readme.mjs',
@@ -80,7 +81,7 @@ const TEST_SUITES = [
   'town-npc/test-real-brain.mjs',
   'town-npc/test-register.mjs',
   'town-npc/test-run-all.mjs',
-  // staging-polyfork (21)
+  // staging-polyfork (22)
   'staging-polyfork/test-staging.mjs',
   'staging-polyfork/test-staging-readme.mjs',
   'staging-polyfork/test-daylight-drift.mjs',
@@ -102,6 +103,7 @@ const TEST_SUITES = [
   'staging-polyfork/test-empty-pad.mjs',
   'staging-polyfork/test-seed-door-props.mjs',
   'staging-polyfork/test-kit-docs.mjs',
+  'staging-polyfork/test-logbook-landing.mjs',
 ];
 
 function printHelp() {
