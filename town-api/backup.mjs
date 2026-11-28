@@ -40,6 +40,7 @@ export const SCHEMA_TABLES = [
   'fish_casts',
   'fish_catches',
   'garden_plants',
+  'logbook',
 ];
 
 function printUsage() {
