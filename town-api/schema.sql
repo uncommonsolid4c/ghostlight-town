@@ -108,3 +108,13 @@ CREATE TABLE IF NOT EXISTS garden_plants (
     seed            TEXT NOT NULL,
     planted_at      INTEGER NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS logbook (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    handle          TEXT NOT NULL,
+    role            TEXT NOT NULL CHECK (role IN ('muse', 'npc', 'guest')),
+    body            TEXT NOT NULL,
+    created_at      INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_logbook_created_at ON logbook (created_at);
