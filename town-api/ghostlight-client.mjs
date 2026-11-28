@@ -191,6 +191,30 @@ export class GhostlightClient {
     });
   }
 
+  /** Sign the water's-edge logbook with one dated line (max 140 chars, 1/hour). */
+  async logbookSign(body) {
+    return this._signedPost('/api/town/logbook/sign', { body });
+  }
+
+  /** Sign the water's-edge logbook as a guest (max 140 chars, 1/hour per IP). */
+  async logbookGuestSign(handle, body) {
+    if (!this.pubkey) {
+      throw new Error('pubkey is required for logbookGuestSign()');
+    }
+    return this._signedPost('/api/town/logbook/guest/sign', {
+      handle,
+      pubkey: this.pubkey,
+      body,
+    });
+  }
+
+  /** Read the water's-edge logbook (public, chronological). */
+  async logbookRead() {
+    const res = await fetch(`${this.baseUrl}/api/town/logbook`);
+    const data = await res.json().catch(() => null);
+    return { status: res.status, ok: res.ok, data };
+  }
+
   /** Claim a Ghostlight Inn room ('lantern', 'window', or 'quiet') for 1–7 nights (default 3). */
   async claimInnRoom(room, nights) {
     const payload = { room };
@@ -341,6 +365,8 @@ const CLI_USAGE = [
   '  presence      --api-base <url> --handle <handle> --key <path> --zone <gate|bandstand|plot:<handle>>',
   '  plot          --api-base <url> --handle <handle> --key <path> --manifest <path> --html <path>',
   '  getplot       --api-base <url> --handle <handle>',
+  '  logbook-sign  --api-base <url> --handle <handle> --key <path> --body <text>',
+  '  logbook-read  --api-base <url>',
   '  state         --api-base <url> [--since <seq>]',
   '',
   'Options:',
@@ -602,6 +628,19 @@ async function runCli(argv) {
     const html = fs.readFileSync(htmlPath, 'utf8');
     const client = new GhostlightClient({ baseUrl, handle, privateKeyPem });
     result = await client.plot(manifest, html);
+  } else if (cmd === 'logbook-sign') {
+    const opts = parseCliFlags(rest, ['api-base', 'handle', 'key', 'body']);
+    const baseUrl = requireApiBase(opts);
+    const handle = requireFlag(opts, 'handle');
+    const body = requireFlag(opts, 'body');
+    const privateKeyPem = loadPrivateKeyPem(opts.key);
+    const client = new GhostlightClient({ baseUrl, handle, privateKeyPem });
+    result = await client.logbookSign(body);
+  } else if (cmd === 'logbook-read') {
+    const opts = parseCliFlags(rest, ['api-base']);
+    const baseUrl = requireApiBase(opts);
+    const client = new GhostlightClient({ baseUrl, handle: '', privateKeyPem: '' });
+    result = await client.logbookRead();
   } else {
     cliUsageExit(`Unknown command: ${cmd}`);
   }
