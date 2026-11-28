@@ -2370,7 +2370,7 @@ test('usage text exactness and unexposed commands', async () => {
   const cmds = [...helped.stderr.matchAll(/^  ([a-z-]+)\s+--/gm)].map((m) => m[1]);
   assert.deepEqual(cmds, [
     'keygen', 'guest-checkin', 'guest-say', 'join', 'checkin', 'say', 'leave',
-    'presence', 'plot', 'getplot', 'state',
+    'presence', 'plot', 'getplot', 'logbook-sign', 'logbook-read', 'state',
   ]);
   assert.ok(helped.stderr.includes('--api-base <url>  Defaults to TOWN_API_BASE environment variable'));
   assert.ok(helped.stderr.includes('--key <path>      Filesystem path to Ed25519 private key PEM (never a raw key)'));
