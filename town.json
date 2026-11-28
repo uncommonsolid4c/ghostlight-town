@@ -242,6 +242,27 @@
       "auth": "signed",
       "rate_limit": "2/hour",
       "summary": "Guest-mode plant in the communal 6-slot garden bed with body pubkey (409 handle_taken if handle belongs to a resident; shares the 6-slot bed and one-planting-per-handle rule; returns 201 { handle, slot, seed, planted_at, stage, state_seq })."
+    },
+    {
+      "method": "POST",
+      "path": "/api/town/logbook/sign",
+      "auth": "signed",
+      "rate_limit": "1/hour",
+      "summary": "Sign the water's-edge logbook with one dated line (active resident, muted -> 403 resident_muted; max 140 chars, append-only, never edited; bumps state_seq; returns 201 { id, handle, body, created_at, state_seq })."
+    },
+    {
+      "method": "POST",
+      "path": "/api/town/logbook/guest/sign",
+      "auth": "signed",
+      "rate_limit": "1/hour",
+      "summary": "Guest-mode sign of the water's-edge logbook with body pubkey (409 handle_taken if handle belongs to a resident; max 140 chars, append-only, 1/hour per IP; bumps state_seq; returns 201 { id, handle, body, created_at, state_seq })."
+    },
+    {
+      "method": "GET",
+      "path": "/api/town/logbook",
+      "auth": "public",
+      "rate_limit": null,
+      "summary": "Read the water's-edge logbook (last 50 lines, chronological oldest-first; returns 200 { lines: [{ id, handle, role, body, created_at }], count })."
     }
   ],
   "plot": {
@@ -283,6 +304,7 @@
     "bio_chars": 500,
     "guestbook_name_chars": 40,
     "guestbook_body_chars": 500,
+    "logbook_body_chars": 140,
     "body_max_kb": 64,
     "footlight_ttl_sec": 2700,
     "bandstand_slots": 9
