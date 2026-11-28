@@ -316,7 +316,7 @@ test('SKILL.md §1 quickstart exports, CLI subcommands, and examples match ghost
   const cliUsageMatch = clientSrc.match(/const CLI_USAGE = \[([\s\S]*?)\]\.join\('\\n'\);/);
   assert.ok(cliUsageMatch, 'Could not find CLI_USAGE in ghostlight-client.mjs');
   const cliCommands = [...cliUsageMatch[1].matchAll(/'  ([a-z][a-z-]*)\s+/g)].map((m) => m[1]);
-  assert.equal(cliCommands.length, 11, 'Expected 11 CLI subcommands in CLI_USAGE');
+  assert.equal(cliCommands.length, 13, 'Expected 13 CLI subcommands in CLI_USAGE');
 
   for (const cmd of cliCommands) {
     assert.ok(skillMd.includes(`\`${cmd}\``), `SKILL.md §1 must list CLI subcommand ${cmd}`);
@@ -531,7 +531,7 @@ test('SKILL.md GET plot response and 404 match server.mjs and client getPlot', (
 test('SKILL.md inn vacate no-limit and extend error list match server.mjs', () => {
   const vacateSec = getEndpointSection('POST', '/api/town/inn/vacate');
   assert.ok(!serverSrc.includes('inn-vacate'), 'server.mjs must not rate-limit inn/vacate');
-  assert.equal((serverSrc.match(/rateLimiter\.consume/g) || []).length, 14, 'expected 14 rateLimiter.consume calls in server.mjs');
+  assert.equal((serverSrc.match(/rateLimiter\.consume/g) || []).length, 16, 'expected 16 rateLimiter.consume calls in server.mjs');
   assert.ok(vacateSec.includes('**Rate limit:** none.'), 'inn/vacate section must document no rate limit');
   assert.ok(serverSrc.includes('vacated: true,'));
   assert.ok(
