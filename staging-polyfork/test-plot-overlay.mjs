@@ -1384,8 +1384,8 @@ test('staging.js plot-overlay wiring source pins', async () => {
   assert.equal(sl[198], "const plotIframeEl = document.getElementById('plot-iframe');");
   assert.equal(sl[255], '  closePlotOverlay({');
   assert.equal(sl[278], '  openPlotOverlay(currentPlotHandle, {');
-  assert.equal(sl[1685], '          openPlotOverlay(target.userData.handle, {');
-  assert.equal(sl[1699], '          openGazetteOverlay({');
+  assert.equal(sl[1696], '          openPlotOverlay(target.userData.handle, {');
+  assert.equal(sl[1710], '          openGazetteOverlay({');
   assert.equal(sl.filter((l) => l.includes('openPlotOverlay(')).length, 2);
   assert.equal(sl.filter((l) => l.includes('openGazetteOverlay(')).length, 1);
   assert.equal(sl.filter((l) => l.includes('closePlotOverlay(')).length, 1);
@@ -1561,40 +1561,40 @@ test('P8 — staging.js tab-note click handler source lines 234-253', async () =
   assert.equal(sl[289], '});');
 });
 
-test('P9 — staging.js cottage-click branch source lines 1347-1361', async () => {
+test('P9 — staging.js cottage-click branch source lines 1690-1704', async () => {
   const stagingSrc = await fs.readFile(path.join(__dirname, 'staging.js'), 'utf8');
   const sl = stagingSrc.split('\n');
-  assert.equal(sl[1679], '          currentPlotHandle = target.userData.handle;');
-  assert.equal(sl[1680], '          if (plotOverlayTabGuestbookEl) {');
-  assert.equal(sl[1681], '            plotOverlayTabGuestbookEl.textContent = formatPlotGuestbookTabLabel(');
-  assert.equal(sl[1682], '              liveStore.lastState?.guestbook_by_plot?.[currentPlotHandle]');
-  assert.equal(sl[1683], '            );');
-  assert.equal(sl[1684], '          }');
-  assert.equal(sl[1685], '          openPlotOverlay(target.userData.handle, {');
-  assert.equal(sl[1686], '            overlayEl: plotOverlayEl,');
-  assert.equal(sl[1687], '            titleEl: plotOverlayTitleEl,');
-  assert.equal(sl[1688], '            iframeEl: plotIframeEl,');
-  assert.equal(sl[1689], '            fetchFn,');
-  assert.equal(sl[1690], '            onBeforeOpen: onBeforeOverlayOpen,');
-  assert.equal(sl[1691], '          });');
-  assert.equal(sl[1692], "          setPlotTabs('note');");
-  assert.equal(sl[1693], '          return true;');
+  assert.equal(sl[1690], '          currentPlotHandle = target.userData.handle;');
+  assert.equal(sl[1691], '          if (plotOverlayTabGuestbookEl) {');
+  assert.equal(sl[1692], '            plotOverlayTabGuestbookEl.textContent = formatPlotGuestbookTabLabel(');
+  assert.equal(sl[1693], '              liveStore.lastState?.guestbook_by_plot?.[currentPlotHandle]');
+  assert.equal(sl[1694], '            );');
+  assert.equal(sl[1695], '          }');
+  assert.equal(sl[1696], '          openPlotOverlay(target.userData.handle, {');
+  assert.equal(sl[1697], '            overlayEl: plotOverlayEl,');
+  assert.equal(sl[1698], '            titleEl: plotOverlayTitleEl,');
+  assert.equal(sl[1699], '            iframeEl: plotIframeEl,');
+  assert.equal(sl[1700], '            fetchFn,');
+  assert.equal(sl[1701], '            onBeforeOpen: onBeforeOverlayOpen,');
+  assert.equal(sl[1702], '          });');
+  assert.equal(sl[1703], "          setPlotTabs('note');");
+  assert.equal(sl[1704], '          return true;');
 });
 
-test('P10 — staging.js newsstand branch source lines 1363-1375', async () => {
+test('P10 — staging.js newsstand branch source lines 1706-1718', async () => {
   const stagingSrc = await fs.readFile(path.join(__dirname, 'staging.js'), 'utf8');
   const sl = stagingSrc.split('\n');
-  assert.equal(sl[1695], "        if (kind === 'newsstand') {");
-  assert.equal(sl[1696], '          if (infoStripEl) infoStripEl.hidden = true;');
-  assert.equal(sl[1697], '          currentPlotHandle = null;');
-  assert.equal(sl[1698], '          setPlotTabs(null);');
-  assert.equal(sl[1699], '          openGazetteOverlay({');
-  assert.equal(sl[1700], '            overlayEl: plotOverlayEl,');
-  assert.equal(sl[1701], '            titleEl: plotOverlayTitleEl,');
-  assert.equal(sl[1702], '            iframeEl: plotIframeEl,');
-  assert.equal(sl[1703], '            fetchFn,');
-  assert.equal(sl[1704], '            onBeforeOpen: onBeforeOverlayOpen,');
-  assert.equal(sl[1705], '          });');
-  assert.equal(sl[1706], '          return true;');
-  assert.equal(sl[1707], '        }');
+  assert.equal(sl[1706], "        if (kind === 'newsstand') {");
+  assert.equal(sl[1707], '          if (infoStripEl) infoStripEl.hidden = true;');
+  assert.equal(sl[1708], '          currentPlotHandle = null;');
+  assert.equal(sl[1709], '          setPlotTabs(null);');
+  assert.equal(sl[1710], '          openGazetteOverlay({');
+  assert.equal(sl[1711], '            overlayEl: plotOverlayEl,');
+  assert.equal(sl[1712], '            titleEl: plotOverlayTitleEl,');
+  assert.equal(sl[1713], '            iframeEl: plotIframeEl,');
+  assert.equal(sl[1714], '            fetchFn,');
+  assert.equal(sl[1715], '            onBeforeOpen: onBeforeOverlayOpen,');
+  assert.equal(sl[1716], '          });');
+  assert.equal(sl[1717], '          return true;');
+  assert.equal(sl[1718], '        }');
 });
