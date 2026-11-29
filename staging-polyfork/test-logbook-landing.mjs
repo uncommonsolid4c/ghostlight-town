@@ -147,6 +147,7 @@ test('buildLogbookLanding places planks from spot toward water, deck top at spot
   assert.ok(sign, 'logbook-signboard should be added when makeTextTexture is provided');
   assert.equal(sign.userData.kind, 'logbook');
   assert.ok(sign.position.y > post.position.y + 0.5, 'signboard floats above post and book');
+  assert.ok(Math.abs(sign.rotation.x - 0.35) < 1e-6, 'signboard tilts back to match book slant');
   assert.equal(texCalls.length, 1);
   assert.equal(texCalls[0].lines[0], 'Logbook');
   assert.equal(sign.material.opts.map.lines[0], 'Logbook');
