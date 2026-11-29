@@ -1172,9 +1172,10 @@ test('CONCEPT.md kit set dressing sentence matches staging.js kit imports', () =
     'utf8'
   );
   const kitImports = [...stagingJs.matchAll(/^import .* from '\.\/kit-[^']+';$/gm)].map((m) => m[0]);
-  assert.equal(kitImports.length, 13, `staging.js must have 13 kit import lines, got ${kitImports.length}`);
+  assert.equal(kitImports.length, 14, `staging.js must have 14 kit import lines, got ${kitImports.length}`);
   const expectedKitFiles = [
     'kit-campground/kit.mjs',
+    'kit-campground/terrain.mjs',
     'kit-campground/stage.mjs',
     'kit-medieval/cottage-small.mjs',
     'kit-medieval/tavern.mjs',
