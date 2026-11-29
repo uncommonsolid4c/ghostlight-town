@@ -109,7 +109,12 @@ test('buildLogbookLanding places planks from spot toward water, deck top at spot
   });
   assert.ok(spot);
 
-  const landing = buildLogbookLanding(THREE, spot, { waterY: 0 });
+  const texCalls = [];
+  const makeTextTexture = (threeArg, lines, opts) => {
+    texCalls.push({ threeArg, lines, opts });
+    return { isFakeTexture: true, lines, opts };
+  };
+  const landing = buildLogbookLanding(THREE, spot, { waterY: 0, makeTextTexture });
   assert.equal(landing.name, 'logbook-landing');
   assert.equal(landing.position.x, spot.x);
   assert.equal(landing.position.y, spot.y);
@@ -138,10 +143,25 @@ test('buildLogbookLanding places planks from spot toward water, deck top at spot
   assert.ok(book.children.some((c) => c.name === 'logbook-page-left'));
   assert.ok(book.children.some((c) => c.name === 'logbook-page-right'));
 
+  const sign = landing.children.find((c) => c.name === 'logbook-signboard');
+  assert.ok(sign, 'logbook-signboard should be added when makeTextTexture is provided');
+  assert.equal(sign.userData.kind, 'logbook');
+  assert.ok(sign.position.y > post.position.y + 0.5, 'signboard floats above post and book');
+  assert.equal(texCalls.length, 1);
+  assert.equal(texCalls[0].lines[0], 'Logbook');
+  assert.equal(sign.material.opts.map.lines[0], 'Logbook');
+
   const allowedColors = new Set(['#6b492b', '#f5efe0']);
   for (const m of collectMeshes(landing)) {
+    if (m.name === 'logbook-signboard') {
+      assert.ok(m.material.opts.map, 'signboard uses a text texture map');
+      continue;
+    }
     assert.ok(allowedColors.has(m.material.color), `unexpected color ${m.material.color}`);
   }
+
+  const landingNoTex = buildLogbookLanding(THREE, spot, { waterY: 0 });
+  assert.equal(landingNoTex.children.some((c) => c.name === 'logbook-signboard'), false);
 
   const src = await fs.readFile(path.join(__dirname, 'logbook-landing.mjs'), 'utf8');
   assert.equal(src.includes('Math.random'), false);
