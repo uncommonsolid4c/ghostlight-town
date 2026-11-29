@@ -95,7 +95,7 @@ export function buildLogbookLanding(THREE, spot, { waterY, makeTextTexture } = {
   rightPage.userData = { kind: 'logbook' };
   bookHolder.add(rightPage);
 
-  // Floating signboard above the book so it reads from the approach and God View.
+  // Tilted signboard above the book so it reads well.
   if (typeof makeTextTexture === 'function') {
     const tex = makeTextTexture(THREE, ['Logbook', "at the water's edge"], {
       width: 512,
@@ -112,6 +112,7 @@ export function buildLogbookLanding(THREE, spot, { waterY, makeTextTexture } = {
     );
     sign.name = 'logbook-signboard';
     sign.position.set(postX, POST_HEIGHT + 0.55, postZ);
+    sign.rotation.x = 0.35;
     sign.userData = { kind: 'logbook' };
     group.add(sign);
   }
