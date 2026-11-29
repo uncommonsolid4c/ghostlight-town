@@ -34,12 +34,12 @@ test('town-3d/README.md names every shipped .js file in town-3d/', () => {
   }
 });
 
-test('town-3d/README.md states the fallback-vs-staging role and shared 12-file / 198-file bundle split', () => {
+test('town-3d/README.md states the fallback-vs-staging role and shared 12-file / 201-file bundle split', () => {
   const readme = readReadme();
   assert.match(readme, /staging-polyfork/i);
   assert.match(readme, /fallback/i);
   assert.match(readme, /\b12\b.*(?:shared|town-3d)/i);
-  assert.match(readme, /\b198-file\b/);
+  assert.match(readme, /\b201-file\b/);
   assert.match(readme, /town\.js\?v=16/);
 });
 
@@ -1140,13 +1140,13 @@ test('Slice 508: town-3d/README.md fallback bundle literal is 25 files (P1)', as
   );
 });
 
-test('Slice 508: town-3d/README.md staging bundle literal is 198 files (P2)', async () => {
+test('Slice 508: town-3d/README.md staging bundle literal is 201 files (P2)', async () => {
   const readme = readReadme();
   const { files } = await collectSourceFiles(REPO_ROOT, 'staging-polyfork');
-  assert.equal(files.length, 198, 'staging-polyfork bundle must hold 198 files');
+  assert.equal(files.length, 201, 'staging-polyfork bundle must hold 201 files');
   assert.ok(
-    readme.includes('198-file `staging-polyfork`'),
-    'town-3d/README.md must state 198-file `staging-polyfork` bundle'
+    readme.includes('201-file `staging-polyfork`'),
+    'town-3d/README.md must state 201-file `staging-polyfork` bundle'
   );
 });
 
