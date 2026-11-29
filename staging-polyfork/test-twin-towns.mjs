@@ -1,0 +1,205 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  SISTER_TOWN_LAYOUT,
+  buildSisterTerrainPads,
+} from './sister-town.mjs';
+import {
+  FERRY_CONFIG,
+  resolveFerryLane,
+  createFerryController,
+  requestFerryRide,
+  dismountFerryRide,
+  stepFerryController,
+  computeFerryCameraPose,
+} from './lantern-ferry.mjs';
+import {
+  FP_CONFIG,
+  selectInitialViewMode,
+  createFirstPersonState,
+  setFirstPersonWalkTarget,
+  clearFirstPersonWalkTarget,
+  sampleWalkableGround,
+  lookFirstPersonBy,
+  stepFirstPerson,
+  computeFirstPersonFerryPose,
+} from './first-person.mjs';
+import { TOWN_LAYOUT } from './avatar.mjs';
+
+test('Starlight Crossing sits cleanly across the eastern strait with non-overlapping pads', () => {
+  assert.equal(SISTER_TOWN_LAYOUT.origin.x, 136);
+  assert.equal(SISTER_TOWN_LAYOUT.origin.z, 0);
+  const pads = buildSisterTerrainPads();
+  assert.ok(pads.length >= 7, 'expected terrain pads for spire, pier, teahouse, well, cottages, open plot');
+  for (const p of pads) {
+    assert.ok(Number.isFinite(p.x) && Number.isFinite(p.z));
+    assert.ok(p.w > 0 && p.d > 0);
+  }
+});
+
+test('resolveFerryLane keeps the entire ferry hull strictly over open water on wide islands', () => {
+  const waterY = -3.6;
+  const westGroundAt = (x) => (x <= 42 ? 0.2 : -8.0);
+  const eastGroundAt = (x) => (x >= 96 ? 0.5 : -8.0);
+  const lane = resolveFerryLane({
+    westGroundAt,
+    westGroundY: -8.0,
+    eastGroundAt,
+    eastGroundY: -8.0,
+    eastOriginX: 136,
+    waterY,
+    z: 0,
+  });
+  const hullHalf = lane.hullHalfLength;
+  assert.ok(lane.westDockX - hullHalf > 42, `west hull prow (${lane.westDockX - hullHalf}) must clear west land (42)`);
+  assert.ok(lane.eastDockX + hullHalf < 96, `east hull prow (${lane.eastDockX + hullHalf}) must clear east land (96)`);
+  assert.ok(lane.westDockX < lane.eastDockX, 'open sailing lane must remain between docks');
+});
+
+test('Ghostlight Ferry Pier shore is clear of Milo and Wick cottages', () => {
+  const pierX = FERRY_CONFIG.westShoreX;
+  const pierZ = FERRY_CONFIG.z;
+  for (const plot of TOWN_LAYOUT.plots) {
+    const dist = Math.hypot(pierX - plot.x, pierZ - plot.z);
+    assert.ok(dist >= 8.0, `Plot #${plot.plotNumber} too close to Ghostlight Pier (${dist.toFixed(2)} m)`);
+  }
+});
+
+test('Lantern Ferry geometry spans smoothly between Ghostlight Pier and Starlight Pier', () => {
+  assert.ok(FERRY_CONFIG.westShoreX < FERRY_CONFIG.westPierEndX);
+  assert.ok(FERRY_CONFIG.westPierEndX < FERRY_CONFIG.westDockX);
+  assert.ok(FERRY_CONFIG.westDockX < FERRY_CONFIG.eastDockX);
+  assert.ok(FERRY_CONFIG.eastDockX < FERRY_CONFIG.eastPierEndX);
+  assert.ok(FERRY_CONFIG.eastPierEndX < FERRY_CONFIG.eastShoreX);
+  for (const bx of FERRY_CONFIG.buoyXs) {
+    assert.ok(bx > FERRY_CONFIG.westDockX && bx < FERRY_CONFIG.eastDockX);
+  }
+});
+
+test('Ferry shuttle state machine cycles docked -> sailing_east -> docked_east -> sailing_west', () => {
+  const ctrl = createFerryController({ crossingSeconds: 10, dwellSeconds: 4 });
+  assert.equal(ctrl.phase, 'docked_west');
+  assert.equal(ctrl.x, FERRY_CONFIG.westDockX);
+
+  // Dwell expires -> departs east
+  stepFerryController(ctrl, 4.1);
+  assert.equal(ctrl.phase, 'sailing_east');
+
+  // Halfway across
+  const mid = stepFerryController(ctrl, 5.0);
+  assert.equal(mid.phase, 'sailing_east');
+  assert.equal(mid.direction, 1);
+  assert.ok(mid.x > FERRY_CONFIG.westDockX && mid.x < FERRY_CONFIG.eastDockX);
+  assert.ok(mid.speed > 0);
+  assert.ok(mid.paddleAngle < 0);
+
+  // Arrive east
+  const arr = stepFerryController(ctrl, 5.1);
+  assert.equal(arr.arrivedAt, 'east');
+  assert.equal(ctrl.phase, 'docked_east');
+  assert.equal(ctrl.x, FERRY_CONFIG.eastDockX);
+
+  // Dwell east -> departs west -> arrives west
+  stepFerryController(ctrl, 4.1);
+  assert.equal(ctrl.phase, 'sailing_west');
+  const back = stepFerryController(ctrl, 10.1);
+  assert.equal(back.arrivedAt, 'west');
+  assert.equal(ctrl.phase, 'docked_west');
+  assert.equal(ctrl.x, FERRY_CONFIG.westDockX);
+});
+
+test('requestFerryRide departs immediately when docked and auto-dismounts on arrival', () => {
+  const ctrl = createFerryController({ crossingSeconds: 10, dwellSeconds: 7 });
+  const r = requestFerryRide(ctrl);
+  assert.equal(r.action, 'departed');
+  assert.equal(r.destination, 'east');
+  assert.equal(ctrl.phase, 'sailing_east');
+  assert.equal(ctrl.riding, true);
+
+  const pose = computeFerryCameraPose(ctrl, -2.0);
+  assert.ok(pose.targetX > ctrl.x, 'camera target leads ahead of eastbound ferry');
+  assert.ok(pose.cameraX < ctrl.x, 'camera trails behind eastbound ferry');
+
+  stepFerryController(ctrl, 10.1);
+  assert.equal(ctrl.phase, 'docked_east');
+  assert.equal(ctrl.riding, false);
+
+  // Requesting ride back west
+  const r2 = requestFerryRide(ctrl, 'west');
+  assert.equal(r2.action, 'departed');
+  assert.equal(ctrl.phase, 'sailing_west');
+  assert.equal(ctrl.riding, true);
+  dismountFerryRide(ctrl);
+  assert.equal(ctrl.riding, false);
+});
+
+test('First-person visitor spawns at Ghostlight front gate, walks north, and stops at water edge', () => {
+  const fp = createFirstPersonState();
+  assert.equal(fp.x, FP_CONFIG.ghostlightSpawn.x);
+  assert.equal(fp.z, FP_CONFIG.ghostlightSpawn.z);
+  assert.equal(fp.yaw, 0);
+
+  const terrainCtx = {
+    westGroundAt: (x, z) => (Math.hypot(x, z) <= 30 ? 0.5 : -6.0),
+    westGroundY: -6.0,
+    eastGroundAt: () => -6.0,
+    eastGroundY: -6.0,
+    waterY: -3.0,
+    ferryConfig: { z: 0, westShoreX: 28, westPierEndX: 38, eastPierEndX: 98, eastShoreX: 108 },
+  };
+
+  // Walking forward ('w') moves north (-z) toward Bandstand
+  const beforeZ = fp.z;
+  const s1 = stepFirstPerson(fp, new Set(['w']), 0.5, terrainCtx);
+  assert.ok(s1.z < beforeZ, 'pressing W at yaw=0 must walk north toward Bandstand');
+  assert.equal(s1.moving, true);
+
+  // Walking onto Ghostlight Pier works even past dry land
+  const pierCheck = sampleWalkableGround(35, 0, terrainCtx);
+  assert.equal(pierCheck.walkable, true);
+  assert.equal(pierCheck.zone, 'west_pier');
+
+  // Open water off-pier is blocked
+  const waterCheck = sampleWalkableGround(50, 10, terrainCtx);
+  assert.equal(waterCheck.walkable, false);
+
+  // Look clamps pitch cleanly
+  lookFirstPersonBy(fp, 0, -5000);
+  assert.equal(fp.pitch, FP_CONFIG.maxPitch);
+  lookFirstPersonBy(fp, 0, 10000);
+  assert.equal(fp.pitch, -FP_CONFIG.maxPitch);
+
+  // First-person ferry deck pose stands above water on the bow
+  const fCtrl = createFerryController();
+  const deck = computeFirstPersonFerryPose(fCtrl, -3.0);
+  assert.ok(deck.y > -3.0 + 2.0);
+});
+
+test('Phone-first view mode starts touch devices in God View and desktop in First-Person View, with tap-to-walk in FPV', () => {
+  assert.equal(selectInitialViewMode({ isCoarsePointer: true }), 'god');
+  assert.equal(selectInitialViewMode({ isCoarsePointer: false }), 'first_person');
+  assert.equal(selectInitialViewMode(), 'first_person');
+
+  const fp = createFirstPersonState({ x: 0, z: 20, yaw: 0, pitch: 0 });
+  const terrainCtx = {
+    westGroundAt: (x, z) => (Math.hypot(x, z) <= 30 ? 0.5 : -6.0),
+    westGroundY: -6.0,
+    eastGroundAt: () => -6.0,
+    eastGroundY: -6.0,
+    waterY: -3.0,
+  };
+
+  setFirstPersonWalkTarget(fp, 0, 12);
+  const step1 = stepFirstPerson(fp, new Set(), 0.5, terrainCtx);
+  assert.equal(step1.moving, true);
+  assert.ok(step1.z < 20, 'tap-to-walk moves visitor toward tapped ground point');
+
+  // Arrive at target after enough time
+  for (let i = 0; i < 6; i++) stepFirstPerson(fp, new Set(), 0.5, terrainCtx);
+  assert.equal(fp.walkTarget, null, 'walkTarget clears automatically upon arrival');
+  assert.ok(Math.abs(fp.z - 12) <= 0.5);
+
+  setFirstPersonWalkTarget(fp, 0, 4);
+  clearFirstPersonWalkTarget(fp);
+  assert.equal(fp.walkTarget, null);
+});

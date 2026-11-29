@@ -9,7 +9,27 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { buildKit } from './kit-campground/kit.mjs';
+import { createAsset as createCampgroundTerrain } from './kit-campground/terrain.mjs';
 import stage from './kit-campground/stage.mjs';
+import { SISTER_CAMP_PART_NAMES, SISTER_TOWN_LAYOUT, buildSisterTown } from './sister-town.mjs';
+import {
+  FERRY_CONFIG,
+  buildLanternFerrySystem,
+  requestFerryRide,
+  dismountFerryRide,
+  computeFerryCameraPose,
+} from './lantern-ferry.mjs';
+import {
+  FP_CONFIG,
+  selectInitialViewMode,
+  createFirstPersonState,
+  setFirstPersonWalkTarget,
+  clearFirstPersonWalkTarget,
+  sampleWalkableGround,
+  lookFirstPersonBy,
+  stepFirstPerson,
+  computeFirstPersonFerryPose,
+} from './first-person.mjs';
 import * as Cottage from './kit-medieval/cottage-small.mjs';
 import * as Tavern from './kit-medieval/tavern.mjs';
 import * as Gatehouse from './kit-medieval/gatehouse.mjs';
@@ -121,6 +141,7 @@ const TERRAIN_PARAMS = {
     { x: -198, z: 398, w: 4, d: 4 },   // notice board (-6, 14)
     { x: -214, z: 364, w: 8, d: 8 },   // windmill (-22, -20)
     { x: -192, z: 384, w: 8, d: 8 },   // bandstand spot (0, 0)
+    { x: +(FERRY_CONFIG.westShoreX - 192).toFixed(3), z: 384, w: 7, d: 6 }, // Ghostlight Ferry Pier shore
   ],
 };
 
@@ -147,15 +168,15 @@ renderer.setSize(window.innerWidth, window.innerHeight);
 document.getElementById('view').appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 800);
-camera.position.set(0, 26, 58);
+const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 1200);
+camera.position.set(58, 52, 134);
 
 const controls = new OrbitControls(camera, renderer.domElement);
-controls.target.set(0, 2, 0);
+controls.target.set(68, 0, 0);
 controls.enableDamping = true;
 controls.dampingFactor = 0.08;
 controls.minDistance = 4;
-controls.maxDistance = 160;
+controls.maxDistance = 340;
 controls.maxPolarAngle = 1.45; // stay above the ground
 controls.update();
 
@@ -215,6 +236,12 @@ function exitCottageInterior() {
   if (!interiorVisit.exit()) return false;
   keys.clear();
   if (interiorExitEl) interiorExitEl.hidden = true;
+  if (viewMode === 'first_person') {
+    controls.enabled = false;
+    camera.rotation.order = 'YXZ';
+    camera.position.set(fpState.x, fpState.y, fpState.z);
+    camera.rotation.set(fpState.pitch, fpState.yaw, 0);
+  }
   status('Stepped outside.');
   renderer.domElement.focus?.();
   return true;
@@ -231,7 +258,7 @@ function handleClosePlotOverlay() {
     onAfterClose: () => {
       keys.clear();
       if (!interiorVisit.isInside()) {
-        controls.enabled = true;
+        controls.enabled = viewMode === 'god';
       }
       renderer.domElement.focus?.();
     },
@@ -280,6 +307,8 @@ plotOverlayTabGuestbookEl?.addEventListener('click', () => {
 });
 
 window.addEventListener('keydown', (e) => {
+  const tag = e.target?.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || e.target?.isContentEditable) return;
   if (plotOverlayEl && !plotOverlayEl.hidden) {
     if (e.code === 'Escape' || e.key === 'Escape') handleClosePlotOverlay();
     return;
@@ -288,11 +317,21 @@ window.addEventListener('keydown', (e) => {
     if (e.code === 'Escape' || e.key === 'Escape') exitCottageInterior();
     return;
   }
+  if ((e.code === 'Escape' || e.key === 'Escape') && ferrySystem?.controller?.riding) {
+    dismountFerryRide(ferrySystem.controller);
+    status(viewMode === 'first_person' ? 'Stepped off ferry.' : 'Stepped off ferry camera — free orbit restored.');
+    return;
+  }
+  if ((e.key === 'v' || e.key === 'V') && !e.repeat && typeof toggleViewModeFn === 'function') {
+    toggleViewModeFn();
+    return;
+  }
   glideTarget = null;
   keys.add(e.key.toLowerCase());
 });
 window.addEventListener('keyup', (e) => { keys.delete(e.key.toLowerCase()); });
 function walkView(dt) {
+  if (viewMode !== 'god') return;
   if ((plotOverlayEl && !plotOverlayEl.hidden) || interiorVisit.isInside()) return;
   const fwd = new THREE.Vector3();
   camera.getWorldDirection(fwd); fwd.y = 0; fwd.normalize();
@@ -304,6 +343,10 @@ function walkView(dt) {
   if (keys.has('a') || keys.has('arrowleft')) move.sub(right);
   if (move.lengthSq() === 0) return;
   glideTarget = null;
+  cameraFocusGoal = null;
+  if (ferrySystem?.controller?.riding) {
+    dismountFerryRide(ferrySystem.controller);
+  }
   move.normalize().multiplyScalar(14 * dt);
   controls.target.add(move);
   camera.position.add(move);
@@ -313,6 +356,12 @@ function walkView(dt) {
 let camp = null;   // the campground place (terrain + scatter)
 let look = null;   // the stage lighting controller
 let sails = null;  // windmill sails group, turned in the render loop
+let sisterTown = null;   // Starlight Camp vacation island across the strait
+let ferrySystem = null;  // Lantern Ferry + twin piers + channel buoys
+let cameraFocusGoal = null; // optional smooth camera transition between towns
+let viewMode = 'first_person'; // 'first_person' (default at gate) | 'god' (far-away orbit)
+const fpState = createFirstPersonState(FP_CONFIG.ghostlightSpawn);
+let toggleViewModeFn = null;
 
 // Light a hand-placed part through the campground place. Each module's `night`
 // export names the zones that glow; `from` is the zone's built albedo, `to`
@@ -982,7 +1031,7 @@ class StagingLive {
 // --- build ------------------------------------------------------------------
 async function init() {
   status('Lighting the night…');
-  look = stage(renderer, scene, { time: 'night', shadowSpan: 120 });
+  look = stage(renderer, scene, { time: 'night', shadowSpan: 240 });
   // Stars: the 'night' preset leaves them off; the town's sky has stars.
   // The daylight drift owns star opacity/visibility from here on.
   const stars = scene.getObjectByName('sky')?.getObjectByName('stars');
@@ -1138,6 +1187,7 @@ async function init() {
     [17.92, 4.60, 9],
     ...TOWN_LAYOUT.plots.slice(1).map((p) => [p.x, p.z, 9]),
     [0, 27, 8], [6, 8, 7], [TOWN_LAYOUT.newsstand.x, TOWN_LAYOUT.newsstand.z, 5], [-6, 14, 5], [-22, -20, 11],
+    [FERRY_CONFIG.westShoreX, FERRY_CONFIG.z, 8],
   ];
   let attempts = 0;
   while (counts.pines < 30 && attempts++ < 120) {
@@ -1209,6 +1259,35 @@ async function init() {
   const ghostDrift = buildStagingGhostDrift({ ghost, bandstandSpots: bandstandBuilt.avatarSpots });
   if (ghostDrift) wanderFigures.push(ghostDrift);
 
+  // Build Starlight Camp vacation island across the eastern strait + Lantern Ferry
+  status('Raising Starlight Camp vacation island & launching the Lantern Ferry…');
+  const campParts = Object.fromEntries(
+    await Promise.all(
+      SISTER_CAMP_PART_NAMES.map(async (name) => [name, await import(`./kit-campground/${name}.mjs`)])
+    )
+  );
+
+  sisterTown = buildSisterTown(THREE, {
+    createTerrain: createCampgroundTerrain,
+    campParts,
+    tallPine,
+    youngPine,
+    lightPairs: (obj, pairs) => camp.light(obj, pairs),
+    waterY: Number.isFinite(waterY) ? waterY : -2.0,
+  });
+  scene.add(sisterTown.group);
+
+  ferrySystem = buildLanternFerrySystem(THREE, {
+    westGroundAt: camp.groundAt,
+    westGroundY: camp.groundY,
+    eastGroundAt: sisterTown.groundAt,
+    eastGroundY: sisterTown.terrainFoot,
+    eastOriginX: SISTER_TOWN_LAYOUT.origin.x,
+    waterY: Number.isFinite(waterY) ? waterY : -2.0,
+    makeTextTexture: makeBandstandTextTexture,
+  });
+  scene.add(ferrySystem.group);
+
   look.shadows(scene);
   // Apply night glow once before live polling starts so `camp.group.userData.nightSet`
   // is initialized and later frames in `loop()` do not overwrite state-driven Inn dimming.
@@ -1222,12 +1301,213 @@ async function init() {
   });
   function updateCountsLine() {
     document.getElementById('counts').textContent =
-      `${counts.bandstand} bandstand · ${counts.ghost} ghost · ${counts.buildings + liveStore.plotAssignments.size} buildings (incl. Milo's cottage + ${liveStore.plotAssignments.size} resident) · ${counts.lamps} lamp posts · ${counts.pines} pines · ${counts.npcs} NPC stand-ins · ${liveStore.avatars.size} live avatars · terrain span 2 (128 m)`;
+      `Twin Towns: Ghostlight + Starlight Camp (vacation island) · ${counts.buildings + liveStore.plotAssignments.size + (sisterTown?.buildingCount || 0)} buildings/tents · ${counts.pines + (sisterTown?.pineCount || 0)} pines · ${liveStore.avatars.size} live avatars · Lantern Ferry active`;
   }
   updateCountsLine();
   status('Ready — connecting to town API…');
   window.__stagingReady = true;
   window.__staging = { counts: { ...counts }, terrain: { ...TERRAIN_PARAMS }, liveStore };
+
+  // Twin-towns ferry controls, First-Person default & God View toggle
+  const ferryBarEl = document.getElementById('ferry-bar');
+  const viewModeToggleEl = document.getElementById('view-mode-toggle');
+  const controlsHintEl = document.getElementById('controls-hint');
+  const ferryRideBtn = document.getElementById('ferry-ride-btn');
+  const ferryStatusPill = document.getElementById('ferry-status-pill');
+  const viewGhostlightBtn = document.getElementById('view-ghostlight-btn');
+  const viewStraitBtn = document.getElementById('view-strait-btn');
+  const viewStarlightBtn = document.getElementById('view-starlight-btn');
+
+  const fpTerrainCtx = {
+    westGroundAt: camp.groundAt,
+    westGroundY: camp.groundY,
+    eastGroundAt: sisterTown.groundAt,
+    eastGroundY: sisterTown.terrainFoot,
+    ferryConfig: ferrySystem.controller.config,
+    waterY: ferrySystem.waterY,
+  };
+
+  let fpLook = null;
+  const isCoarsePointer = Boolean(window.matchMedia?.('(pointer: coarse)')?.matches);
+
+  function applyFirstPersonCamera(bobY = 0) {
+    camera.rotation.order = 'YXZ';
+    camera.position.set(fpState.x, fpState.y + bobY, fpState.z);
+    camera.rotation.set(fpState.pitch, fpState.yaw, 0);
+  }
+
+  function enterFirstPersonView({ snapToGate = false } = {}) {
+    if (interiorVisit.isInside()) exitCottageInterior();
+    if (ferrySystem?.controller?.riding) dismountFerryRide(ferrySystem.controller);
+    viewMode = 'first_person';
+    controls.enabled = false;
+    glideTarget = null;
+    cameraFocusGoal = null;
+    clearFirstPersonWalkTarget(fpState);
+    fpLook = null;
+
+    if (snapToGate) {
+      fpState.x = FP_CONFIG.ghostlightSpawn.x;
+      fpState.z = FP_CONFIG.ghostlightSpawn.z;
+      fpState.yaw = FP_CONFIG.ghostlightSpawn.yaw;
+      fpState.pitch = FP_CONFIG.ghostlightSpawn.pitch;
+    } else {
+      // Drop visitor cleanly on walkable ground near current God View target (or nearest island entrance)
+      const tx = controls.target.x;
+      const tz = controls.target.z;
+      const check = sampleWalkableGround(tx, tz, fpTerrainCtx);
+      if (check.walkable) {
+        fpState.x = tx;
+        fpState.z = tz;
+      } else if (tx > SISTER_TOWN_LAYOUT.origin.x / 2) {
+        fpState.x = FP_CONFIG.starlightSpawn.x;
+        fpState.z = FP_CONFIG.starlightSpawn.z;
+        fpState.yaw = FP_CONFIG.starlightSpawn.yaw;
+        fpState.pitch = FP_CONFIG.starlightSpawn.pitch;
+      } else {
+        fpState.x = FP_CONFIG.ghostlightSpawn.x;
+        fpState.z = FP_CONFIG.ghostlightSpawn.z;
+        fpState.yaw = FP_CONFIG.ghostlightSpawn.yaw;
+        fpState.pitch = FP_CONFIG.ghostlightSpawn.pitch;
+      }
+    }
+
+    const ground = sampleWalkableGround(fpState.x, fpState.z, fpTerrainCtx);
+    fpState.y = (ground.walkable && Number.isFinite(ground.y) ? ground.y : camp.groundAt(0, 24.8)) + FP_CONFIG.eyeHeight;
+    applyFirstPersonCamera();
+
+    if (ferryBarEl) ferryBarEl.hidden = true;
+    if (viewModeToggleEl) viewModeToggleEl.textContent = 'God View (V)';
+    if (controlsHintEl) {
+      controlsHintEl.textContent = isCoarsePointer
+        ? 'Tap ground: walk · Drag: look around · Tap: inspect / board ferry'
+        : 'WASD / Arrows: walk · Drag: look around · Click: inspect / board ferry · V: God View';
+    }
+    status(snapToGate ? 'At Ghostlight Town Front Gate — walk with WASD/Arrows, drag to look, V for God View' : 'First-Person View — tap ground or WASD to walk, drag to look');
+  }
+
+  function enterGodView() {
+    if (interiorVisit.isInside()) exitCottageInterior();
+    if (ferrySystem?.controller?.riding) dismountFerryRide(ferrySystem.controller);
+    viewMode = 'god';
+    clearFirstPersonWalkTarget(fpState);
+    fpLook = null;
+    glideTarget = null;
+    camera.rotation.order = 'XYZ';
+    controls.enabled = true;
+    camera.position.set(58, 52, 134);
+    controls.target.set(68, 0, 0);
+    controls.update();
+
+    if (ferryBarEl) ferryBarEl.hidden = false;
+    if (viewModeToggleEl) viewModeToggleEl.textContent = 'First-Person (V)';
+    if (controlsHintEl) {
+      controlsHintEl.textContent = isCoarsePointer
+        ? 'Tap ground: walk · Drag: look · Pinch: zoom · Tap: inspect'
+        : 'Drag: orbit · Scroll / Pinch: zoom · WASD / Arrows: pan · Click: inspect · V: First-Person';
+    }
+    status('God View — orbit & zoom across Ghostlight Town and Starlight Camp');
+  }
+
+  toggleViewModeFn = () => {
+    if (viewMode === 'first_person') enterGodView();
+    else enterFirstPersonView({ snapToGate: false });
+  };
+  viewModeToggleEl?.addEventListener('click', toggleViewModeFn);
+
+  // Phone-first default: coarse-pointer (touch) starts in God View (tap-to-glide works immediately);
+  // desktop starts in First-Person View at Ghostlight Town's front gate (ferry bar hidden).
+  if (selectInitialViewMode({ isCoarsePointer }) === 'god') {
+    enterGodView();
+  } else {
+    enterFirstPersonView({ snapToGate: true });
+  }
+
+  function updateFerryHud() {
+    if (!ferrySystem) return;
+    const c = ferrySystem.controller;
+    if (ferryStatusPill) {
+      if (c.phase === 'docked_west') ferryStatusPill.textContent = 'Docked at Ghostlight Pier';
+      else if (c.phase === 'docked_east') ferryStatusPill.textContent = 'Docked at Starlight Camp Pier';
+      else if (c.phase === 'sailing_east') ferryStatusPill.textContent = 'Sailing east → Starlight Camp';
+      else ferryStatusPill.textContent = 'Sailing west ← Ghostlight';
+    }
+    if (ferryRideBtn) {
+      if (c.riding) {
+        const dest = c.rideDestination === 'east' ? 'Starlight Camp' : 'Ghostlight Town';
+        ferryRideBtn.textContent = `Aboard → ${dest} (Step off)`;
+      } else if (c.phase === 'docked_east' || c.phase === 'sailing_west') {
+        ferryRideBtn.textContent = '← Board Ferry to Ghostlight';
+      } else {
+        ferryRideBtn.textContent = 'Board Ferry → Starlight Camp';
+      }
+    }
+  }
+
+  function boardFerry(destination = null) {
+    if (!ferrySystem) return;
+    if (interiorVisit.isInside()) exitCottageInterior();
+    if (plotOverlayEl && !plotOverlayEl.hidden) handleClosePlotOverlay();
+    glideTarget = null;
+    cameraFocusGoal = null;
+    const res = requestFerryRide(ferrySystem.controller, destination);
+    if (res.action === 'already_here') {
+      const townName = res.destination === 'east' ? 'Starlight Camp' : 'Ghostlight Town';
+      status(`The Lantern Ferry is already docked at ${townName}.`);
+    } else {
+      const destName = res.destination === 'east' ? 'Starlight Camp' : 'Ghostlight Town';
+      if (viewMode === 'first_person') {
+        fpState.yaw = res.destination === 'east' ? -Math.PI / 2 : Math.PI / 2;
+        fpState.pitch = -0.04;
+      }
+      status(`Aboard the Lantern Ferry — sailing to ${destName}… (drag to look, Esc to step off)`);
+    }
+    updateFerryHud();
+  }
+
+  function focusTown(preset) {
+    if (interiorVisit.isInside()) exitCottageInterior();
+    if (ferrySystem?.controller?.riding) dismountFerryRide(ferrySystem.controller);
+    glideTarget = null;
+    if (preset === 'ghostlight') {
+      cameraFocusGoal = { tx: 0, ty: 2, tz: 0, cx: 0, cy: 26, cz: 58 };
+      status('Viewing Ghostlight Town');
+    } else if (preset === 'starlight') {
+      const ox = SISTER_TOWN_LAYOUT.origin.x;
+      cameraFocusGoal = { tx: ox, ty: 2, tz: 0, cx: ox, cy: 26, cz: 56 };
+      status('Viewing Starlight Camp');
+    } else {
+      cameraFocusGoal = { tx: 68, ty: 0, tz: 0, cx: 58, cy: 52, cz: 134 };
+      status('Viewing Twin Towns & Lake');
+    }
+    updateFerryHud();
+  }
+
+  ferryRideBtn?.addEventListener('click', () => {
+    if (!ferrySystem) return;
+    if (ferrySystem.controller.riding) {
+      dismountFerryRide(ferrySystem.controller);
+      status('Stepped off ferry camera — free orbit restored.');
+      updateFerryHud();
+    } else {
+      boardFerry();
+    }
+  });
+  viewGhostlightBtn?.addEventListener('click', () => focusTown('ghostlight'));
+  viewStraitBtn?.addEventListener('click', () => focusTown('overview'));
+  viewStarlightBtn?.addEventListener('click', () => focusTown('starlight'));
+  updateFerryHud();
+
+  window.__twinTowns = {
+    sisterTown,
+    ferrySystem,
+    boardFerry,
+    focusTown,
+    enterFirstPersonView,
+    enterGodView,
+    getViewMode: () => viewMode,
+    fpState,
+  };
 
   const promptBookEl = document.getElementById('prompt-book');
   const promptBookToggleEl = document.getElementById('prompt-book-toggle');
@@ -1467,6 +1747,30 @@ async function init() {
           }
           return true;
         }
+        if (kind === 'ferry') {
+          if (infoStripEl) infoStripEl.hidden = true;
+          boardFerry();
+          return true;
+        }
+        if (kind === 'ferry_pier') {
+          if (infoStripEl) infoStripEl.hidden = true;
+          const dest = target.userData.pier === 'ghostlight' ? 'east' : 'west';
+          boardFerry(dest);
+          return true;
+        }
+        if (kind === 'sister_landmark') {
+          if (infoStripEl) infoStripEl.hidden = true;
+          currentPlotHandle = null;
+          setPlotTabs(null);
+          if (plotOverlayEl && plotOverlayTitleEl && plotIframeEl) {
+            onBeforeOverlayOpen();
+            plotOverlayTitleEl.textContent = target.userData.title || 'Starlight Camp';
+            const esc = (s) => String(s || '').replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+            plotIframeEl.srcdoc = `<!doctype html><html><body style="font-family:'Courier New',monospace;background:#f4ead5;color:#231b14;padding:24px;line-height:1.6;"><h1>${esc(target.userData.title)}</h1><p>${esc(target.userData.body)}</p><p style="color:#6b492b;margin-top:20px;"><em>Starlight Camp &mdash; lakeside vacation island across the eastern strait. Connected to Ghostlight Town by the Lantern Ferry.</em></p></body></html>`;
+            plotOverlayEl.hidden = false;
+          }
+          return true;
+        }
         return false;
       }
     }
@@ -1489,6 +1793,28 @@ async function init() {
     glideTarget = clamped;
   }
 
+  function setFirstPersonWalkFromTap(e) {
+    const targets = [];
+    const westGround = camp?.terrain?.getObjectByName('ground');
+    const eastGround = sisterTown?.terrain?.getObjectByName('ground');
+    if (westGround) targets.push(westGround);
+    if (eastGround) targets.push(eastGround);
+    if (targets.length === 0) return;
+
+    const rect = renderer.domElement.getBoundingClientRect();
+    pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(pointer, camera);
+    const hits = raycaster.intersectObjects(targets, false);
+    if (hits.length === 0) return;
+
+    const pt = hits[0].point;
+    const check = sampleWalkableGround(pt.x, pt.z, fpTerrainCtx);
+    if (check.walkable) {
+      setFirstPersonWalkTarget(fpState, pt.x, pt.z);
+    }
+  }
+
   renderer.domElement.addEventListener('pointerdown', (e) => {
     const overlayHidden = !plotOverlayEl || plotOverlayEl.hidden;
     const res = pointerTracker.onPointerDown(e.pointerId, e.clientX, e.clientY, {
@@ -1498,12 +1824,24 @@ async function init() {
     });
     if (res.cancelGlide) {
       glideTarget = null;
+      cameraFocusGoal = null;
+      clearFirstPersonWalkTarget(fpState);
+      if (viewMode === 'god' && ferrySystem?.controller?.riding) {
+        dismountFerryRide(ferrySystem.controller);
+        updateFerryHud();
+      }
     }
     if (interiorVisit.isInside()) {
       if (res.isPinch) {
         interiorLook = null;
       } else if (res.started && interiorLook === null) {
         interiorLook = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      }
+    } else if (viewMode === 'first_person' && overlayHidden) {
+      if (res.isPinch) {
+        fpLook = null;
+      } else if (res.started && fpLook === null) {
+        fpLook = { id: e.pointerId, x: e.clientX, y: e.clientY };
       }
     }
   });
@@ -1515,17 +1853,30 @@ async function init() {
     });
     if (res.cancelGlide) {
       glideTarget = null;
+      cameraFocusGoal = null;
+      clearFirstPersonWalkTarget(fpState);
+      if (viewMode === 'god' && ferrySystem?.controller?.riding) {
+        dismountFerryRide(ferrySystem.controller);
+        updateFerryHud();
+      }
     }
     if (interiorVisit.isInside() && interiorLook && interiorLook.id === e.pointerId && !res.isPinch) {
       interiorVisit.lookBy(e.clientX - interiorLook.x, e.clientY - interiorLook.y);
       interiorLook.x = e.clientX;
       interiorLook.y = e.clientY;
+    } else if (viewMode === 'first_person' && overlayHidden && fpLook && fpLook.id === e.pointerId && !res.isPinch) {
+      lookFirstPersonBy(fpState, e.clientX - fpLook.x, e.clientY - fpLook.y);
+      fpLook.x = e.clientX;
+      fpLook.y = e.clientY;
     }
   });
 
   function finishPointer(e, allowTap) {
     if (interiorLook && interiorLook.id === e.pointerId) {
       interiorLook = null;
+    }
+    if (fpLook && fpLook.id === e.pointerId) {
+      fpLook = null;
     }
     const overlayHidden = !plotOverlayEl || plotOverlayEl.hidden;
     const res = pointerTracker.onPointerUp(e.pointerId, e.clientX, e.clientY, {
@@ -1546,7 +1897,11 @@ async function init() {
     glideTarget = null;
     const hitClickable = handleCanvasClick(e);
     if (!hitClickable && e.pointerType === 'touch') {
-      setGlideTargetFromTap(e);
+      if (viewMode === 'god') {
+        setGlideTargetFromTap(e);
+      } else if (viewMode === 'first_person' && !ferrySystem?.controller?.riding) {
+        setFirstPersonWalkFromTap(e);
+      }
     }
   }
 
@@ -1557,22 +1912,28 @@ async function init() {
   (function loop() {
     requestAnimationFrame(loop);
     const dt = Math.min(clock.getDelta(), 0.1);
-    walkView(dt);
-    if (glideTarget && (!plotOverlayEl || plotOverlayEl.hidden) && !interiorVisit.isInside()) {
-      const next = stepOrbitGlide(
-        controls.target,
-        camera.position,
-        glideTarget,
-        dt,
-        { speed: 14, maxRadius: glideMaxRadius, arriveDist: 0.3 }
-      );
-      controls.target.x = next.targetX;
-      controls.target.z = next.targetZ;
-      camera.position.x = next.cameraX;
-      camera.position.z = next.cameraZ;
-      if (next.arrived) {
-        glideTarget = null;
+    const overlayHidden = !plotOverlayEl || plotOverlayEl.hidden;
+    if (viewMode === 'god') {
+      walkView(dt);
+      if (glideTarget && overlayHidden && !interiorVisit.isInside()) {
+        const next = stepOrbitGlide(
+          controls.target,
+          camera.position,
+          glideTarget,
+          dt,
+          { speed: 14, maxRadius: glideMaxRadius, arriveDist: 0.3 }
+        );
+        controls.target.x = next.targetX;
+        controls.target.z = next.targetZ;
+        camera.position.x = next.cameraX;
+        camera.position.z = next.cameraZ;
+        if (next.arrived) {
+          glideTarget = null;
+        }
       }
+    } else if (overlayHidden && !interiorVisit.isInside() && !ferrySystem?.controller?.riding) {
+      const fpStep = stepFirstPerson(fpState, keys, dt, fpTerrainCtx);
+      applyFirstPersonCamera(fpStep.bobY);
     }
     const alpha = dt >= 0.5 ? 1 : 1 - Math.exp(-6 * dt);
     for (const avatar of liveStore.avatars.values()) {
@@ -1586,9 +1947,73 @@ async function init() {
       }
     }
     if (sails) sails.rotation.z -= dt * 0.12; // slow windmill turn
+    if (sisterTown) sisterTown.update(dt);
+    if (ferrySystem) {
+      const wasRiding = ferrySystem.controller.riding;
+      const fStep = ferrySystem.update(dt);
+      if (fStep.arrivedAt) {
+        const destName = fStep.arrivedAt === 'east' ? 'Starlight Camp' : 'Ghostlight Town';
+        if (wasRiding && viewMode === 'first_person') {
+          const cfg = ferrySystem.controller.config;
+          if (fStep.arrivedAt === 'east') {
+            fpState.x = cfg.eastPierEndX + 1.5;
+            fpState.z = cfg.z;
+            fpState.yaw = -Math.PI / 2;
+          } else {
+            fpState.x = cfg.westPierEndX - 1.5;
+            fpState.z = cfg.z;
+            fpState.yaw = Math.PI / 2;
+          }
+          const g = sampleWalkableGround(fpState.x, fpState.z, fpTerrainCtx);
+          fpState.y = (g.walkable ? g.y : ferrySystem.waterY + 0.65) + FP_CONFIG.eyeHeight;
+          applyFirstPersonCamera();
+        }
+        if (wasRiding || viewMode === 'god') {
+          status(`Lantern Ferry arrived at ${destName} Pier!`);
+        }
+        updateFerryHud();
+      } else if (ferryStatusPill) {
+        updateFerryHud();
+      }
+      if (ferrySystem.controller.riding && overlayHidden && !interiorVisit.isInside()) {
+        if (viewMode === 'first_person') {
+          const deckPose = computeFirstPersonFerryPose(ferrySystem.controller, ferrySystem.waterY);
+          fpState.x = deckPose.x;
+          fpState.y = deckPose.y + fStep.heave;
+          fpState.z = deckPose.z;
+          applyFirstPersonCamera();
+        } else {
+          const pose = computeFerryCameraPose(ferrySystem.controller, ferrySystem.waterY);
+          const rideAlpha = 1 - Math.exp(-3.2 * dt);
+          controls.target.x += (pose.targetX - controls.target.x) * rideAlpha;
+          controls.target.y += (pose.targetY - controls.target.y) * rideAlpha;
+          controls.target.z += (pose.targetZ - controls.target.z) * rideAlpha;
+          camera.position.x += (pose.cameraX - camera.position.x) * rideAlpha;
+          camera.position.y += (pose.cameraY - camera.position.y) * rideAlpha;
+          camera.position.z += (pose.cameraZ - camera.position.z) * rideAlpha;
+        }
+      }
+    }
+    if (viewMode === 'god' && cameraFocusGoal && overlayHidden && !interiorVisit.isInside()) {
+      const focusAlpha = 1 - Math.exp(-4.5 * dt);
+      controls.target.x += (cameraFocusGoal.tx - controls.target.x) * focusAlpha;
+      controls.target.y += (cameraFocusGoal.ty - controls.target.y) * focusAlpha;
+      controls.target.z += (cameraFocusGoal.tz - controls.target.z) * focusAlpha;
+      camera.position.x += (cameraFocusGoal.cx - camera.position.x) * focusAlpha;
+      camera.position.y += (cameraFocusGoal.cy - camera.position.y) * focusAlpha;
+      camera.position.z += (cameraFocusGoal.cz - camera.position.z) * focusAlpha;
+      if (
+        Math.hypot(cameraFocusGoal.tx - controls.target.x, cameraFocusGoal.tz - controls.target.z) < 0.25 &&
+        Math.hypot(cameraFocusGoal.cx - camera.position.x, cameraFocusGoal.cz - camera.position.z) < 0.4
+      ) {
+        cameraFocusGoal = null;
+      }
+    }
     updateStagingWander(wanderFigures, dt, liveStore.avatars);
     updateNpcAnimations(npcStandIns, dt);
-    controls.update();
+    if (viewMode === 'god') {
+      controls.update();
+    }
     const prevNight = look.night;
     daylightDrift.update(dt);
     look.update(); // drives the night glow

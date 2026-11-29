@@ -118,6 +118,22 @@ Bandstand's Nightly Call card from `state.nightly_call`. Judged against
 - `tap-glide.mjs` — vendored `stepGlide` from `town-3d/town.js`,
   `deriveGlideMaxRadius`, `stepOrbitGlide`, `clampGlideTarget`, and
   `createPointerTracker`.
+- `sister-town.mjs` — Starlight Camp vacation island (`SISTER_TOWN_LAYOUT`,
+  `CAMPGROUND_NIGHT_PAIRS`, `buildSisterTerrainPads`, `buildStraitWater`,
+  `buildSisterTown`) across the eastern twilight lake using Campground & Lake
+  kit modules.
+- `lantern-ferry.mjs` — Lantern Ferry shuttle, twin timber piers, and channel
+  buoys (`FERRY_CONFIG`, `resolveFerryLane`, `createFerryController`,
+  `requestFerryRide`, `dismountFerryRide`, `stepFerryController`,
+  `computeFerryCameraPose`, `buildLanternFerrySystem`).
+- `first-person.mjs` — phone-first view selector and first-person visitor
+  walk/look controller (`FP_CONFIG`, `selectInitialViewMode`,
+  `createFirstPersonState`, `setFirstPersonWalkTarget`,
+  `clearFirstPersonWalkTarget`, `sampleWalkableGround`, `lookFirstPersonBy`,
+  `stepFirstPerson`, `computeFirstPersonFerryPose`): desktop starts in
+  First-Person View at Ghostlight Town's front gate (`#ferry-bar` hidden),
+  coarse-pointer touch devices start in God View (where tap-to-glide works),
+  and `God View (V)` toggles for everyone (with tap-ground-to-walk in FPV too).
 - `concept-bandstand.js`, `concept-cottage.js`, `concept-ghost.js` — vendored
   byte-identical copies of `town-3d/concept-*.js` (with a 1-line vendored-source
   header) so the self-contained staging bundle does not 404 on relative
@@ -173,6 +189,8 @@ Bandstand's Nightly Call card from `state.nightly_call`. Judged against
   `PLAN.md`, `staging-polyfork/index.html`, `staging.js`, `events.json`,
   `scripts/stage-deploy.mjs`, and the bundle file list.
 - `test-tap-glide.mjs` — unit tests for `tap-glide.mjs`.
+- `test-twin-towns.mjs` — unit tests for `sister-town.mjs`, `lantern-ferry.mjs`,
+  and `first-person.mjs`.
 - `anim/` — vendored Mixamo `anim-idle.json` and `anim-walk.json` clips for
   local NPC animation without CDN fetches.
 - `kit-campground/` — Campground & Lake kit zip, extracted (`.glb` files
@@ -209,7 +227,7 @@ don't #1 — the campfire IS in the scatter pool) and `lakeside-swing-tree`
 (a swing reads wrong in a town centre). Remaining scatter is exposed tree
 roots and reed beds only.
 
-Night: `stage(renderer, scene, { time: 'night', shadowSpan: 120 })` plus
+Night: `stage(renderer, scene, { time: 'night', shadowSpan: 240 })` plus
 `daylight-drift.mjs`: the town keeps its own slow 30-minute clock (starting at
 night on every load) and drifts night → dawn → overcast → dawn → night, capped
 below noon so lit windows, lanterns, and the ghostlight always win.

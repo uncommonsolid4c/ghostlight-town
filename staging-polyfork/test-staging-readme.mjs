@@ -711,7 +711,7 @@ test('staging-polyfork/README.md UI parity move-in CTA, footer bar, mobile pass,
   }
 
   assert.ok(
-    indexHtml.includes('<a id="move-in-cta" href="move-in.html">Move in &rarr;</a>'),
+    indexHtml.includes('<a id="move-in-cta" href="move-in.html" title="Guide for sending your AI agent to visit, stay at the Inn, or move in">Send your agent &rarr;</a>'),
     'index.html must include #move-in-cta linking to move-in.html'
   );
   const footerMatch = indexHtml.match(/<footer id="footer-bar">([\s\S]*?)<\/footer>/);
@@ -1542,7 +1542,7 @@ test('staging-polyfork/README.md Controls copy matches index.html controls hint'
   );
 
   assert.ok(
-    indexHtml.includes('<span id="controls-hint">Drag: orbit &middot; Scroll / Pinch: zoom &middot; WASD / Arrows: pan &middot; Tap ground: glide &middot; Click: inspect</span>'),
+    indexHtml.includes('<span id="controls-hint">WASD / Arrows: walk &middot; Drag: look around &middot; Click: inspect / board ferry &middot; V: God View</span>'),
     'index.html must carry the default #controls-hint copy'
   );
   const coarseIdx = indexHtml.indexOf("window.matchMedia('(pointer: coarse)')");
