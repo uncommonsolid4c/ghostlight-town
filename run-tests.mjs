@@ -81,7 +81,7 @@ const TEST_SUITES = [
   'town-npc/test-real-brain.mjs',
   'town-npc/test-register.mjs',
   'town-npc/test-run-all.mjs',
-  // staging-polyfork (22)
+  // staging-polyfork (23)
   'staging-polyfork/test-staging.mjs',
   'staging-polyfork/test-staging-readme.mjs',
   'staging-polyfork/test-daylight-drift.mjs',
@@ -104,6 +104,7 @@ const TEST_SUITES = [
   'staging-polyfork/test-seed-door-props.mjs',
   'staging-polyfork/test-kit-docs.mjs',
   'staging-polyfork/test-logbook-landing.mjs',
+  'staging-polyfork/test-twin-towns.mjs',
 ];
 
 function printHelp() {
