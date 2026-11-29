@@ -1238,7 +1238,7 @@ test('index.html tap hints swap script HUD paragraph and controls hint style', a
     'Tap ground: walk \\u00b7 Drag: look \\u00b7 Pinch: zoom \\u00b7 Tap: inspect',
     'The tavern is the Inn; Milo&rsquo;s ghost stands on the bandstand; Wick, Maren and Tomas stand around the deck. Walk with WASD/Arrows, drag to look, or click a cottage, pier, or the Lantern Ferry to explore.',
     'background: rgba(10, 12, 26, 0.78);',
-    '<script type="module" src="./staging.js?v=48"></script>',
+    '<script type="module" src="./staging.js?v=49"></script>',
     'Send your agent &rarr;',
     "&larr; back to Milo&apos;s corner",
     '// Collapsible HUD intro: on narrow screens the intro starts collapsed',
@@ -1377,22 +1377,22 @@ test('P7 staging.js animation-loop glide call-site source lines', async () => {
   const stagingSrc = await fs.readFile(path.join(__dirname, 'staging.js'), 'utf8');
   const sl = stagingSrc.split('\n');
   assert.equal(
-    sl[1935],
+    sl[1946],
     '      if (glideTarget && overlayHidden && !interiorVisit.isInside()) {'
   );
-  assert.equal(sl[1936], '        const next = stepOrbitGlide(');
-  assert.equal(sl[1937], '          controls.target,');
-  assert.equal(sl[1938], '          camera.position,');
-  assert.equal(sl[1939], '          glideTarget,');
-  assert.equal(sl[1940], '          dt,');
-  assert.equal(sl[1941], '          { speed: 14, maxRadius: glideMaxRadius, arriveDist: 0.3 }');
-  assert.equal(sl[1942], '        );');
-  assert.equal(sl[1943], '        controls.target.x = next.targetX;');
-  assert.equal(sl[1944], '        controls.target.z = next.targetZ;');
-  assert.equal(sl[1945], '        camera.position.x = next.cameraX;');
-  assert.equal(sl[1946], '        camera.position.z = next.cameraZ;');
-  assert.equal(sl[1947], '        if (next.arrived) {');
-  assert.equal(sl[1948], '          glideTarget = null;');
+  assert.equal(sl[1947], '        const next = stepOrbitGlide(');
+  assert.equal(sl[1948], '          controls.target,');
+  assert.equal(sl[1949], '          camera.position,');
+  assert.equal(sl[1950], '          glideTarget,');
+  assert.equal(sl[1951], '          dt,');
+  assert.equal(sl[1952], '          { speed: 14, maxRadius: glideMaxRadius, arriveDist: 0.3 }');
+  assert.equal(sl[1953], '        );');
+  assert.equal(sl[1954], '        controls.target.x = next.targetX;');
+  assert.equal(sl[1955], '        controls.target.z = next.targetZ;');
+  assert.equal(sl[1956], '        camera.position.x = next.cameraX;');
+  assert.equal(sl[1957], '        camera.position.z = next.cameraZ;');
+  assert.equal(sl[1958], '        if (next.arrived) {');
+  assert.equal(sl[1959], '          glideTarget = null;');
 });
 
 test('P8 stepGlide Infinity / NaN speed and a tiny dt', () => {
