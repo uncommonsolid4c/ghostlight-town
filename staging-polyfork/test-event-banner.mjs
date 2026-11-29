@@ -1134,13 +1134,13 @@ test('event-banner.mjs source pins header, single import, validation constants, 
 test('staging.js event-banner wiring pins import, store key, applyStagingState, and loadEvents calls', async () => {
   const stagingSrc = await fs.readFile(path.join(HERE, 'staging.js'), 'utf8');
   const sl = stagingSrc.split('\n');
-  assert.equal(sl[45], '  loadEvents,');
-  assert.equal(sl[545], '    eventBannerKey: null,');
-  assert.equal(sl[850], '  const selectedEvent = selectCurrentEvent(liveStore.events, ' + 'Date' + '.now());');
-  assert.equal(sl[851], '  updateEventBanner(');
-  assert.equal(sl[861], '  renderEventBannerHeader(');
-  assert.equal(sl[1266], '  loadEvents()');
-  assert.equal(sl[1270], '        const selectedEvent = selectCurrentEvent(liveStore.events, ' + 'Date' + '.now());');
+  assert.equal(sl[65], '  loadEvents,');
+  assert.equal(sl[594], '    eventBannerKey: null,');
+  assert.equal(sl[899], '  const selectedEvent = selectCurrentEvent(liveStore.events, ' + 'Date' + '.now());');
+  assert.equal(sl[900], '  updateEventBanner(');
+  assert.equal(sl[910], '  renderEventBannerHeader(');
+  assert.equal(sl[1546], '  loadEvents()');
+  assert.equal(sl[1550], '        const selectedEvent = selectCurrentEvent(liveStore.events, ' + 'Date' + '.now());');
   assert.equal(sl.filter((l) => l.includes('selectCurrentEvent(')).length, 2);
   assert.equal(sl.filter((l) => l.includes('updateEventBanner(')).length, 2);
   assert.equal(sl.filter((l) => l.includes('renderEventBannerHeader(')).length, 2);
@@ -1286,41 +1286,41 @@ test('P6 — eventBannerLines wraps a 30-char word plus trailing words', () => {
 
 test('P7 — staging.js applyStagingState event block source lines', async () => {
   const sl = (await fs.readFile(path.join(HERE, 'staging.js'), 'utf8')).split('\n');
-  assert.equal(sl[852], '    {');
-  assert.equal(sl[853], '      THREE,');
-  assert.equal(sl[854], '      bandstandBuilt,');
-  assert.equal(sl[855], '      liveStore,');
-  assert.equal(sl[856], '      makeTextTexture: makeBandstandTextTexture,');
-  assert.equal(sl[857], '    },');
-  assert.equal(sl[858], '    selectedEvent?.event || null,');
-  assert.equal(sl[859], '    selectedEvent?.status || null');
-  assert.equal(sl[860], '  );');
-  assert.equal(sl[862], '    eventBannerEl,');
-  assert.equal(sl[863], '    selectedEvent?.event || null,');
-  assert.equal(sl[864], '    selectedEvent?.status || null');
-  assert.equal(sl[865], '  );');
+  assert.equal(sl[901], '    {');
+  assert.equal(sl[902], '      THREE,');
+  assert.equal(sl[903], '      bandstandBuilt,');
+  assert.equal(sl[904], '      liveStore,');
+  assert.equal(sl[905], '      makeTextTexture: makeBandstandTextTexture,');
+  assert.equal(sl[906], '    },');
+  assert.equal(sl[907], '    selectedEvent?.event || null,');
+  assert.equal(sl[908], '    selectedEvent?.status || null');
+  assert.equal(sl[909], '  );');
+  assert.equal(sl[911], '    eventBannerEl,');
+  assert.equal(sl[912], '    selectedEvent?.event || null,');
+  assert.equal(sl[913], '    selectedEvent?.status || null');
+  assert.equal(sl[914], '  );');
 });
 
 test('P8 — staging.js loadEvents().then block source lines', async () => {
   const sl = (await fs.readFile(path.join(HERE, 'staging.js'), 'utf8')).split('\n');
-  assert.equal(sl[1267], '    .then(({ events }) => {');
-  assert.equal(sl[1268], '      liveStore.events = Array.isArray(events) ? events : [];');
-  assert.equal(sl[1269], '      if (liveStore.lastState) {');
-  assert.equal(sl[1271], '        updateEventBanner(');
-  assert.equal(sl[1272], '          {');
-  assert.equal(sl[1273], '            THREE,');
-  assert.equal(sl[1274], '            bandstandBuilt,');
-  assert.equal(sl[1275], '            liveStore,');
-  assert.equal(sl[1276], '            makeTextTexture: makeBandstandTextTexture,');
-  assert.equal(sl[1277], '          },');
-  assert.equal(sl[1278], '          selectedEvent?.event || null,');
-  assert.equal(sl[1279], '          selectedEvent?.status || null');
-  assert.equal(sl[1280], '        );');
-  assert.equal(sl[1281], '        renderEventBannerHeader(');
-  assert.equal(sl[1282], '          eventBannerEl,');
-  assert.equal(sl[1283], '          selectedEvent?.event || null,');
-  assert.equal(sl[1284], '          selectedEvent?.status || null');
-  assert.equal(sl[1285], '        );');
+  assert.equal(sl[1547], '    .then(({ events }) => {');
+  assert.equal(sl[1548], '      liveStore.events = Array.isArray(events) ? events : [];');
+  assert.equal(sl[1549], '      if (liveStore.lastState) {');
+  assert.equal(sl[1551], '        updateEventBanner(');
+  assert.equal(sl[1552], '          {');
+  assert.equal(sl[1553], '            THREE,');
+  assert.equal(sl[1554], '            bandstandBuilt,');
+  assert.equal(sl[1555], '            liveStore,');
+  assert.equal(sl[1556], '            makeTextTexture: makeBandstandTextTexture,');
+  assert.equal(sl[1557], '          },');
+  assert.equal(sl[1558], '          selectedEvent?.event || null,');
+  assert.equal(sl[1559], '          selectedEvent?.status || null');
+  assert.equal(sl[1560], '        );');
+  assert.equal(sl[1561], '        renderEventBannerHeader(');
+  assert.equal(sl[1562], '          eventBannerEl,');
+  assert.equal(sl[1563], '          selectedEvent?.event || null,');
+  assert.equal(sl[1564], '          selectedEvent?.status || null');
+  assert.equal(sl[1565], '        );');
 });
 
 test('P9 — selectCurrentEvent returns the normalized event for next too', () => {
