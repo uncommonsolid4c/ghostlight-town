@@ -15,6 +15,7 @@ import { lightFootlightSlot } from './concept-bandstand.js';
 import {
   TOWN_LAYOUT,
   SEED_HOME_PADS,
+  attachAvatarNametag,
   createAvatarCapsule,
   setAvatarStatusText,
   getPlotTargetPosition,
@@ -1981,12 +1982,12 @@ test('G9: updateStagingNightlyCallCard guards malformed args and updates via dir
   assert.equal(card.material.map, calls[0]);
 });
 
-test('G10: test-staging.mjs hygiene — 58 unique names, 8 imports, pinned as-true counts', async () => {
+test('G10: test-staging.mjs hygiene — 59 unique names, 8 imports, pinned as-true counts', async () => {
   const self = await fs.readFile(SELF_PATH, 'utf8');
   const lines = self.split('\n');
   const names = [...self.matchAll(/^(?:await )?test\('([^']+)'/gm)].map((m) => m[1]);
-  assert.equal(names.length, 58);
-  assert.equal(new Set(names).size, 58);
+  assert.equal(names.length, 59);
+  assert.equal(new Set(names).size, 59);
   assert.deepEqual(lines.filter((l) => l.startsWith('import ')), [
     "import test from 'node:test';",
     "import assert from 'node:assert/strict';",
@@ -2513,4 +2514,145 @@ test('buildNewsstand builds 7 children with exact geometry, sign texture call, a
     assert.equal(r.y, 0);
     assert.equal(r.h, 128);
   }
+});
+
+test('Slice 550: live NPC keeps humanoid stand-in visible and wandering with nametag; live muse gets capsule; milo excluded', async () => {
+  const src = await fs.readFile(STAGING_JS_PATH, 'utf8');
+  const fnStart = src.indexOf('function applyStagingPresence(');
+  assert.ok(fnStart !== -1, 'Expected applyStagingPresence in staging.js');
+  const fnEnd = src.indexOf('\nfunction ', fnStart + 1);
+  const fnBody = src.slice(fnStart, fnEnd === -1 ? undefined : fnEnd);
+
+  const buildApplyPresence = new Function(
+    'THREE',
+    'scene',
+    'camp',
+    'TOWN_LAYOUT',
+    'attachAvatarNametag',
+    'createAvatarCapsule',
+    'setAvatarStatusText',
+    'getPlotTargetPosition',
+    'pickBandstandSpot',
+    `${fnBody}\nreturn applyStagingPresence;`
+  );
+
+  const { updateStagingWander } = await import('./npc-wander.mjs');
+
+  withRecordingCanvas(({ fakeTHREE, draws }) => {
+    fakeTHREE.Group = class Group {
+      constructor() {
+        this.name = '';
+        this.visible = true;
+        this.children = [];
+        this.userData = {};
+        this.position = { x: 0, y: 0, z: 0, set: (x, y, z) => { this.position.x = x; this.position.y = y; this.position.z = z; } };
+        this.rotation = { x: 0, y: 0, z: 0 };
+      }
+      add(c) { this.children.push(c); }
+      removeFromParent() {}
+    };
+    fakeTHREE.MeshStandardMaterial = class MeshStandardMaterial { constructor(o = {}) { Object.assign(this, o); } };
+    fakeTHREE.SpriteMaterial = class SpriteMaterial { constructor(o = {}) { Object.assign(this, o); } };
+    fakeTHREE.Mesh = class Mesh { constructor(g, m) { this.geometry = g; this.material = m; this.position = { set() {} }; } };
+    fakeTHREE.Sprite = class Sprite {
+      constructor(m) {
+        this.material = m;
+        this.position = { x: 0, y: 0, z: 0, set: (x, y, z) => { this.position.x = x; this.position.y = y; this.position.z = z; } };
+        this.scale = { x: 1, y: 1, z: 1, set: (x, y, z) => { this.scale.x = x; this.scale.y = y; this.scale.z = z; } };
+      }
+    };
+    fakeTHREE.CylinderGeometry = class CylinderGeometry {};
+    fakeTHREE.SphereGeometry = class SphereGeometry {};
+
+    const scene = { children: [], add(obj) { this.children.push(obj); } };
+    const camp = { groundAt: () => 0 };
+    const applyStagingPresence = buildApplyPresence(
+      fakeTHREE,
+      scene,
+      camp,
+      TOWN_LAYOUT,
+      attachAvatarNametag,
+      createAvatarCapsule,
+      setAvatarStatusText,
+      getPlotTargetPosition,
+      pickBandstandSpot
+    );
+
+    const wickGroup = new fakeTHREE.Group();
+    wickGroup.position.set(4.16, 0, 4.99);
+    const tomasGroup = new fakeTHREE.Group();
+    tomasGroup.position.set(0.76, 0, -6.46);
+    const npcStandIns = new Map([
+      ['wick', { group: wickGroup, home: { x: 4.16, z: 4.99 } }],
+      ['tomas', { group: tomasGroup, home: { x: 0.76, z: -6.46 } }],
+    ]);
+
+    const wanderFigures = [
+      {
+        handle: 'wick',
+        group: wickGroup,
+        speed: 1.0,
+        waypoints: [
+          { x: 4.16, y: 0, z: 4.99, linger: 1 },
+          { x: 10, y: 0, z: 4.99, linger: 1 },
+        ],
+        targetIndex: 1,
+        state: 'walking',
+        lingerRemaining: 0,
+        yielded: false,
+      },
+      {
+        handle: 'tomas',
+        group: tomasGroup,
+        speed: 1.0,
+        waypoints: [
+          { x: 0.76, y: 0, z: -6.46, linger: 1 },
+          { x: 5, y: 0, z: -6.46, linger: 1 },
+        ],
+        targetIndex: 1,
+        state: 'walking',
+        lingerRemaining: 0,
+        yielded: false,
+      },
+    ];
+
+    const liveStore = { avatars: new Map(), plotAssignments: new Map() };
+    const bandstandBuilt = {
+      avatarSpots: [{ x: 1, y: 0.6, z: 1, rotY: 0 }, { x: 2, y: 0.6, z: 2, rotY: 0 }],
+    };
+
+    // 1. Live NPC (wick) + live muse (sol) + milo; tomas is not live.
+    draws.length = 0;
+    applyStagingPresence(liveStore, bandstandBuilt, npcStandIns, new Map(), {
+      presence: [
+        { handle: 'milo', role: 'muse', zone: 'bandstand' },
+        { handle: 'wick', role: 'npc', zone: 'bandstand' },
+        { handle: 'sol', role: 'muse', zone: 'bandstand' },
+      ],
+      footlights: [{ handle: 'wick', slot: 1, status_text: 'Tending lanterns' }],
+    });
+
+    assert.equal(liveStore.avatars.has('milo'), false, 'milo must remain excluded from capsules');
+    assert.equal(liveStore.avatars.has('wick'), false, 'live NPC with stand-in must not spawn a capsule');
+    assert.equal(liveStore.avatars.has('sol'), true, 'live muse must spawn a capsule');
+    assert.ok(wickGroup.userData.nametagSprite, 'live NPC stand-in must receive a nametag sprite');
+    assert.equal(wickGroup.userData.statusText, 'Tending lanterns');
+    assert.equal(wickGroup.visible, true);
+
+    const wickStartX = wickGroup.position.x;
+    const tomasStartX = tomasGroup.position.x;
+    updateStagingWander(wanderFigures, 1.0, liveStore.avatars);
+    assert.equal(wickGroup.visible, true, 'live NPC stand-in must stay visible during wander');
+    assert.ok(wickGroup.position.x > wickStartX, 'live NPC stand-in must keep wandering');
+    assert.equal(tomasGroup.visible, true, 'offline NPC stand-in must stay visible');
+    assert.ok(tomasGroup.position.x > tomasStartX, 'offline NPC stand-in must wander');
+
+    // 2. NPC goes offline -> status cleared, still visible and wandering.
+    applyStagingPresence(liveStore, bandstandBuilt, npcStandIns, new Map(), {
+      presence: [{ handle: 'sol', role: 'muse', zone: 'bandstand' }],
+      footlights: [],
+    });
+    assert.equal(wickGroup.userData.statusText, null);
+    assert.equal(wickGroup.visible, true);
+  });
 });
