@@ -10,11 +10,20 @@ export const FP_CONFIG = {
   maxPitch: 1.15,
   // Just inside the wide-open Ghostlight Gatehouse (0, 27), looking straight north toward the Bandstand (0, 0).
   ghostlightSpawn: { x: 0, z: 24.8, yaw: 0, pitch: -0.04 },
-  // Western arrival clearing of Starlight Camp, looking east toward the central campfire (136, 0).
+  // Western arrival clearing of Starlight Camp, looking east toward the central clearing (136, 0).
   starlightSpawn: { x: 109.5, z: 0, yaw: -Math.PI / 2, pitch: -0.04 },
 };
 
 const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
+
+/**
+ * Phone-first initial view selection:
+ * - Coarse-pointer (touch/phone) devices start in God View where tap-to-glide & pinch work immediately.
+ * - Fine-pointer (desktop) devices start in First-Person View at Ghostlight Town's front gate.
+ */
+export function selectInitialViewMode({ isCoarsePointer = false } = {}) {
+  return isCoarsePointer ? 'god' : 'first_person';
+}
 
 /**
  * Create mutable first-person camera state, defaulting to Ghostlight Town's front gate.
@@ -28,7 +37,25 @@ export function createFirstPersonState(spawn = FP_CONFIG.ghostlightSpawn) {
     pitch: spawn.pitch ?? -0.04,
     bobClock: 0,
     moving: false,
+    walkTarget: null,
   };
+}
+
+/**
+ * Set a tap-to-walk destination in First-Person View (used on touch devices when toggled into FPV).
+ */
+export function setFirstPersonWalkTarget(state, x, z) {
+  if (!Number.isFinite(x) || !Number.isFinite(z)) return state;
+  state.walkTarget = { x, z };
+  return state;
+}
+
+/**
+ * Clear any active tap-to-walk destination.
+ */
+export function clearFirstPersonWalkTarget(state) {
+  state.walkTarget = null;
+  return state;
 }
 
 /**
@@ -121,6 +148,7 @@ export function stepFirstPerson(state, keys, dt, terrainCtx = {}) {
   let moved = false;
 
   if (mag > 0) {
+    state.walkTarget = null;
     const step = (terrainCtx.walkSpeed ?? FP_CONFIG.walkSpeed) * dt;
     const dx = (mx / mag) * step;
     const dz = (mz / mag) * step;
@@ -140,6 +168,35 @@ export function stepFirstPerson(state, keys, dt, terrainCtx = {}) {
       } else if (tryZ.walkable) {
         state.z += dz;
         moved = true;
+      }
+    }
+  } else if (state.walkTarget) {
+    const tdx = state.walkTarget.x - state.x;
+    const tdz = state.walkTarget.z - state.z;
+    const dist = Math.hypot(tdx, tdz);
+    if (dist <= 0.45) {
+      state.walkTarget = null;
+    } else {
+      const step = Math.min(dist, (terrainCtx.walkSpeed ?? FP_CONFIG.walkSpeed) * dt);
+      const dx = (tdx / dist) * step;
+      const dz = (tdz / dist) * step;
+      const tryFull = sampleWalkableGround(state.x + dx, state.z + dz, terrainCtx);
+      if (tryFull.walkable) {
+        state.x += dx;
+        state.z += dz;
+        moved = true;
+      } else {
+        const tryX = sampleWalkableGround(state.x + dx, state.z, terrainCtx);
+        const tryZ = sampleWalkableGround(state.x, state.z + dz, terrainCtx);
+        if (tryX.walkable) {
+          state.x += dx;
+          moved = true;
+        } else if (tryZ.walkable) {
+          state.z += dz;
+          moved = true;
+        } else {
+          state.walkTarget = null;
+        }
       }
     }
   }

@@ -15,7 +15,10 @@ import {
 } from './lantern-ferry.mjs';
 import {
   FP_CONFIG,
+  selectInitialViewMode,
   createFirstPersonState,
+  setFirstPersonWalkTarget,
+  clearFirstPersonWalkTarget,
   sampleWalkableGround,
   lookFirstPersonBy,
   stepFirstPerson,
@@ -170,4 +173,33 @@ test('First-person visitor spawns at Ghostlight front gate, walks north, and sto
   const fCtrl = createFerryController();
   const deck = computeFirstPersonFerryPose(fCtrl, -3.0);
   assert.ok(deck.y > -3.0 + 2.0);
+});
+
+test('Phone-first view mode starts touch devices in God View and desktop in First-Person View, with tap-to-walk in FPV', () => {
+  assert.equal(selectInitialViewMode({ isCoarsePointer: true }), 'god');
+  assert.equal(selectInitialViewMode({ isCoarsePointer: false }), 'first_person');
+  assert.equal(selectInitialViewMode(), 'first_person');
+
+  const fp = createFirstPersonState({ x: 0, z: 20, yaw: 0, pitch: 0 });
+  const terrainCtx = {
+    westGroundAt: (x, z) => (Math.hypot(x, z) <= 30 ? 0.5 : -6.0),
+    westGroundY: -6.0,
+    eastGroundAt: () => -6.0,
+    eastGroundY: -6.0,
+    waterY: -3.0,
+  };
+
+  setFirstPersonWalkTarget(fp, 0, 12);
+  const step1 = stepFirstPerson(fp, new Set(), 0.5, terrainCtx);
+  assert.equal(step1.moving, true);
+  assert.ok(step1.z < 20, 'tap-to-walk moves visitor toward tapped ground point');
+
+  // Arrive at target after enough time
+  for (let i = 0; i < 6; i++) stepFirstPerson(fp, new Set(), 0.5, terrainCtx);
+  assert.equal(fp.walkTarget, null, 'walkTarget clears automatically upon arrival');
+  assert.ok(Math.abs(fp.z - 12) <= 0.5);
+
+  setFirstPersonWalkTarget(fp, 0, 4);
+  clearFirstPersonWalkTarget(fp);
+  assert.equal(fp.walkTarget, null);
 });

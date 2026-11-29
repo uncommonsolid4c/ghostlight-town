@@ -126,10 +126,14 @@ Bandstand's Nightly Call card from `state.nightly_call`. Judged against
   buoys (`FERRY_CONFIG`, `resolveFerryLane`, `createFerryController`,
   `requestFerryRide`, `dismountFerryRide`, `stepFerryController`,
   `computeFerryCameraPose`, `buildLanternFerrySystem`).
-- `first-person.mjs` — default first-person visitor walk/look controller
-  (`FP_CONFIG`, `createFirstPersonState`, `sampleWalkableGround`,
-  `lookFirstPersonBy`, `stepFirstPerson`, `computeFirstPersonFerryPose`)
-  spawning at Ghostlight Town's front gate with a `God View (V)` toggle.
+- `first-person.mjs` — phone-first view selector and first-person visitor
+  walk/look controller (`FP_CONFIG`, `selectInitialViewMode`,
+  `createFirstPersonState`, `setFirstPersonWalkTarget`,
+  `clearFirstPersonWalkTarget`, `sampleWalkableGround`, `lookFirstPersonBy`,
+  `stepFirstPerson`, `computeFirstPersonFerryPose`): desktop starts in
+  First-Person View at Ghostlight Town's front gate (`#ferry-bar` hidden),
+  coarse-pointer touch devices start in God View (where tap-to-glide works),
+  and `God View (V)` toggles for everyone (with tap-ground-to-walk in FPV too).
 - `concept-bandstand.js`, `concept-cottage.js`, `concept-ghost.js` — vendored
   byte-identical copies of `town-3d/concept-*.js` (with a 1-line vendored-source
   header) so the self-contained staging bundle does not 404 on relative

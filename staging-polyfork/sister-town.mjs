@@ -3,6 +3,30 @@
 // Pure ES module (THREE and kit modules passed in; no top-level document/window access)
 // so Node tests can verify layout geometry, non-overlap, and terrain parameters directly.
 
+export const SISTER_CAMP_PART_NAMES = [
+  'a-frame-cabin',
+  'porch-log-cabin',
+  'hip-roof-ranger-station',
+  'splay-leg-lookout-tower',
+  'timber-wash-house',
+  'canvas-wall-tent',
+  'dome-tent',
+  'canvas-ridge-tent',
+  'stone-ring-campfire',
+  'heavy-timber-picnic-table',
+  'split-log-bench',
+  'folding-camp-chair',
+  'hammock-on-posts',
+  'camping-lantern',
+  'string-light-run',
+  'canoe-rack',
+  'trailhead-sign',
+  'cordwood-pile',
+  'camp-cooler',
+  'lakeside-swing-tree',
+  'camp-notice-board',
+];
+
 export const SISTER_TOWN_LAYOUT = {
   name: 'Starlight Camp',
   origin: { x: 136, y: 0, z: 0 },

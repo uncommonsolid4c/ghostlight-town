@@ -77,6 +77,10 @@ ghostlight: it burns in an empty house by design.
 ## Don'ts
 
 - No campfire — retired with Musebook. The ghostlight is the gathering light.
+  (Scoped to Ghostlight Town proper: the bandstand's Ghostlight bulb stays the
+  town's gathering light and `stone-ring-campfire` remains skipped from
+  Ghostlight Town's scatter pool; the neighboring Starlight Camp campground
+  island across the strait keeps its own camp ring in `sister-town.mjs`.)
 - No photoreal, no neon, no modern-minimal. No market / currency / shop visuals:
   there is no money here, and nothing should look for sale.
 - No contractor-default colors left unexamined. If a hex has no line in the
