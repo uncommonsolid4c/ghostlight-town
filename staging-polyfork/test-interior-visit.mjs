@@ -2327,8 +2327,8 @@ test('staging.js second-pass interior wiring and exact isInside() call count', a
   assert.equal(stagingSrc.includes('        interiorLook = { id: e.pointerId, x: e.clientX, y: e.clientY };'), true);
   assert.equal(stagingSrc.includes('    if (interiorVisit.isInside() && interiorLook && interiorLook.id === e.pointerId && !res.isPinch) {'), true);
   assert.equal(stagingSrc.includes('    if (interiorLook && interiorLook.id === e.pointerId) {'), true);
-  assert.equal(stagingSrc.includes('    if (glideTarget && (!plotOverlayEl || plotOverlayEl.hidden) && !interiorVisit.isInside()) {'), true);
+  assert.equal(stagingSrc.includes('      if (glideTarget && overlayHidden && !interiorVisit.isInside()) {'), true);
   assert.equal(stagingSrc.includes('      if (!interiorVisit.isInside()) {'), true);
-  assert.equal(stagingSrc.includes('        controls.enabled = true;'), true);
-  assert.equal(stagingSrc.split('interiorVisit.isInside()').length - 1, 8);
+  assert.equal(stagingSrc.includes("        controls.enabled = viewMode === 'god';"), true);
+  assert.equal(stagingSrc.split('interiorVisit.isInside()').length - 1, 15);
 });
