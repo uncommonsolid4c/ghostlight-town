@@ -624,7 +624,7 @@ test('real tree --bundle staging-polyfork stages 196 files with expected manifes
     assert.equal(summary.bundle, 'staging-polyfork');
     assert.equal(summary.staging_js_v, '42');
     assert.equal(summary.town_js_v, null);
-    assert.equal(summary.file_count, 198);
+    assert.equal(summary.file_count, 201);
     assert.ok(summary.total_bytes > 0);
 
     const stagedDir = path.join(outDir, 'ghostlight-town');
@@ -632,11 +632,11 @@ test('real tree --bundle staging-polyfork stages 196 files with expected manifes
     assert.equal(manifest.bundle, 'staging-polyfork');
     assert.equal(manifest.staging_js_v, '42');
     assert.equal(manifest.town_js_v, null);
-    assert.equal(manifest.file_count, 198);
+    assert.equal(manifest.file_count, 201);
     assert.ok(manifest.total_bytes > 0);
 
     const pathSet = new Set(manifest.files.map((f) => f.path));
-    assert.equal(pathSet.size, 198);
+    assert.equal(pathSet.size, 201);
 
     const requiredPaths = [
       'index.html',
@@ -695,8 +695,8 @@ test('--verify on real staged staging-polyfork bundle succeeds with checked 196'
     const report = JSON.parse(verifyRes.stdout.trim());
     assert.equal(report.status, 'ok');
     assert.equal(report.bundle, 'staging-polyfork');
-    assert.equal(report.checked, 198);
-    assert.equal(report.ok, 198);
+    assert.equal(report.checked, 201);
+    assert.equal(report.ok, 201);
     assert.deepEqual(report.mismatch, []);
     assert.deepEqual(report.missing, []);
     assert.deepEqual(report.extra, []);
