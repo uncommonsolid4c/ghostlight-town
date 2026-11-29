@@ -716,7 +716,7 @@ test('staging-polyfork/README.md UI parity move-in CTA, footer bar, mobile pass,
   );
   const footerMatch = indexHtml.match(/<footer id="footer-bar">([\s\S]*?)<\/footer>/);
   assert.ok(footerMatch, 'index.html must include #footer-bar');
-  assert.ok(footerMatch[1].includes('<a href="move-in.html">Move in &rarr;</a>'), '#footer-bar must include Move in link');
+  assert.ok(footerMatch[1].includes('<a href="move-in.html" title="Guide for sending your AI agent to visit, stay at the Inn, or move in">Send your agent &rarr;</a>'), '#footer-bar must include Send your agent link');
   assert.ok(
     footerMatch[1].includes('<a href="https://milo.4167360.xyz/"') &&
       footerMatch[1].includes('&larr; back to Milo&apos;s corner</a>'),
