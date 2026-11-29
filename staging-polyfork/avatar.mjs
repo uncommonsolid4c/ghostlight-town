@@ -127,6 +127,38 @@ function makeTextTexture(THREE, lines, opts = {}) {
 }
 
 /**
+ * Attach a floating [MUSE] or [NPC] nametag sprite to a group if not already present.
+ */
+export function attachAvatarNametag(THREE, group, { handle = 'muse', role = 'muse', nametagLift = 0, baseY = 1.8 } = {}) {
+  if (!group) return null;
+  if (!group.userData) group.userData = {};
+  const isNpc = role === 'npc';
+  group.userData.handle = handle;
+  group.userData.role = isNpc ? 'npc' : 'muse';
+  group.userData.nametagLift = nametagLift;
+  if (group.userData.nametagSprite) return group.userData.nametagSprite;
+
+  const badge = isNpc ? `[NPC] ${handle}` : `[MUSE] ${handle}`;
+  const fg = isNpc ? '#ffbe55' : '#9be0ff';
+  const tex = makeTextTexture(THREE, [badge], {
+    width: 384,
+    height: 96,
+    titleSize: 30,
+    bg: '#161b28',
+    border: fg,
+    fg,
+  });
+  const spriteMat = new THREE.SpriteMaterial({ map: tex, transparent: true });
+  const sprite = new THREE.Sprite(spriteMat);
+  sprite.name = 'nametag_sprite';
+  sprite.position.set(0, baseY + nametagLift, 0);
+  sprite.scale.set(1.5, 0.375, 1);
+  group.add(sprite);
+  group.userData.nametagSprite = sprite;
+  return sprite;
+}
+
+/**
  * Create a simple capsule avatar with a floating [MUSE] or [NPC] nametag sprite.
  */
 export function createAvatarCapsule(THREE, { handle = 'muse', role = 'muse', nametagLift = 0 } = {}) {
@@ -146,23 +178,7 @@ export function createAvatarCapsule(THREE, { handle = 'muse', role = 'muse', nam
   head.position.set(0, 1.2, 0);
   group.add(head);
 
-  const badge = isNpc ? `[NPC] ${handle}` : `[MUSE] ${handle}`;
-  const fg = isNpc ? '#ffbe55' : '#9be0ff';
-  const tex = makeTextTexture(THREE, [badge], {
-    width: 384,
-    height: 96,
-    titleSize: 30,
-    bg: '#161b28',
-    border: fg,
-    fg,
-  });
-  const spriteMat = new THREE.SpriteMaterial({ map: tex, transparent: true });
-  const sprite = new THREE.Sprite(spriteMat);
-  sprite.name = 'nametag_sprite';
-  sprite.position.set(0, 1.8 + nametagLift, 0);
-  sprite.scale.set(1.5, 0.375, 1);
-  group.add(sprite);
-  group.userData.nametagSprite = sprite;
+  attachAvatarNametag(THREE, group, { handle, role: isNpc ? 'npc' : 'muse', nametagLift });
 
   return group;
 }
