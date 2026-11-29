@@ -150,6 +150,7 @@ test('staging.html references staging.js?v=48, uses live title/HUD copy, include
   assert.match(ferryBarRule[0], /flex-direction:\s*column/, '#ferry-bar must stack vertically on the side');
   assert.ok(!/bottom:\s*\d+px/.test(ferryBarRule[0]), '#ferry-bar must not set a bottom offset (it overlapped the Prompt Book on phones)');
   assert.ok(!/translateX\(-50%\)/.test(ferryBarRule[0]), '#ferry-bar must not be bottom-centered');
+  assert.match(html, /id=["']ferry-bar-toggle["'][^>]*\bhidden\b/, 'index.html must include #ferry-bar-toggle hidden by default (phones show it in God View only)');
   assert.match(html, /id=["']plot-overlay["']\s+hidden/, 'index.html must include #plot-overlay hidden');
   assert.match(html, /id=["']plot-overlay-card["']/, 'index.html must include #plot-overlay-card');
   assert.match(html, /id=["']plot-overlay-header["']/, 'index.html must include #plot-overlay-header');
@@ -159,6 +160,17 @@ test('staging.html references staging.js?v=48, uses live title/HUD copy, include
   assert.ok(!/no live town wiring yet/i.test(html), 'index.html HUD must not still say "no live town wiring yet"');
   assert.ok(!BANNED_TERM_RE.test(html), 'index.html must not contain the banned term');
   assert.ok(!BANNED_TERM_RE.test(self), 'test-staging.mjs must not contain the banned term');
+});
+
+test('staging.js hides the ferry bar on touch devices until the Ferry toggle opens it', async () => {
+  const src = await fs.readFile(STAGING_JS_PATH, 'utf8');
+  const codeOnly = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+
+  assert.match(codeOnly, /getElementById\('ferry-bar-toggle'\)/, 'staging.js must wire #ferry-bar-toggle');
+  assert.match(codeOnly, /ferryBarEl\.hidden = isCoarsePointer \? !ferryBarOpenOnTouch : false/, 'God View must keep the ferry bar hidden on touch devices until the toggle opens it');
+  assert.match(codeOnly, /ferryBarToggleEl\.hidden = !isCoarsePointer/, 'God View must show the Ferry toggle on touch devices only');
+  assert.match(codeOnly, /ferryBarOpenOnTouch = false/, 'entering First-Person View must reset the touch ferry-bar state');
+  assert.match(codeOnly, /selectInitialViewMode\(\{ isCoarsePointer \}\) === 'god'/, 'staging.js must still branch on selectInitialViewMode for the initial view');
 });
 
 test('staging.js wires plot overlay, Gazette newsstand overlay, close handlers, and clickable cottages', async () => {
@@ -1989,12 +2001,12 @@ test('G9: updateStagingNightlyCallCard guards malformed args and updates via dir
   assert.equal(card.material.map, calls[0]);
 });
 
-test('G10: test-staging.mjs hygiene — 59 unique names, 8 imports, pinned as-true counts', async () => {
+test('G10: test-staging.mjs hygiene — 60 unique names, 8 imports, pinned as-true counts', async () => {
   const self = await fs.readFile(SELF_PATH, 'utf8');
   const lines = self.split('\n');
   const names = [...self.matchAll(/^(?:await )?test\('([^']+)'/gm)].map((m) => m[1]);
-  assert.equal(names.length, 59);
-  assert.equal(new Set(names).size, 59);
+  assert.equal(names.length, 60);
+  assert.equal(new Set(names).size, 60);
   assert.deepEqual(lines.filter((l) => l.startsWith('import ')), [
     "import test from 'node:test';",
     "import assert from 'node:assert/strict';",
