@@ -1193,7 +1193,7 @@ async function init() {
       createRod: createFishingRod,
       createTackleBox,
     }));
-    scene.add(buildLogbookLanding(THREE, fishingSpot, { waterY }));
+    scene.add(buildLogbookLanding(THREE, fishingSpot, { waterY, makeTextTexture: makeBandstandTextTexture }));
   }
   const gardenBed = buildGardenBed(THREE, {
     garden: { slots: [] },
