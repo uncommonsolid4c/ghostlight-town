@@ -64,7 +64,7 @@ export function buildLogbookLanding(THREE, spot, { waterY, makeTextTexture } = {
   const post = new THREE.Mesh(postGeom, cedarMat);
   post.name = 'logbook-post';
   post.position.set(postX, POST_HEIGHT / 2, postZ);
-  post.userData = { kind: 'logbook' };
+  post.userData = { clickable: true, kind: 'logbook' };
   group.add(post);
 
   // Slanted open book on top of the post.
@@ -77,7 +77,7 @@ export function buildLogbookLanding(THREE, spot, { waterY, makeTextTexture } = {
   const coverGeom = new THREE.BoxGeometry(0.36, 0.025, 0.26);
   const cover = new THREE.Mesh(coverGeom, cedarMat);
   cover.name = 'logbook-cover';
-  cover.userData = { kind: 'logbook' };
+  cover.userData = { clickable: true, kind: 'logbook' };
   bookHolder.add(cover);
 
   const pageGeom = new THREE.BoxGeometry(0.155, 0.02, 0.23);
@@ -85,14 +85,14 @@ export function buildLogbookLanding(THREE, spot, { waterY, makeTextTexture } = {
   leftPage.name = 'logbook-page-left';
   leftPage.position.set(-0.082, 0.02, 0);
   leftPage.rotation.z = -0.14;
-  leftPage.userData = { kind: 'logbook' };
+  leftPage.userData = { clickable: true, kind: 'logbook' };
   bookHolder.add(leftPage);
 
   const rightPage = new THREE.Mesh(pageGeom, creamMat);
   rightPage.name = 'logbook-page-right';
   rightPage.position.set(0.082, 0.02, 0);
   rightPage.rotation.z = 0.14;
-  rightPage.userData = { kind: 'logbook' };
+  rightPage.userData = { clickable: true, kind: 'logbook' };
   bookHolder.add(rightPage);
 
   // Tilted signboard above the book so it reads well.
@@ -113,7 +113,7 @@ export function buildLogbookLanding(THREE, spot, { waterY, makeTextTexture } = {
     sign.name = 'logbook-signboard';
     sign.position.set(postX, POST_HEIGHT + 0.55, postZ);
     sign.rotation.x = 0.35;
-    sign.userData = { kind: 'logbook' };
+    sign.userData = { clickable: true, kind: 'logbook' };
     group.add(sign);
   }
 
