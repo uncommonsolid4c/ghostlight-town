@@ -17,12 +17,14 @@ export const FP_CONFIG = {
 const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
 
 /**
- * Phone-first initial view selection:
- * - Coarse-pointer (touch/phone) devices start in God View where tap-to-glide & pinch work immediately.
- * - Fine-pointer (desktop) devices start in First-Person View at Ghostlight Town's front gate.
+ * Phone-first initial view selection (Werther's call, 2026-11-29):
+ * every device starts in First-Person View at the front gate. God View crowded
+ * phone screens with the ferry bar and the top controls, so touch devices no
+ * longer start there — the ferry bar stays hidden in FPV and the screen stays
+ * clear for walking (tap-to-walk, drag to look).
  */
 export function selectInitialViewMode({ isCoarsePointer = false } = {}) {
-  return isCoarsePointer ? 'god' : 'first_person';
+  return 'first_person';
 }
 
 /**
