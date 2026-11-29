@@ -71,6 +71,7 @@ import {
 import {
   TOWN_LAYOUT,
   SEED_HOME_PADS,
+  attachAvatarNametag,
   createAvatarCapsule,
   setAvatarStatusText,
   getPlotTargetPosition,
@@ -734,10 +735,19 @@ function applyStagingPresence(liveStore, bandstandBuilt, npcStandIns, footlightS
   const presenceRows = (Array.isArray(state?.presence) ? state.presence : [])
     .filter((p) => p?.handle !== 'milo');
   const activeHandles = new Set(presenceRows.map((p) => p?.handle).filter(Boolean));
+  const hasStandIn = (handle) => Boolean(npcStandIns && typeof npcStandIns.get === 'function' && npcStandIns.get(handle)?.group);
+
   for (const [handle, avatar] of liveStore.avatars.entries()) {
-    if (!activeHandles.has(handle)) {
+    if (!activeHandles.has(handle) || hasStandIn(handle)) {
       avatar.removeFromParent();
       liveStore.avatars.delete(handle);
+    }
+  }
+  if (npcStandIns && typeof npcStandIns.entries === 'function') {
+    for (const [handle, standIn] of npcStandIns.entries()) {
+      if (!activeHandles.has(handle) && standIn?.group?.userData?.nametagSprite) {
+        setAvatarStatusText(THREE, standIn.group, null);
+      }
     }
   }
 
@@ -752,7 +762,7 @@ function applyStagingPresence(liveStore, bandstandBuilt, npcStandIns, footlightS
 
   // Pass 1: reserve deterministic footlight spots for bandstand avatars with lit footlights.
   for (const row of presenceRows) {
-    if (!row?.handle || row.zone !== 'bandstand') continue;
+    if (!row?.handle || hasStandIn(row.handle) || row.zone !== 'bandstand') continue;
     const preferred = footlightSlotByHandle.get(row.handle);
     if (Number.isInteger(preferred) && !usedSpots.has(preferred)) {
       targets.set(row.handle, toStagingBandstandTarget(pickBandstandSpot(avatarSpots, usedSpots, preferred)));
@@ -763,7 +773,7 @@ function applyStagingPresence(liveStore, bandstandBuilt, npcStandIns, footlightS
   let gateCount = 0;
   const plotCounts = new Map();
   for (const row of presenceRows) {
-    if (!row?.handle || targets.has(row.handle)) continue;
+    if (!row?.handle || hasStandIn(row.handle) || targets.has(row.handle)) continue;
     const zone = typeof row.zone === 'string' ? row.zone : 'bandstand';
 
     if (zone === 'gate') {
@@ -802,6 +812,12 @@ function applyStagingPresence(liveStore, bandstandBuilt, npcStandIns, footlightS
   for (const row of presenceRows) {
     if (!row?.handle) continue;
     const role = row.role === 'npc' ? 'npc' : 'muse';
+    if (hasStandIn(row.handle)) {
+      const standInGroup = npcStandIns.get(row.handle).group;
+      attachAvatarNametag(THREE, standInGroup, { handle: row.handle, role, baseY: 2.1 });
+      setAvatarStatusText(THREE, standInGroup, statusByHandle.get(row.handle) ?? null);
+      continue;
+    }
     const target = targets.get(row.handle);
     const existing = liveStore.avatars.get(row.handle);
     let avatar;
@@ -1068,7 +1084,9 @@ async function init() {
   for (const p of camp.placed) {
     if (!FLOATER_KEYS.includes(p.key)) continue;
     const { x, z } = p.object.position;
-    if (camp.groundAt(x, z) <= camp.groundY + 0.01) {
+    const offIsland = camp.groundAt(x, z) <= camp.groundY + 0.01;
+    const insidePlot = TOWN_LAYOUT.plots.some((pl) => Math.hypot(x - pl.x, z - pl.z) < 4.5);
+    if (offIsland || insidePlot) {
       p.object.removeFromParent();
       pruned++;
     }
