@@ -66,7 +66,7 @@ test('PLAN.md §10 and §12.6 match live API port, gathering-place rhythm, and s
   assert.ok(sec126Match, 'PLAN.md must contain §12.6');
   const sec126 = sec126Match[0];
   assert.match(sec126, new RegExp(`\\?v=${vMatch[1]}\\b`), `PLAN.md §12.6 must pin deploy candidate ?v=${vMatch[1]}`);
-  assert.match(sec126, /198 files/, 'PLAN.md §12.6 must state 198 files for the staging-polyfork bundle');
+  assert.match(sec126, /201 files/, 'PLAN.md §12.6 must state 201 files for the staging-polyfork bundle');
 });
 
 test('PLAN.md §12.4 gap-4 resolution matches town.json live: true', () => {
@@ -520,7 +520,7 @@ test('PLAN.md §12.6 supersede details — deploy date, URL, state_seq 83, ?v=42
   assert.ok(sec126.includes('https://milo.4167360.xyz/api/town/state'), 'PLAN.md §12.6 must include live state URL');
   assert.match(sec126, /`state_seq` `83`/, 'PLAN.md §12.6 must record state_seq 83');
   assert.match(sec126, /`staging\.js\?v=42`/, 'PLAN.md §12.6 must record staging.js?v=42');
-  assert.match(sec126, /198 files bundle deployed 2026-11-28/, 'PLAN.md §12.6 must record 198 files bundle deployed 2026-11-28');
+  assert.match(sec126, /201 files bundle deployed 2026-11-28/, 'PLAN.md §12.6 must record 201 files bundle deployed 2026-11-28');
 
   const stagingHtml = fs.readFileSync(STAGING_HTML_PATH, 'utf8');
   assert.ok(stagingHtml.includes('staging.js?v=42'), 'staging-polyfork/index.html must include staging.js?v=42');
