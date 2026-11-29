@@ -136,16 +136,22 @@ test('buildLogbookLanding places planks from spot toward water, deck top at spot
   const post = landing.children.find((c) => c.name === 'logbook-post');
   assert.ok(post);
   assert.equal(post.userData.kind, 'logbook');
+  assert.equal(post.userData.clickable, true, 'post must be clickable or findClickableAncestor never reaches the logbook branch');
   assert.ok(post.position.z < 0, 'post sits at the land end');
 
   const book = landing.children.find((c) => c.name === 'logbook-book');
   assert.ok(book);
   assert.ok(book.children.some((c) => c.name === 'logbook-page-left'));
   assert.ok(book.children.some((c) => c.name === 'logbook-page-right'));
+  for (const part of book.children) {
+    assert.equal(part.userData.kind, 'logbook');
+    assert.equal(part.userData.clickable, true, `${part.name} must be clickable or findClickableAncestor never reaches the logbook branch`);
+  }
 
   const sign = landing.children.find((c) => c.name === 'logbook-signboard');
   assert.ok(sign, 'logbook-signboard should be added when makeTextTexture is provided');
   assert.equal(sign.userData.kind, 'logbook');
+  assert.equal(sign.userData.clickable, true, 'signboard must be clickable or findClickableAncestor never reaches the logbook branch');
   assert.ok(sign.position.y > post.position.y + 0.5, 'signboard floats above post and book');
   assert.ok(Math.abs(sign.rotation.x - 0.35) < 1e-6, 'signboard tilts back to match book slant');
   assert.equal(texCalls.length, 1);
