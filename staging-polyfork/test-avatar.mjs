@@ -1196,6 +1196,7 @@ test('avatar.mjs source discipline, export surface, and test-avatar.mjs hygiene'
   assert.deepEqual(exports, [
     'SEED_HOME_PADS',
     'TOWN_LAYOUT',
+    'attachAvatarNametag',
     'createAvatarCapsule',
     'getPlotTargetPosition',
     'pickBandstandSpot',
