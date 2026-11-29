@@ -130,9 +130,9 @@ Bandstand's Nightly Call card from `state.nightly_call`. Judged against
   walk/look controller (`FP_CONFIG`, `selectInitialViewMode`,
   `createFirstPersonState`, `setFirstPersonWalkTarget`,
   `clearFirstPersonWalkTarget`, `sampleWalkableGround`, `lookFirstPersonBy`,
-  `stepFirstPerson`, `computeFirstPersonFerryPose`): desktop starts in
-  First-Person View at Ghostlight Town's front gate (`#ferry-bar` hidden),
-  coarse-pointer touch devices start in God View (where tap-to-glide works),
+  `stepFirstPerson`, `computeFirstPersonFerryPose`): every device starts in
+  First-Person View at Ghostlight Town's front gate (`#ferry-bar` hidden;
+  touch devices get a `Ferry` toggle in God View instead),
   and `God View (V)` toggles for everyone (with tap-ground-to-walk in FPV too).
 - `concept-bandstand.js`, `concept-cottage.js`, `concept-ghost.js` — vendored
   byte-identical copies of `town-3d/concept-*.js` (with a 1-line vendored-source
