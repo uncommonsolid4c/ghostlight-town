@@ -1563,7 +1563,7 @@ test('staging-polyfork/README.md test-staging.mjs bullet matches test-staging.mj
     noRandom,
     'scoped `/api/town/state` + `/api/town/plot?handle=` fetches only',
     'no `TownLive`',
-    '`?v=45` cache bust',
+    '`?v=46` cache bust',
     '`#plot-overlay` markup + click wiring for cottages/newsstand/Inn/gatehouse',
   ]) {
     assert.ok(norm.includes(phrase), `test-staging.mjs bullet must include "${phrase}"`);
@@ -1571,8 +1571,8 @@ test('staging-polyfork/README.md test-staging.mjs bullet matches test-staging.mj
 
   const testStagingSrc = fs.readFileSync(path.join(BUNDLE_DIR, 'test-staging.mjs'), 'utf8');
   assert.ok(
-    testStagingSrc.includes("test('staging.html references staging.js?v=45"),
-    'test-staging.mjs must have the ?v=45 HTML test'
+    testStagingSrc.includes("test('staging.html references staging.js?v=46"),
+    'test-staging.mjs must have the ?v=46 HTML test'
   );
   assert.match(
     testStagingSrc,
