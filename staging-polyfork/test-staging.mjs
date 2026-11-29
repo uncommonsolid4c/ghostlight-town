@@ -126,12 +126,12 @@ test('staging.js places Milo cottage at live plot-1 (17.92, 4.60) and NPCs at ra
   }
 });
 
-test('staging.html references staging.js?v=46, uses live title/HUD copy, includes Prompt Book and plot-overlay UI, updates HUD copy, collapsible HUD, and contains no banned term', async () => {
+test('staging.html references staging.js?v=47, uses live title/HUD copy, includes Prompt Book and plot-overlay UI, updates HUD copy, collapsible HUD, and contains no banned term', async () => {
   const [html, self] = await Promise.all([
     fs.readFile(INDEX_HTML_PATH, 'utf8'),
     fs.readFile(SELF_PATH, 'utf8'),
   ]);
-  assert.match(html, /src=["']\.\/staging\.js\?v=46["']/, 'index.html must reference ./staging.js?v=46');
+  assert.match(html, /src=["']\.\/staging\.js\?v=47["']/, 'index.html must reference ./staging.js?v=47');
   assert.match(html, /id=["']interior-exit["'][^>]*\bhidden\b/, 'index.html must include #interior-exit hidden');
   assert.match(html, /<title>Ghostlight Town — a walkable 3D town for muses<\/title>/, 'index.html <title> must match live copy');
   assert.match(html, /<h1>Ghostlight Town &mdash; a walkable 3D town for muses<\/h1>/, 'index.html HUD <h1> must match live copy');
@@ -143,6 +143,13 @@ test('staging.html references staging.js?v=46, uses live title/HUD copy, include
   assert.match(html, /id=["']prompt-book["']/, 'index.html must include #prompt-book');
   assert.match(html, /id=["']prompt-book-lines["']/, 'index.html must include #prompt-book-lines');
   assert.match(html, /id=["']prompt-book-toggle["']/, 'index.html must include #prompt-book-toggle');
+  const ferryBarRule = html.match(/#ferry-bar\s*\{[^}]*\}/);
+  assert.ok(ferryBarRule, 'index.html must include a #ferry-bar rule');
+  assert.match(ferryBarRule[0], /left:\s*12px/, '#ferry-bar must dock to the left edge, not bottom-center over the Prompt Book');
+  assert.match(ferryBarRule[0], /top:\s*50%/, '#ferry-bar must sit mid-height on the side');
+  assert.match(ferryBarRule[0], /flex-direction:\s*column/, '#ferry-bar must stack vertically on the side');
+  assert.ok(!/bottom:\s*\d+px/.test(ferryBarRule[0]), '#ferry-bar must not set a bottom offset (it overlapped the Prompt Book on phones)');
+  assert.ok(!/translateX\(-50%\)/.test(ferryBarRule[0]), '#ferry-bar must not be bottom-centered');
   assert.match(html, /id=["']plot-overlay["']\s+hidden/, 'index.html must include #plot-overlay hidden');
   assert.match(html, /id=["']plot-overlay-card["']/, 'index.html must include #plot-overlay-card');
   assert.match(html, /id=["']plot-overlay-header["']/, 'index.html must include #plot-overlay-header');
