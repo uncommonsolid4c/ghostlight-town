@@ -1328,6 +1328,9 @@ async function init() {
 
   // Twin-towns ferry controls, First-Person default & God View toggle
   const ferryBarEl = document.getElementById('ferry-bar');
+  const ferryBarToggleEl = document.getElementById('ferry-bar-toggle');
+  // On touch devices the ferry bar stays hidden in God View until the user taps Ferry.
+  let ferryBarOpenOnTouch = false;
   const viewModeToggleEl = document.getElementById('view-mode-toggle');
   const controlsHintEl = document.getElementById('controls-hint');
   const ferryRideBtn = document.getElementById('ferry-ride-btn');
@@ -1395,6 +1398,8 @@ async function init() {
     applyFirstPersonCamera();
 
     if (ferryBarEl) ferryBarEl.hidden = true;
+    if (ferryBarToggleEl) ferryBarToggleEl.hidden = true;
+    ferryBarOpenOnTouch = false;
     if (viewModeToggleEl) viewModeToggleEl.textContent = 'God View (V)';
     if (controlsHintEl) {
       controlsHintEl.textContent = isCoarsePointer
@@ -1417,7 +1422,8 @@ async function init() {
     controls.target.set(68, 0, 0);
     controls.update();
 
-    if (ferryBarEl) ferryBarEl.hidden = false;
+    if (ferryBarEl) ferryBarEl.hidden = isCoarsePointer ? !ferryBarOpenOnTouch : false;
+    if (ferryBarToggleEl) ferryBarToggleEl.hidden = !isCoarsePointer;
     if (viewModeToggleEl) viewModeToggleEl.textContent = 'First-Person (V)';
     if (controlsHintEl) {
       controlsHintEl.textContent = isCoarsePointer
@@ -1432,9 +1438,14 @@ async function init() {
     else enterFirstPersonView({ snapToGate: false });
   };
   viewModeToggleEl?.addEventListener('click', toggleViewModeFn);
+  ferryBarToggleEl?.addEventListener('click', () => {
+    ferryBarOpenOnTouch = !ferryBarOpenOnTouch;
+    if (ferryBarEl) ferryBarEl.hidden = !ferryBarOpenOnTouch;
+    ferryBarToggleEl.setAttribute('aria-expanded', String(ferryBarOpenOnTouch));
+  });
 
-  // Phone-first default: coarse-pointer (touch) starts in God View (tap-to-glide works immediately);
-  // desktop starts in First-Person View at Ghostlight Town's front gate (ferry bar hidden).
+  // First-Person default on every device (Werther's call, 2026-11-29): phones start at
+  // Ghostlight Town's front gate with the ferry bar hidden; God View is one tap away.
   if (selectInitialViewMode({ isCoarsePointer }) === 'god') {
     enterGodView();
   } else {
