@@ -175,8 +175,8 @@ test('First-person visitor spawns at Ghostlight front gate, walks north, and sto
   assert.ok(deck.y > -3.0 + 2.0);
 });
 
-test('Phone-first view mode starts touch devices in God View and desktop in First-Person View, with tap-to-walk in FPV', () => {
-  assert.equal(selectInitialViewMode({ isCoarsePointer: true }), 'god');
+test('Phone-first view mode starts every device in First-Person View, with tap-to-walk in FPV', () => {
+  assert.equal(selectInitialViewMode({ isCoarsePointer: true }), 'first_person');
   assert.equal(selectInitialViewMode({ isCoarsePointer: false }), 'first_person');
   assert.equal(selectInitialViewMode(), 'first_person');
 
