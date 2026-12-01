@@ -1377,22 +1377,22 @@ test('P7 staging.js animation-loop glide call-site source lines', async () => {
   const stagingSrc = await fs.readFile(path.join(__dirname, 'staging.js'), 'utf8');
   const sl = stagingSrc.split('\n');
   assert.equal(
-    sl[1946],
+    sl[1989],
     '      if (glideTarget && overlayHidden && !interiorVisit.isInside()) {'
   );
-  assert.equal(sl[1947], '        const next = stepOrbitGlide(');
-  assert.equal(sl[1948], '          controls.target,');
-  assert.equal(sl[1949], '          camera.position,');
-  assert.equal(sl[1950], '          glideTarget,');
-  assert.equal(sl[1951], '          dt,');
-  assert.equal(sl[1952], '          { speed: 14, maxRadius: glideMaxRadius, arriveDist: 0.3 }');
-  assert.equal(sl[1953], '        );');
-  assert.equal(sl[1954], '        controls.target.x = next.targetX;');
-  assert.equal(sl[1955], '        controls.target.z = next.targetZ;');
-  assert.equal(sl[1956], '        camera.position.x = next.cameraX;');
-  assert.equal(sl[1957], '        camera.position.z = next.cameraZ;');
-  assert.equal(sl[1958], '        if (next.arrived) {');
-  assert.equal(sl[1959], '          glideTarget = null;');
+  assert.equal(sl[1990], '        const next = stepOrbitGlide(');
+  assert.equal(sl[1991], '          controls.target,');
+  assert.equal(sl[1992], '          camera.position,');
+  assert.equal(sl[1993], '          glideTarget,');
+  assert.equal(sl[1994], '          dt,');
+  assert.equal(sl[1995], '          { speed: 14, maxRadius: glideMaxRadius, arriveDist: 0.3 }');
+  assert.equal(sl[1996], '        );');
+  assert.equal(sl[1997], '        controls.target.x = next.targetX;');
+  assert.equal(sl[1998], '        controls.target.z = next.targetZ;');
+  assert.equal(sl[1999], '        camera.position.x = next.cameraX;');
+  assert.equal(sl[2000], '        camera.position.z = next.cameraZ;');
+  assert.equal(sl[2001], '        if (next.arrived) {');
+  assert.equal(sl[2002], '          glideTarget = null;');
 });
 
 test('P8 stepGlide Infinity / NaN speed and a tiny dt', () => {
