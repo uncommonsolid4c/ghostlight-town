@@ -1936,7 +1936,7 @@ test('Slice 410 G5: buildProp single-mesh geometry, porch remap, validation, and
     ['tea_kettle', 'CylinderGeometry', { radiusTop: 0.14, radiusBottom: 0.18, height: 0.24, radialSegments: 8 }, [1, 0.3, 3]],
     ['typewriter', 'BoxGeometry', { width: 0.36, height: 0.18, depth: 0.3 }, [1, 0.27, 3]],
     ['cat', 'ConeGeometry', { radius: 0.16, height: 0.36, radialSegments: 6 }, [1, 0.36, 3]],
-    ['poster_frame', 'BoxGeometry', { width: 0.7, height: 0.9, depth: 0.06 }, [1, 1.08, 3]],
+    ['poster_frame', 'BoxGeometry', { width: 0.7, height: 0.9, depth: 0.06 }, [1, 0.63, 3]],
   ];
 
   for (const [kind, geomType, params, pos] of cases) {
