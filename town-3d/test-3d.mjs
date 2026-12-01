@@ -385,8 +385,22 @@ test('buildTown builds Bandstand, Ghostlight, 10 footlights, Gate, Newsstand, Mi
 
   // Stage props stay on: the Nightly Call card is the topic's physical home
   const callCard = collectNodes(parts.bandstand, (n) => n.name === 'nightly_call_card')[0];
+  const standPost = collectNodes(parts.bandstand, (n) => n.name === 'nightly_call_stand_post')[0];
   const samovar = collectNodes(parts.bandstand, (n) => n.name === 'copper_samovar')[0];
   assert.ok(callCard, 'Bandstand must keep the Nightly Call card (includeStageProps)');
+  assert.ok(standPost, 'Bandstand must name the Nightly Call stand post (nightly_call_stand_post)');
+  assert.equal(standPost.geometry.type, 'CylinderGeometry');
+  assert.equal(standPost.geometry.parameters.height, 0.88);
+  assert.equal(standPost.position.y, 0.44);
+  const standPostTop = standPost.position.y + standPost.geometry.parameters.height / 2;
+  const cardBottomEdge =
+    callCard.position.y - (callCard.geometry.parameters.height / 2) * Math.cos(Math.abs(callCard.rotation.x));
+  assert.ok(
+    standPostTop <= cardBottomEdge - 0.005,
+    `Stand post top (${standPostTop}) must stay below card bottom edge (${cardBottomEdge}) by >= 0.005`
+  );
+  assert.equal(standPost.position.x, callCard.position.x);
+  assert.equal(standPost.position.z, callCard.position.z);
   assert.ok(samovar, 'Bandstand must keep the copper samovar (includeStageProps)');
 
   // Exactly 10 footlights
