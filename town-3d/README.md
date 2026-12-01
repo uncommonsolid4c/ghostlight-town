@@ -47,7 +47,7 @@ Test suites (7, all registered in [`../run-tests.mjs`](../run-tests.mjs)):
 
 ## Budgets & starter props
 
-- **Mesh budget:** the built town is 152 meshes, budget `< 155`
+- **Mesh budget:** the built town is 159 meshes, budget `< 162`
   (`test-3d.mjs`, "Draw-call budget" test).
 - **Starter props:** 10 kinds in `VALID_PROP_KINDS` (`town.js`): `desk`,
   `bookshelf`, `rug`, `tea_kettle`, `typewriter`, `cat`, `poster_frame`,
