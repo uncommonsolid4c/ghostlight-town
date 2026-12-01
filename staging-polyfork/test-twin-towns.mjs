@@ -266,7 +266,7 @@ test('Starlight camp map board blocks sampleWalkableGround and stops stepFirstPe
   assert.ok(fpTap.x < 114.4, 'visitor must not enter the rect on tap-to-walk');
 });
 
-test('Starlight camp notice board gets title plate, 4 notice strips, and sister_landmark click data', () => {
+function createFakeThree() {
   class FakeVec3 {
     constructor(x = 0, y = 0, z = 0) {
       this.x = x;
@@ -292,6 +292,16 @@ test('Starlight camp notice board gets title plate, 4 notice strips, and sister_
       for (const o of objs) this.children.push(o);
     }
     updateMatrixWorld() {}
+    traverse(fn) {
+      fn(this);
+      for (const child of this.children) {
+        if (typeof child.traverse === 'function') {
+          child.traverse(fn);
+        } else {
+          fn(child);
+        }
+      }
+    }
     getObjectByName(name) {
       if (this.name === name) return this;
       for (const child of this.children) {
@@ -309,6 +319,7 @@ test('Starlight camp notice board gets title plate, 4 notice strips, and sister_
   class FakeMesh extends FakeObj {
     constructor(geometry, material) {
       super();
+      this.isMesh = true;
       this.geometry = geometry;
       this.material = material;
     }
@@ -358,6 +369,11 @@ test('Starlight camp notice board gets title plate, 4 notice strips, and sister_
       }
     },
   };
+  return { FakeTHREE, FakeGroup, FakeMesh };
+}
+
+test('Starlight camp notice board gets title plate, 4 notice strips, and sister_landmark click data', () => {
+  const { FakeTHREE, FakeGroup, FakeMesh } = createFakeThree();
 
   // Real kit NOTICE coordinates (not exported by camp-notice-board.mjs): col*NCX, yPin, PAPER_Z
   const NCX = 0.696;
@@ -451,4 +467,87 @@ test('Starlight camp notice board gets title plate, 4 notice strips, and sister_
   const [obs] = SISTER_TOWN_OBSTACLES;
   assert.ok(Math.abs(board.position.x - obs.x) <= obs.w / 2);
   assert.ok(Math.abs(board.position.z - obs.z) <= obs.d / 2);
+});
+
+test('Starlight string-light runs exempt all meshes from shadow casting via glow flag', () => {
+  const { FakeTHREE, FakeGroup, FakeMesh } = createFakeThree();
+
+  const placedRuns = [];
+  const litTwinMaterials = [];
+  const controlMat = { type: 'MeshStandardMaterial', userData: {} };
+
+  const fakeCampParts = {
+    'string-light-run': {
+      createAsset() {
+        const run = new FakeGroup();
+        const sharedMat = { type: 'MeshStandardMaterial', userData: {} };
+        const litMat = { type: 'MeshStandardMaterial', userData: { glow: true } };
+        litTwinMaterials.push(litMat);
+
+        const posts = new FakeMesh({ type: 'CylinderGeometry' }, sharedMat);
+        posts.name = 'posts';
+        run.add(posts);
+
+        for (let i = 0; i < 2; i++) {
+          const sway = new FakeGroup();
+          sway.name = `sway-${i}`;
+          const rest = new FakeMesh({ type: 'TubeGeometry' }, sharedMat);
+          rest.name = `lights-${i}`;
+          const lit = new FakeMesh({ type: 'SphereGeometry' }, litMat);
+          lit.name = `lights-${i}:lit`;
+          sway.add(rest, lit);
+          run.add(sway);
+        }
+
+        placedRuns.push(run);
+        return run;
+      },
+    },
+    'trailhead-sign': {
+      createAsset() {
+        const sign = new FakeGroup();
+        const mesh = new FakeMesh({ type: 'BoxGeometry' }, controlMat);
+        mesh.name = 'sign';
+        sign.add(mesh);
+        return sign;
+      },
+    },
+  };
+
+  buildSisterTown(FakeTHREE, {
+    createTerrain: () => new FakeGroup(),
+    campParts: fakeCampParts,
+    tallPine: () => new FakeGroup(),
+    youngPine: () => new FakeGroup(),
+  });
+
+  // (a) All 5 runs are placed at the SISTER_TOWN_LAYOUT.stringLights positions
+  assert.equal(placedRuns.length, SISTER_TOWN_LAYOUT.stringLights.length);
+  assert.equal(placedRuns.length, 5);
+  for (let i = 0; i < SISTER_TOWN_LAYOUT.stringLights.length; i++) {
+    const expected = SISTER_TOWN_LAYOUT.stringLights[i];
+    const run = placedRuns[i];
+    assert.equal(run.position.x, SISTER_TOWN_LAYOUT.origin.x + expected.x);
+    assert.equal(run.position.z, expected.z);
+  }
+
+  // (b) Every mesh material in every run has userData.glow === true
+  for (const run of placedRuns) {
+    let meshCount = 0;
+    run.traverse((obj) => {
+      if (!obj.isMesh) return;
+      meshCount++;
+      assert.equal(obj.material.userData.glow, true, `${obj.name} must carry glow=true`);
+    });
+    assert.equal(meshCount, 5);
+  }
+
+  // (c) The :lit twins still carry glow (regression — bulbs were already exempt)
+  assert.equal(litTwinMaterials.length, 5);
+  for (const litMat of litTwinMaterials) {
+    assert.equal(litMat.userData.glow, true);
+  }
+
+  // (d) Control part placed in the same build does NOT get glow set
+  assert.equal(controlMat.userData.glow, undefined);
 });
