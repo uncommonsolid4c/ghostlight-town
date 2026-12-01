@@ -2391,7 +2391,7 @@ test('buildStagingSignpost handles three-part text, empty second part, and pins 
   });
 });
 
-test('buildNewsstand builds 7 children with exact geometry, sign texture call, and 8-stripe awning texture (G20)', async () => {
+test('buildNewsstand builds kiosk with counter, window, door, and exact geometry (G20)', async () => {
   const src = await fs.readFile(STAGING_JS_PATH, 'utf8');
   const fnStart = src.indexOf('function makeAwningTexture(');
   const fnEnd = src.indexOf('\nconst NOTICE_BOARD_PAPERS', fnStart + 1);
@@ -2431,6 +2431,9 @@ test('buildNewsstand builds 7 children with exact geometry, sign texture call, a
       }
     },
     BoxGeometry: class BoxGeometry {
+      constructor(...args) { this.args = args; }
+    },
+    SphereGeometry: class SphereGeometry {
       constructor(...args) { this.args = args; }
     },
     MeshStandardMaterial: class MeshStandardMaterial {
@@ -2479,8 +2482,25 @@ test('buildNewsstand builds 7 children with exact geometry, sign texture call, a
     label: 'The Ghostlight Gazette Newsstand',
   });
 
-  assert.equal(group.children.length, 7);
-  const [booth, awning, papers, shelf, bracketL, bracketR, sign] = group.children;
+  assert.equal(group.children.length, 16);
+  const [
+    booth,
+    awning,
+    papers,
+    shelf,
+    bracketL,
+    bracketR,
+    sign,
+    counter,
+    winPanel,
+    winFrameTop,
+    winFrameBottom,
+    winFrameLeft,
+    winFrameRight,
+    winMullion,
+    door,
+    doorHandle,
+  ] = group.children;
   assert.deepEqual(booth.geometry.args, [2.2, 2.1, 1.4]);
   assert.deepEqual(booth.position, { x: 0, y: 1.05, z: 0 });
   assert.equal(booth.material.color, '#6b492b');
@@ -2507,6 +2527,66 @@ test('buildNewsstand builds 7 children with exact geometry, sign texture call, a
   assert.deepEqual(sign.geometry.args, [2.0, 0.45, 0.08]);
   assert.deepEqual(sign.position, { x: 0, y: 2.55, z: 0.4 });
   assert.equal(sign.material.roughness, 0.8);
+
+  assert.equal(counter.name, 'newsstand_counter');
+  assert.deepEqual(counter.geometry.args, [2.0, 0.08, 0.36]);
+  assert.deepEqual(counter.position, { x: 0, y: 0.915, z: 0.78 });
+  assert.equal(counter.material.color, '#6b492b');
+
+  assert.equal(winPanel.name, 'newsstand_window');
+  assert.deepEqual(winPanel.geometry.args, [1.68, 0.72, 0.02]);
+  assert.deepEqual(winPanel.position, { x: 0, y: 1.46, z: 0.71 });
+  assert.equal(winPanel.material.color, '#231b14');
+
+  const frameBars = [winFrameTop, winFrameBottom, winFrameLeft, winFrameRight];
+  for (const bar of frameBars) {
+    assert.equal(bar.name, 'newsstand_window_frame');
+    assert.equal(bar.material.color, '#6b492b');
+  }
+  assert.deepEqual(winFrameTop.geometry.args, [1.8, 0.06, 0.04]);
+  assert.deepEqual(winFrameTop.position, { x: 0, y: 1.85, z: 0.72 });
+  assert.deepEqual(winFrameBottom.geometry.args, [1.8, 0.06, 0.04]);
+  assert.deepEqual(winFrameBottom.position, { x: 0, y: 1.07, z: 0.72 });
+  assert.deepEqual(winFrameLeft.geometry.args, [0.06, 0.72, 0.04]);
+  assert.deepEqual(winFrameLeft.position, { x: -0.87, y: 1.46, z: 0.72 });
+  assert.deepEqual(winFrameRight.geometry.args, [0.06, 0.72, 0.04]);
+  assert.deepEqual(winFrameRight.position, { x: 0.87, y: 1.46, z: 0.72 });
+
+  assert.equal(winMullion.name, 'newsstand_window_mullion');
+  assert.deepEqual(winMullion.geometry.args, [0.05, 0.72, 0.04]);
+  assert.deepEqual(winMullion.position, { x: 0, y: 1.46, z: 0.72 });
+  assert.equal(winMullion.material.color, '#6b492b');
+
+  assert.equal(door.name, 'newsstand_door');
+  assert.deepEqual(door.geometry.args, [0.76, 1.65, 0.04]);
+  assert.deepEqual(door.position, { x: 0, y: 0.875, z: -0.71 });
+  assert.equal(door.material.color, '#231b14');
+
+  assert.equal(doorHandle.name, 'newsstand_door_handle');
+  assert.deepEqual(doorHandle.geometry.args, [0.04, 12, 8]);
+  assert.deepEqual(doorHandle.position, { x: 0.26, y: 0.9, z: -0.75 });
+  assert.equal(doorHandle.material.color, '#c7a463');
+
+  // Invariants: counter vs shelf/booth, window vs counter/awning, door on rear face, palette.
+  const shelfUnderside = shelf.position.y - shelf.geometry.args[1] / 2;
+  const counterTop = counter.position.y + counter.geometry.args[1] / 2;
+  const counterFront = counter.position.z + counter.geometry.args[2] / 2;
+  assert.ok(counterTop < shelfUnderside, `counter top (${counterTop}) must be below shelf underside (${shelfUnderside})`);
+  assert.ok(counterFront > 0.7, `counter front (${counterFront}) must stand proud of z = 0.7`);
+
+  const winBottom = winFrameBottom.position.y - winFrameBottom.geometry.args[1] / 2;
+  const winTop = winFrameTop.position.y + winFrameTop.geometry.args[1] / 2;
+  const awningBottom = awning.position.y - awning.geometry.args[1] / 2;
+  assert.ok(winBottom > counterTop, `window bottom (${winBottom}) must be above counter top (${counterTop})`);
+  assert.ok(winTop < awningBottom, `window top (${winTop}) must be below awning bottom (${awningBottom})`);
+
+  assert.ok(door.position.z < -0.7 && doorHandle.position.z < door.position.z, 'door and handle must sit on rear face (z < -0.7)');
+
+  const allowedPalette = new Set(['#6b492b', '#231b14', '#f2e6d0', '#c7a463', '#b84a39']);
+  for (const part of [counter, winPanel, ...frameBars, winMullion, door, doorHandle]) {
+    assert.ok(allowedPalette.has(part.material.color), `unexpected color ${part.material.color} on ${part.name}`);
+    assert.equal(part.material.transparent, undefined, `${part.name} must not use transparency`);
+  }
 
   assert.equal(texCalls.length, 1);
   assert.deepEqual(texCalls[0].lines, ['THE GHOSTLIGHT GAZETTE']);
