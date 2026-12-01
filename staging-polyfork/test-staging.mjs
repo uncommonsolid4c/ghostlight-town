@@ -557,6 +557,33 @@ test('Slice 94: makeBandstandTextTexture supports optional borderWidth (default 
   assert.doesNotMatch(bannerMatch[0], /borderWidth/);
 });
 
+test('Slice 605: Nightly Call stand post is named, shortened to 0.88 at y=0.44, and stays below card bottom edge', async () => {
+  const bandstandSrc = await fs.readFile(path.join(__dirname, 'concept-bandstand.js'), 'utf8');
+  assert.match(
+    bandstandSrc,
+    /const standPost = new THREE\.Mesh\(new THREE\.CylinderGeometry\(0\.05,\s*0\.08,\s*0\.88,\s*6\),\s*brassMat\);/
+  );
+  assert.match(bandstandSrc, /standPost\.name = 'nightly_call_stand_post';/);
+  assert.match(bandstandSrc, /standPost\.position\.set\(-1\.3,\s*0\.44,\s*4\.9\);/);
+
+  const cardMatch = bandstandSrc.match(
+    /const callBoard = new THREE\.Mesh\(\s*new THREE\.BoxGeometry\(([^)]+)\),[\s\S]*?callBoard\.position\.set\(([^)]+)\);\s*callBoard\.rotation\.x = ([^;]+);/
+  );
+  assert.ok(cardMatch, 'Expected callBoard geometry, position, and rotation.x in staging concept-bandstand.js');
+  const [, boxArgs, posArgs, rotXStr] = cardMatch;
+  const [, cardHeight] = boxArgs.split(',').map((s) => Number(s.trim()));
+  const [cardX, cardY, cardZ] = posArgs.split(',').map((s) => Number(s.trim()));
+  const cardRotX = Number(rotXStr.trim());
+  const cardBottomEdge = cardY - (cardHeight / 2) * Math.cos(Math.abs(cardRotX));
+  const postTop = 0.44 + 0.88 / 2;
+  assert.ok(
+    postTop <= cardBottomEdge - 0.005,
+    `Staging stand post top (${postTop}) must stay below card bottom edge (${cardBottomEdge}) by >= 0.005`
+  );
+  assert.equal(-1.3, cardX);
+  assert.equal(4.9, cardZ);
+});
+
 test('updateStagingNightlyCallCard redraws on topic change, caches, and no-ops on invalid/unchanged/missing card', () => {
   const calls = [];
   const makeTextTexture = (THREE, lines, opts) => {
@@ -2001,12 +2028,12 @@ test('G9: updateStagingNightlyCallCard guards malformed args and updates via dir
   assert.equal(card.material.map, calls[0]);
 });
 
-test('G10: test-staging.mjs hygiene — 62 unique names, 8 imports, pinned as-true counts', async () => {
+test('G10: test-staging.mjs hygiene — 63 unique names, 8 imports, pinned as-true counts', async () => {
   const self = await fs.readFile(SELF_PATH, 'utf8');
   const lines = self.split('\n');
   const names = [...self.matchAll(/^(?:await )?test\('([^']+)'/gm)].map((m) => m[1]);
-  assert.equal(names.length, 62);
-  assert.equal(new Set(names).size, 62);
+  assert.equal(names.length, 63);
+  assert.equal(new Set(names).size, 63);
   assert.deepEqual(lines.filter((l) => l.startsWith('import ')), [
     "import test from 'node:test';",
     "import assert from 'node:assert/strict';",
