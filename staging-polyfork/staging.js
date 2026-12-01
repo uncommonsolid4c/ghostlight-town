@@ -1334,7 +1334,7 @@ async function init() {
     tallPine,
     youngPine,
     lightPairs: (obj, pairs) => camp.light(obj, pairs),
-    waterY: Number.isFinite(waterY) ? waterY : -2.0,
+    waterY: Number.isFinite(waterY) ? waterY : -2.0, makeTextTexture: makeBandstandTextTexture,
   });
   scene.add(sisterTown.group);
 
