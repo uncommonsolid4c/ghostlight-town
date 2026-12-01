@@ -491,8 +491,8 @@ test('staging.js wires attachSeedDoorProp after the porch and plot props', async
   );
 
   assert.ok(
-    stagingSrc.includes('sign.position.set(2.3, 0.18, 2.6);'),
-    'expected signpost placement at (2.3, 0.18, 2.6) in staging.js'
+    stagingSrc.includes('sign.position.set(2.3, 0, 3.9);'),
+    'expected signpost placement at (2.3, 0, 3.9) in staging.js'
   );
 });
 
@@ -955,7 +955,7 @@ test('module header comment accuracy against live cottage-props.mjs and staging.
 
   assert.ok(modSrc.includes('[-2.4, 2.4]'));
   assert.ok(modSrc.includes('[2.3, 3.5]'));
-  assert.ok(modSrc.includes('(2.3, 0.18, 2.6)'));
+  assert.ok(modSrc.includes('(2.3, 0, 3.9)'));
 
   const { attachPorchDeck } = await import('./cottage-props.mjs');
   const THREE = makeFakeThree();
@@ -971,7 +971,7 @@ test('module header comment accuracy against live cottage-props.mjs and staging.
     [2.3, 3.5]
   );
 
-  assert.ok(stagingSrc.includes('sign.position.set(2.3, 0.18, 2.6);'));
+  assert.ok(stagingSrc.includes('sign.position.set(2.3, 0, 3.9);'));
 });
 
 test('material opts exact key sets across all nine children', () => {
