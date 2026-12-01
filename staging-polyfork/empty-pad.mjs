@@ -21,6 +21,14 @@ export function buildEmptyPadMarker(THREE, plot, groundY, makeTextTexture) {
   pad.position.set(0, 0.09, 0);
   group.add(pad);
 
+  const post = new THREE.Mesh(
+    new THREE.BoxGeometry(0.12, 1.1, 0.12),
+    new THREE.MeshStandardMaterial({ color: '#5c4028', roughness: 0.9 })
+  );
+  post.name = `plot_${plot.plotNumber}_signpost_post`;
+  post.position.set(1.8, 0.73, 2.0);
+  group.add(post);
+
   const signTex = makeTextTexture(THREE, [`OPEN PLOT #${plot.plotNumber}`], {
     width: 512,
     height: 160,
@@ -34,7 +42,7 @@ export function buildEmptyPadMarker(THREE, plot, groundY, makeTextTexture) {
   );
   sign.name = `plot_${plot.plotNumber}_signpost`;
   sign.userData = { signpostText: `OPEN PLOT #${plot.plotNumber}` };
-  sign.position.set(2.0, 0.45, 2.35);
+  sign.position.set(1.8, 1.23, 2.0);
   group.add(sign);
 
   return group;
