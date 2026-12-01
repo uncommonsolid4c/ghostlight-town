@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   SISTER_TOWN_LAYOUT,
+  SISTER_TOWN_OBSTACLES,
   buildSisterTerrainPads,
 } from './sister-town.mjs';
 import {
@@ -202,4 +203,64 @@ test('Phone-first view mode starts every device in First-Person View, with tap-t
   setFirstPersonWalkTarget(fp, 0, 4);
   clearFirstPersonWalkTarget(fp);
   assert.equal(fp.walkTarget, null);
+});
+
+test('SISTER_TOWN_OBSTACLES exports spec-derived camp notice board rect clear of campfire', () => {
+  assert.equal(SISTER_TOWN_OBSTACLES.length, 1);
+  const [board] = SISTER_TOWN_OBSTACLES;
+  assert.equal(board.x, SISTER_TOWN_LAYOUT.origin.x + (-21.0));
+  assert.equal(board.z, -4.4);
+  assert.ok(Math.abs(board.w - 1.2) < 1e-9);
+  assert.ok(Math.abs(board.d - 2.94) < 1e-9);
+  const distFromCampfire = Math.hypot(board.x - 136, board.z - 0);
+  assert.ok(distFromCampfire > 9, 'map board must be clear of central campfire circle');
+});
+
+test('Starlight camp map board blocks sampleWalkableGround and stops stepFirstPerson', () => {
+  const terrainCtx = {
+    westGroundAt: () => -6.0,
+    westGroundY: -6.0,
+    eastGroundAt: () => 0.5,
+    eastGroundY: -6.0,
+    waterY: -3.0,
+    ferryConfig: { z: 0, westShoreX: 28, westPierEndX: 38, eastPierEndX: 98, eastShoreX: 108 },
+    obstacles: SISTER_TOWN_OBSTACLES,
+  };
+
+  // Board center is blocked
+  const center = sampleWalkableGround(115, -4.4, terrainCtx);
+  assert.equal(center.walkable, false);
+  assert.equal(center.zone, 'blocked');
+
+  // 1.5 m east is walkable
+  const east = sampleWalkableGround(116.5, -4.4, terrainCtx);
+  assert.equal(east.walkable, true);
+
+  // Just outside the rect edge (west edge = 115 - 1.2/2 = 114.4) is walkable
+  const justOutside = sampleWalkableGround(114.39, -4.4, terrainCtx);
+  assert.equal(justOutside.walkable, true);
+
+  // Ferry pier stays walkable with obstacles present
+  const pier = sampleWalkableGround(102, 0, terrainCtx);
+  assert.equal(pier.walkable, true);
+  assert.equal(pier.zone, 'east_pier');
+
+  // Back-compat: without obstacles, board center is walkable
+  const { obstacles: _omitted, ...noObsCtx } = terrainCtx;
+  const backCompat = sampleWalkableGround(115, -4.4, noObsCtx);
+  assert.equal(backCompat.walkable, true);
+
+  // Walking east into the board from (112, -4.4) stops with x < 114.4
+  const fp = createFirstPersonState({ x: 112, z: -4.4, yaw: -Math.PI / 2, pitch: 0 });
+  for (let i = 0; i < 30; i++) {
+    stepFirstPerson(fp, new Set(['w']), 0.05, terrainCtx);
+    assert.ok(fp.x < 114.4, 'visitor must never enter the map board rect');
+  }
+
+  // Tap-to-walk target inside the rect clears without entering the rect
+  const fpTap = createFirstPersonState({ x: 114.2, z: -4.4, yaw: -Math.PI / 2, pitch: 0 });
+  setFirstPersonWalkTarget(fpTap, 114.5, -4.4);
+  stepFirstPerson(fpTap, new Set(), 0.05, terrainCtx);
+  assert.equal(fpTap.walkTarget, null);
+  assert.ok(fpTap.x < 114.4, 'visitor must not enter the rect on tap-to-walk');
 });
