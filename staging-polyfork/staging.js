@@ -1388,7 +1388,7 @@ async function init() {
     eastGroundAt: sisterTown.groundAt,
     eastGroundY: sisterTown.terrainFoot,
     ferryConfig: ferrySystem.controller.config,
-    waterY: ferrySystem.waterY,
+    waterY: ferrySystem.waterY, obstacles: sisterTown.obstacles,
   };
 
   let fpLook = null;
