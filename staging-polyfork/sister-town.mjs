@@ -267,6 +267,7 @@ export function buildSisterTown(THREE, {
   youngPine,
   lightPairs,
   waterY = -2.0,
+  makeTextTexture,
 } = {}) {
   const layout = SISTER_TOWN_LAYOUT;
   const origin = layout.origin;
@@ -408,7 +409,66 @@ export function buildSisterTown(THREE, {
   }
   placePart('canoe-rack', { count: 3, colorway: 'lakeside' }, -22.5, 7.2, { rotY: 1.35 });
   placePart('trailhead-sign', { colorway: 'cedar-moss' }, -21.0, 4.2, { rotY: -Math.PI / 2 });
-  placePart('camp-notice-board', { colorway: 'trail-brown' }, -21.0, -4.4, { rotY: -Math.PI / 2 });
+  const noticeBoard = placePart('camp-notice-board', { colorway: 'trail-brown' }, -21.0, -4.4, { rotY: -Math.PI / 2 });
+  if (noticeBoard) {
+    noticeBoard.name = 'starlight_notice_board';
+    noticeBoard.userData = {
+      clickable: true,
+      kind: 'sister_landmark',
+      title: 'Starlight Notice Board',
+      body: "Trail maps and ferry times, the logbook at the water's edge, and blankets and hot cocoa at the Welcome Lodge — everything a traveler stepping off the Lantern Ferry needs.",
+    };
+
+    // When makeTextTexture is absent (headless/tests), skip canvas textures and fall back to plain board/paper materials so layout meshes still exist.
+    const hasText = typeof makeTextTexture === 'function';
+    const mapMat = hasText
+      ? new THREE.MeshStandardMaterial({
+          map: makeTextTexture(THREE, [
+            'STARLIGHT CAMP',
+            'Lantern Ferry to Ghostlight Town',
+            "Logbook at the water's edge",
+            'Trail maps & cocoa at the lodge',
+          ], {
+            width: 512,
+            height: 384,
+            titleSize: 38,
+            subSize: 20,
+            bg: '#3b2b1d',
+            border: '#7d5a3c',
+          }),
+          roughness: 0.85,
+        })
+      : new THREE.MeshStandardMaterial({ color: '#3b2b1d', roughness: 0.85 });
+    const mapPlate = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.9), mapMat);
+    mapPlate.name = 'starlight_notice_map';
+    mapPlate.position.set(0, 1.33, 0.031);
+    noticeBoard.add(mapPlate);
+
+    // Heading-only strips sized to the flat upper region of each notice (above the bottom curl, inside notice-1..notice-4 so they ride the pin flutter).
+    const stripGeo = new THREE.PlaneGeometry(0.12, 0.08);
+    const noticeHeadings = ['FERRY', 'TRAILS', 'LOGBOOK', 'COCOA'];
+    for (let i = 0; i < noticeHeadings.length; i++) {
+      const noticeGroup = noticeBoard.getObjectByName(`notice-${i + 1}`);
+      if (!noticeGroup) continue;
+      const stripMat = hasText
+        ? new THREE.MeshStandardMaterial({
+            map: makeTextTexture(THREE, [noticeHeadings[i]], {
+              width: 256,
+              height: 170,
+              titleSize: 44,
+              bg: '#f5efe0',
+              fg: '#2e2218',
+              border: '#8b6a4b',
+            }),
+            roughness: 0.9,
+          })
+        : new THREE.MeshStandardMaterial({ color: '#f5efe0', roughness: 0.9 });
+      const strip = new THREE.Mesh(stripGeo, stripMat);
+      strip.name = `starlight_notice_strip_${i + 1}`;
+      strip.position.set(0, -0.025, 0.004);
+      noticeGroup.add(strip);
+    }
+  }
   placePart('lakeside-swing-tree', { limb: false, colorway: 'lakeside-oak', lean: 6, seed: 7 }, -19.5, 16.5, { rotY: 0.9 });
 
   // 8. Deterministic pine ring framing the campground clearing
