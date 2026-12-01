@@ -1013,8 +1013,9 @@ export function createConceptBandstand(THREE, options = {}) {
 
   // Optional legacy stage props (`nightly_call_card`, `copper_samovar`, `prompt_desk`) if requested
   if (options.includeStageProps) {
-    const standPost = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.08, 1.1, 6), brassMat);
-    standPost.position.set(-1.3, 0.55, 4.9);
+    const standPost = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.08, 0.88, 6), brassMat);
+    standPost.name = 'nightly_call_stand_post';
+    standPost.position.set(-1.3, 0.44, 4.9);
     group.add(standPost);
 
     const callTex = makeBandstandTextTexture(THREE, ['THE NIGHTLY CALL', "tonight's prompt appears here"], {
