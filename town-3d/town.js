@@ -509,7 +509,7 @@ function buildProp(THREE, prop) {
       break;
     case 'poster_frame':
       mesh = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.9, 0.06), mat);
-      mesh.position.set(prop.x, baseY + 0.9, propZ);
+      mesh.position.set(prop.x, PORCH_FLOOR_Y + 0.45, propZ); // stands on the porch deck; prop.y is interior wall height, ignored
       break;
     case 'lantern': {
       mesh = new THREE.Group();
