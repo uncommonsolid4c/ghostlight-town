@@ -6,7 +6,7 @@ import {
 
 // Cottage-local placement beside the front door, left of the porch deck
 // (deck spans x in [-2.4, 2.4], z in [2.3, 3.5]) and clear of the signpost
-// at (2.3, 0.18, 2.6) and unfolded manifest porch props.
+// at (2.3, 0, 3.9) and unfolded manifest porch props.
 const SEED_DOOR_PROP_POS = [-2.9, 0, 2.9];
 
 // Approximation: world rotY values from town-3d/town.js PROP_PLACEMENTS
