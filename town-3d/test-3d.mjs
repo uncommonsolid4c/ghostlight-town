@@ -648,12 +648,16 @@ test('formatPromptBookEntries passes guest role through and renderPromptBook ren
 // 3 papers) for an expected total of 152. This is the planned Phase 2 notice
 // board, not prop creep; 155 keeps the guardrail meaningful and future
 // buildings need another deliberate revisit.
-test('Draw-call budget: total mesh count in built town is 152 (< 155)', () => {
+// Budget raised 155 -> 162 (owner decision, 2026-12-01, slice 600): baseline
+// measured 152 meshes; 7 open-plot signposts add 7 meshes (1 cedar post per
+// empty pad x 7 pads) for an expected total of 159. This completes the
+// open-plot marking, not prop creep; 162 keeps the guardrail meaningful.
+test('Draw-call budget: total mesh count in built town is 159 (< 162)', () => {
   const THREE = createThreeStub();
   const { scene } = buildTown(THREE);
   const meshes = collectNodes(scene, (n) => n.isMesh);
-  assert.equal(meshes.length, 152, `Expected 152 meshes, got ${meshes.length}`);
-  assert.ok(meshes.length < 155, `Expected < 155 meshes, got ${meshes.length}`);
+  assert.equal(meshes.length, 159, `Expected 159 meshes, got ${meshes.length}`);
+  assert.ok(meshes.length < 162, `Expected < 162 meshes, got ${meshes.length}`);
 });
 
 test('No campfire terminology and no fetch() in town.js; .glb allowed only for props (not pine.glb)', async () => {
