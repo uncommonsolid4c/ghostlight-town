@@ -690,7 +690,7 @@ function applyStagingPlotManifest(liveStore, handle, manifest) {
 
   if (manifest.signpost_text) {
     const sign = buildStagingSignpost(String(manifest.signpost_text).slice(0, 120));
-    sign.position.set(2.3, 0.18, 2.6);
+    sign.position.set(2.3, 0, 3.9);
     cottage.add(sign);
   }
 
@@ -1173,7 +1173,7 @@ async function init() {
     label: 'Milo — Ghostlight Cottage (rebuilt)',
   });
   const sign = buildStagingSignpost('Milo — Ghostlight Cottage (rebuilt)');
-  sign.position.set(2.3, 0.18, 2.6);
+  sign.position.set(2.3, 0, 3.9);
   milosCottage.add(sign);
   attachPlotProps(THREE, milosCottage, MILO_PLOT_PROPS);
   attachPorchDeck(THREE, milosCottage);
