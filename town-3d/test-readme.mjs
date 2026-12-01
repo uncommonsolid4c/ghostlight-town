@@ -51,10 +51,10 @@ test('town-3d/README.md states pine.glb is local-only and never committed or shi
   assert.match(readme, /procedural trees stay/i);
 });
 
-test('town-3d/README.md states the 152 (< 155) mesh budget, 10 VALID_PROP_KINDS, and omits banned terms', () => {
+test('town-3d/README.md states the 159 (< 162) mesh budget, 10 VALID_PROP_KINDS, and omits banned terms', () => {
   const readme = readReadme();
-  assert.match(readme, /\b152\b/);
-  assert.match(readme, /<\s*155\b/);
+  assert.match(readme, /\b159\b/);
+  assert.match(readme, /<\s*162\b/);
   assert.match(readme, /VALID_PROP_KINDS/);
   assert.match(readme, /\b10\b/);
   assert.doesNotMatch(readme, BANNED_TERM_RE);
