@@ -517,6 +517,49 @@ function buildNewsstand(THREE) {
   sign.position.set(0, 2.55, 0.4);
   group.add(sign);
 
+  // Serving counter across most of the front face, top below the papers-shelf underside (y = 0.965).
+  const counter = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.08, 0.36), woodMat);
+  counter.name = 'newsstand_counter';
+  counter.position.set(0, 0.915, 0.78);
+  group.add(counter);
+
+  // Front service window: recessed dark inset + wood frame + vertical mullion above counter and below awning.
+  const darkMat = new THREE.MeshStandardMaterial({ color: '#231b14', roughness: 0.9 });
+  const winPanel = new THREE.Mesh(new THREE.BoxGeometry(1.68, 0.72, 0.02), darkMat);
+  winPanel.name = 'newsstand_window';
+  winPanel.position.set(0, 1.46, 0.71);
+  group.add(winPanel);
+
+  const winFrameSpecs = [
+    [1.8, 0.06, 0.04, 0, 1.85, 0.72],
+    [1.8, 0.06, 0.04, 0, 1.07, 0.72],
+    [0.06, 0.72, 0.04, -0.87, 1.46, 0.72],
+    [0.06, 0.72, 0.04, 0.87, 1.46, 0.72],
+  ];
+  for (const [w, h, d, x, y, z] of winFrameSpecs) {
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), woodMat);
+    bar.name = 'newsstand_window_frame';
+    bar.position.set(x, y, z);
+    group.add(bar);
+  }
+
+  const winMullion = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.72, 0.04), woodMat);
+  winMullion.name = 'newsstand_window_mullion';
+  winMullion.position.set(0, 1.46, 0.72);
+  group.add(winMullion);
+
+  // Rear door + brass handle knob on the back face (z = -0.7).
+  const door = new THREE.Mesh(new THREE.BoxGeometry(0.76, 1.65, 0.04), darkMat);
+  door.name = 'newsstand_door';
+  door.position.set(0, 0.875, -0.71);
+  group.add(door);
+
+  const brassMat = new THREE.MeshStandardMaterial({ color: '#c7a463', roughness: 0.45, metalness: 0.35 });
+  const doorHandle = new THREE.Mesh(new THREE.SphereGeometry(0.04, 12, 8), brassMat);
+  doorHandle.name = 'newsstand_door_handle';
+  doorHandle.position.set(0.26, 0.9, -0.75);
+  group.add(doorHandle);
+
   return group;
 }
 
