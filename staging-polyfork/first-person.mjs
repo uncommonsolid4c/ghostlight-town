@@ -71,7 +71,21 @@ export function sampleWalkableGround(x, z, {
   eastGroundY = -Infinity,
   ferryConfig = null,
   waterY = -2.0,
+  obstacles = null,
 } = {}) {
+  // 0. Check static obstacles first so props on dry land block movement cleanly
+  if (Array.isArray(obstacles) && obstacles.length > 0) {
+    for (const obs of obstacles) {
+      if (
+        obs &&
+        Math.abs(x - obs.x) <= obs.w / 2 &&
+        Math.abs(z - obs.z) <= obs.d / 2
+      ) {
+        return { walkable: false, y: null, zone: 'blocked' };
+      }
+    }
+  }
+
   // 1. Check wooden ferry piers first so visitors can walk right down the ramp onto the pier deck
   if (ferryConfig && Math.abs(z - (ferryConfig.z ?? 0)) <= 1.55) {
     const deckY = waterY + 0.65;
