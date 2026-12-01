@@ -204,6 +204,16 @@ export const SISTER_TOWN_OBSTACLES = [
     w: 0.5 + 2 * 0.35,
     d: 2.24 + 2 * 0.35,
   },
+  // trailhead-sign SPECS (kit-campground/trailhead-sign.mjs:52): 1.97 x 2.4 x 0.69 m (width 1.97, depth 0.69),
+  // placed at local (-21.0, 4.2) (sister-town.mjs:424) with rotY = -Math.PI / 2 (swaps local width/depth axes:
+  // depth 0.69 -> world X, width 1.97 -> world Z).
+  // Center world: (136 + (-21.0), 4.2) = (115, 4.2); w = 0.69 + 2*0.35 = 1.39, d = 1.97 + 2*0.35 = 2.67.
+  {
+    x: SISTER_TOWN_LAYOUT.origin.x + (-21.0),
+    z: 4.2,
+    w: 0.69 + 2 * 0.35,
+    d: 1.97 + 2 * 0.35,
+  },
 ];
 
 /**
