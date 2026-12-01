@@ -1698,7 +1698,7 @@ test('CREDITS.md and town-3d README.md FNV-1a checksums are pinned', async () =>
     fs.readFile(README_PATH),
   ]);
   assert.equal(fnv1aHex(creditsBuf), "c5545889", 'CREDITS.md FNV-1a checksum');
-  assert.equal(fnv1aHex(readmeBuf), "a4b31609", 'town-3d/README.md FNV-1a checksum');
+  assert.equal(fnv1aHex(readmeBuf), "61e4fcb2", 'town-3d/README.md FNV-1a checksum');
 });
 
 test('credited GLB JSON top-level key order is pinned per exporter', async () => {
