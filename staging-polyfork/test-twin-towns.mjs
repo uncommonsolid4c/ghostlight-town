@@ -4,6 +4,7 @@ import {
   SISTER_TOWN_LAYOUT,
   SISTER_TOWN_OBSTACLES,
   buildSisterTerrainPads,
+  buildSisterTown,
 } from './sister-town.mjs';
 import {
   FERRY_CONFIG,
@@ -263,4 +264,191 @@ test('Starlight camp map board blocks sampleWalkableGround and stops stepFirstPe
   stepFirstPerson(fpTap, new Set(), 0.05, terrainCtx);
   assert.equal(fpTap.walkTarget, null);
   assert.ok(fpTap.x < 114.4, 'visitor must not enter the rect on tap-to-walk');
+});
+
+test('Starlight camp notice board gets title plate, 4 notice strips, and sister_landmark click data', () => {
+  class FakeVec3 {
+    constructor(x = 0, y = 0, z = 0) {
+      this.x = x;
+      this.y = y;
+      this.z = z;
+    }
+    set(x, y, z) {
+      this.x = x;
+      this.y = y;
+      this.z = z;
+    }
+  }
+  class FakeObj {
+    constructor() {
+      this.name = '';
+      this.children = [];
+      this.userData = {};
+      this.position = new FakeVec3();
+      this.rotation = { x: 0, y: 0, z: 0 };
+      this.scale = { setScalar() {} };
+    }
+    add(...objs) {
+      for (const o of objs) this.children.push(o);
+    }
+    updateMatrixWorld() {}
+    getObjectByName(name) {
+      if (this.name === name) return this;
+      for (const child of this.children) {
+        if (typeof child.getObjectByName === 'function') {
+          const hit = child.getObjectByName(name);
+          if (hit) return hit;
+        } else if (child.name === name) {
+          return child;
+        }
+      }
+      return null;
+    }
+  }
+  class FakeGroup extends FakeObj {}
+  class FakeMesh extends FakeObj {
+    constructor(geometry, material) {
+      super();
+      this.geometry = geometry;
+      this.material = material;
+    }
+  }
+  class FakePointLight extends FakeObj {
+    constructor(color, intensity, distance, decay) {
+      super();
+      this.color = color;
+      this.intensity = intensity;
+      this.distance = distance;
+      this.decay = decay;
+    }
+  }
+  const FakeTHREE = {
+    Group: FakeGroup,
+    Mesh: FakeMesh,
+    PointLight: FakePointLight,
+    Vector3: FakeVec3,
+    Box3: class {
+      setFromObject() {
+        return { min: { y: 0 } };
+      }
+    },
+    Raycaster: class {
+      set() {}
+      intersectObject() {
+        return [];
+      }
+    },
+    PlaneGeometry: class {
+      constructor(w, h) {
+        this.type = 'PlaneGeometry';
+        this.args = [w, h];
+      }
+    },
+    CircleGeometry: class {
+      constructor(r, s) {
+        this.type = 'CircleGeometry';
+        this.args = [r, s];
+      }
+    },
+    MeshStandardMaterial: class {
+      constructor(opts) {
+        this.type = 'MeshStandardMaterial';
+        this.opts = opts;
+        this.map = opts?.map ?? null;
+      }
+    },
+  };
+
+  // Real kit NOTICE coordinates (not exported by camp-notice-board.mjs): col*NCX, yPin, PAPER_Z
+  const NCX = 0.696;
+  const PAPER_Z = 0.0185;
+  const noticePositions = [
+    [-1 * NCX, 1.780, PAPER_Z],
+    [1 * NCX, 1.515, PAPER_Z],
+    [1 * NCX, 1.775, PAPER_Z],
+    [-1 * NCX, 1.535, PAPER_Z],
+  ];
+
+  const fakeCampParts = {
+    'camp-notice-board': {
+      createAsset() {
+        const board = new FakeGroup();
+        const backing = new FakeMesh({ type: 'BoxGeometry' }, { type: 'MeshStandardMaterial' });
+        backing.name = 'board';
+        board.add(backing);
+        noticePositions.forEach(([x, y, z], idx) => {
+          const grp = new FakeGroup();
+          grp.name = `notice-${idx + 1}`;
+          grp.position.set(x, y, z);
+          board.add(grp);
+        });
+        return board;
+      },
+    },
+  };
+
+  const textureCalls = [];
+  const fakeMakeTextTexture = (_THREE, lines, opts) => {
+    const tex = { lines, opts };
+    textureCalls.push(tex);
+    return tex;
+  };
+
+  const sister = buildSisterTown(FakeTHREE, {
+    createTerrain: () => new FakeGroup(),
+    campParts: fakeCampParts,
+    tallPine: () => new FakeGroup(),
+    youngPine: () => new FakeGroup(),
+    makeTextTexture: fakeMakeTextTexture,
+  });
+
+  // (a) Board group name, rotY, and position
+  const board = sister.group.getObjectByName('starlight_notice_board');
+  assert.ok(board, 'expected starlight_notice_board group');
+  assert.equal(board.rotation.y, -Math.PI / 2);
+  assert.equal(board.position.x, SISTER_TOWN_LAYOUT.origin.x + (-21.0));
+  assert.equal(board.position.z, -4.4);
+
+  // (b) Title plate on the kit's map decal slot (1.2 x 0.9 at [0, 1.33, 0.027], plate at z=0.031)
+  const titlePlate = board.getObjectByName('starlight_notice_map');
+  assert.ok(titlePlate, 'expected starlight_notice_map title plate');
+  assert.deepEqual(titlePlate.geometry.args, [1.2, 0.9]);
+  assert.equal(titlePlate.position.x, 0);
+  assert.equal(titlePlate.position.y, 1.33);
+  assert.equal(titlePlate.position.z, 0.031);
+  assert.deepEqual(titlePlate.material.map.lines, [
+    'STARLIGHT CAMP',
+    'Lantern Ferry to Ghostlight Town',
+    "Logbook at the water's edge",
+    'Trail maps & cocoa at the lodge',
+  ]);
+  assert.equal(titlePlate.material.map.opts.bg, '#3b2b1d');
+
+  // (c) Four notice planes inside notice-1..notice-4 in NOTICE order
+  const expectedHeadings = ['FERRY', 'TRAILS', 'LOGBOOK', 'COCOA'];
+  for (let i = 0; i < 4; i++) {
+    const noticeGrp = board.getObjectByName(`notice-${i + 1}`);
+    assert.ok(noticeGrp, `expected notice-${i + 1} group`);
+    const strip = noticeGrp.children.find((c) => c.name === `starlight_notice_strip_${i + 1}`);
+    assert.ok(strip, `expected strip child inside notice-${i + 1}`);
+    assert.deepEqual(strip.geometry.args, [0.12, 0.08]);
+    assert.equal(strip.position.x, 0);
+    assert.equal(strip.position.y, -0.025);
+    assert.equal(strip.position.z, 0.004);
+    assert.equal(strip.material.map.lines[0], expectedHeadings[i]);
+  }
+  assert.equal(textureCalls.length, 5);
+
+  // (d) Clickable sister_landmark userData
+  assert.deepEqual(board.userData, {
+    clickable: true,
+    kind: 'sister_landmark',
+    title: 'Starlight Notice Board',
+    body: "Trail maps and ferry times, the logbook at the water's edge, and blankets and hot cocoa at the Welcome Lodge — everything a traveler stepping off the Lantern Ferry needs.",
+  });
+
+  // (e) Existing SISTER_TOWN_OBSTACLES rect still covers the board
+  const [obs] = SISTER_TOWN_OBSTACLES;
+  assert.ok(Math.abs(board.position.x - obs.x) <= obs.w / 2);
+  assert.ok(Math.abs(board.position.z - obs.z) <= obs.d / 2);
 });
