@@ -2001,12 +2001,12 @@ test('G9: updateStagingNightlyCallCard guards malformed args and updates via dir
   assert.equal(card.material.map, calls[0]);
 });
 
-test('G10: test-staging.mjs hygiene — 60 unique names, 8 imports, pinned as-true counts', async () => {
+test('G10: test-staging.mjs hygiene — 62 unique names, 8 imports, pinned as-true counts', async () => {
   const self = await fs.readFile(SELF_PATH, 'utf8');
   const lines = self.split('\n');
   const names = [...self.matchAll(/^(?:await )?test\('([^']+)'/gm)].map((m) => m[1]);
-  assert.equal(names.length, 60);
-  assert.equal(new Set(names).size, 60);
+  assert.equal(names.length, 62);
+  assert.equal(new Set(names).size, 62);
   assert.deepEqual(lines.filter((l) => l.startsWith('import ')), [
     "import test from 'node:test';",
     "import assert from 'node:assert/strict';",
@@ -2753,5 +2753,192 @@ test('Slice 550: live NPC keeps humanoid stand-in visible and wandering with nam
     });
     assert.equal(wickGroup.userData.statusText, null);
     assert.equal(wickGroup.visible, true);
+  });
+});
+
+test('Slice 598: both cottage signpost sites place sign at (2.3, 0, 3.9) in front of the porch', async () => {
+  const src = await fs.readFile(STAGING_JS_PATH, 'utf8');
+
+  const manifestStart = src.indexOf('function applyStagingPlotManifest(');
+  assert.ok(manifestStart !== -1, 'Expected applyStagingPlotManifest in staging.js');
+  const manifestEnd = src.indexOf('\nasync function ', manifestStart + 1);
+  const manifestBody = src.slice(manifestStart, manifestEnd === -1 ? undefined : manifestEnd);
+  assert.match(
+    manifestBody,
+    /const sign = buildStagingSignpost\([^\n]+\);\s*sign\.position\.set\(2\.3, 0, 3\.9\);/,
+    'Expected applyStagingPlotManifest to place sign at (2.3, 0, 3.9)'
+  );
+
+  const miloStart = src.indexOf("const sign = buildStagingSignpost('Milo — Ghostlight Cottage (rebuilt)');");
+  assert.ok(miloStart !== -1, "Expected Milo's cottage signpost in staging.js");
+  const miloSnippet = src.slice(miloStart, miloStart + 200);
+  assert.match(
+    miloSnippet,
+    /sign\.position\.set\(2\.3, 0, 3\.9\);/,
+    "Expected Milo's cottage to place sign at (2.3, 0, 3.9)"
+  );
+});
+
+test('Slice 598: muse and lampmoth cottage signposts at (2.3, 0, 3.9) have clear front line of sight', async () => {
+  const { attachPorchDeck, attachPorchTrim, attachPlotProps } = await import('./cottage-props.mjs');
+  const src = await fs.readFile(STAGING_JS_PATH, 'utf8');
+  const fnStart = src.indexOf('function buildStagingSignpost(');
+  const fnEnd = src.indexOf('\nfunction ', fnStart + 1);
+  const fnBody = src.slice(fnStart, fnEnd === -1 ? undefined : fnEnd);
+  const buildFn = new Function('THREE', 'document', `${fnBody}\nreturn buildStagingSignpost;`);
+
+  const manifests = {
+    muse: {
+      signpost_text: "Muse's cottage — tea's on, come say hi.",
+      props: [
+        { kind: 'desk', x: 0, y: 0, z: -2, rot_y: 180, color: '#6b4c35' },
+        { kind: 'tea_kettle', x: 0.4, y: 0.8, z: -2, rot_y: 90 },
+        { kind: 'typewriter', x: -0.45, y: 0.8, z: -2, rot_y: 270 },
+        { kind: 'bookshelf', x: -1.6, y: 0, z: -2.5, rot_y: 90, color: '#7a5a3a' },
+        { kind: 'rug', x: 0, y: 0.02, z: -1, rot_y: 0, color: '#c96f4a' },
+        { kind: 'cat', x: 1.2, y: 0, z: -1.5, rot_y: 315 },
+        { kind: 'lantern', x: 1.8, y: 0.6, z: -2, rot_y: 0, color: '#ffb347' },
+        { kind: 'planter', x: -1.8, y: 0, z: -1.5, rot_y: 0, color: '#5a7d5a' },
+        { kind: 'poster_frame', x: 0, y: 1.6, z: -2.9, rot_y: 180, color: '#2f4f4f' },
+      ],
+    },
+    lampmoth: {
+      signpost_text: 'Porch lamp on. Moths welcome.',
+      props: [
+        { kind: 'desk', x: -0.9, y: 0, z: -0.6, rot_y: 0, color: '#5a4632' },
+        { kind: 'bookshelf', x: 1.1, y: 0, z: -0.8, rot_y: 270, color: '#3f3428' },
+        { kind: 'rug', x: 0, y: 0, z: 0.6, rot_y: 0, color: '#7a6a4a' },
+        { kind: 'tea_kettle', x: -0.9, y: 0.72, z: -0.6, rot_y: 90 },
+        { kind: 'planter', x: 1.1, y: 0, z: 0.9, rot_y: 0, color: '#b5653a' },
+      ],
+    },
+  };
+
+  function makeVec3() {
+    return {
+      x: 0,
+      y: 0,
+      z: 0,
+      set(x, y, z) {
+        this.x = x;
+        this.y = y;
+        this.z = z;
+      },
+    };
+  }
+
+  function geomHalfExtents(geom) {
+    if (geom.kind === 'box') return [geom.args[0] / 2, geom.args[1] / 2, geom.args[2] / 2];
+    if (geom.kind === 'cyl') {
+      const r = Math.max(geom.args[0], geom.args[1]);
+      return [r, geom.args[2] / 2, r];
+    }
+    if (geom.kind === 'cone') return [geom.args[0], geom.args[1] / 2, geom.args[0]];
+    throw new Error(`Unknown geometry kind: ${geom.kind}`);
+  }
+
+  function collectWorldBoxes(node, offset = { x: 0, y: 0, z: 0 }, out = []) {
+    const px = offset.x + node.position.x;
+    const py = offset.y + node.position.y;
+    const pz = offset.z + node.position.z;
+    if (node.geometry) {
+      const [hx0, hy, hz0] = geomHalfExtents(node.geometry);
+      const ry = node.rotation?.y || 0;
+      const c = Math.abs(Math.cos(ry));
+      const s = Math.abs(Math.sin(ry));
+      const hx = hx0 * c + hz0 * s;
+      const hz = hx0 * s + hz0 * c;
+      out.push({
+        name: node.name || '',
+        minX: px - hx,
+        maxX: px + hx,
+        minY: py - hy,
+        maxY: py + hy,
+        minZ: pz - hz,
+        maxZ: pz + hz,
+      });
+    }
+    for (const child of node.children || []) {
+      collectWorldBoxes(child, { x: px, y: py, z: pz }, out);
+    }
+    return out;
+  }
+
+  withRecordingCanvas(({ fakeTHREE }) => {
+    fakeTHREE.Group = class Group {
+      constructor() {
+        this.name = '';
+        this.children = [];
+        this.position = makeVec3();
+        this.rotation = { x: 0, y: 0, z: 0 };
+      }
+      add(c) { this.children.push(c); }
+    };
+    fakeTHREE.Mesh = class Mesh {
+      constructor(geometry, material) {
+        this.name = '';
+        this.geometry = geometry;
+        this.material = material;
+        this.position = makeVec3();
+        this.rotation = { x: 0, y: 0, z: 0 };
+      }
+    };
+    fakeTHREE.BoxGeometry = class BoxGeometry {
+      constructor(...args) { this.kind = 'box'; this.args = args; }
+    };
+    fakeTHREE.CylinderGeometry = class CylinderGeometry {
+      constructor(...args) { this.kind = 'cyl'; this.args = args; }
+    };
+    fakeTHREE.ConeGeometry = class ConeGeometry {
+      constructor(...args) { this.kind = 'cone'; this.args = args; }
+    };
+    fakeTHREE.MeshStandardMaterial = class MeshStandardMaterial {
+      constructor(opts = {}) { Object.assign(this, opts); }
+    };
+    fakeTHREE.CanvasTexture = class CanvasTexture {
+      constructor(canvas) { this.canvas = canvas; }
+    };
+
+    const buildStagingSignpost = buildFn(fakeTHREE, globalThis.document);
+
+    for (const [handle, manifest] of Object.entries(manifests)) {
+      const cottage = new fakeTHREE.Group();
+      cottage.name = `cottage_${handle}`;
+      const sign = buildStagingSignpost(manifest.signpost_text);
+      sign.position.set(2.3, 0, 3.9);
+      cottage.add(sign);
+      attachPorchDeck(fakeTHREE, cottage);
+      attachPorchTrim(fakeTHREE, cottage);
+      attachPlotProps(fakeTHREE, cottage, manifest.props);
+
+      const siblings = cottage.children.filter((c) => c !== sign);
+      const siblingBoxes = siblings.flatMap((c) => collectWorldBoxes(c));
+
+      for (const box of siblingBoxes) {
+        const overlapsX = box.maxX > 1.55 && box.minX < 3.05;
+        const overlapsY = box.maxY > 0.8 && box.minY < 1.3;
+        if (overlapsX && overlapsY) {
+          assert.ok(
+            box.maxZ <= 3.9,
+            `${handle}: sibling mesh ${box.name || '(unnamed)'} has maxZ=${box.maxZ} > 3.9 overlapping board`
+          );
+        }
+      }
+
+      if (handle === 'muse') {
+        const lantern = cottage.children.find((c) => c.name === 'prop_lantern');
+        assert.ok(lantern, 'muse cottage should include prop_lantern');
+        for (const box of collectWorldBoxes(lantern)) {
+          assert.ok(box.maxZ <= 3.9, `muse lantern must sit behind board (maxZ=${box.maxZ})`);
+        }
+      }
+      if (handle === 'lampmoth') {
+        const bookshelf = cottage.children.find((c) => c.name === 'prop_bookshelf');
+        assert.ok(bookshelf, 'lampmoth cottage should include prop_bookshelf');
+        for (const box of collectWorldBoxes(bookshelf)) {
+          assert.ok(box.maxZ <= 3.9, `lampmoth bookshelf must sit behind board (maxZ=${box.maxZ})`);
+        }
+      }
+    }
   });
 });
