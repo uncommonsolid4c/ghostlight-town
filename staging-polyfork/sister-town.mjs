@@ -191,6 +191,22 @@ export const CAMPGROUND_NIGHT_PAIRS = {
 };
 
 /**
+ * World-space obstacle rects { x, z, w, d } for Starlight Camp first-person collision.
+ * Body radius = 0.35 m added on each side (+0.70 m to full width/depth).
+ */
+export const SISTER_TOWN_OBSTACLES = [
+  // camp-notice-board SPECS: 2.24 x 2.4 x 0.5 m (width 2.24, depth 0.5), placed at local (-21.0, -4.4)
+  // with rotY = -Math.PI / 2 (swaps local width/depth axes: depth 0.5 -> world X, width 2.24 -> world Z).
+  // Center world: (136 + (-21.0), -4.4) = (115, -4.4); w = 0.5 + 2*0.35 = 1.2, d = 2.24 + 2*0.35 = 2.94.
+  {
+    x: SISTER_TOWN_LAYOUT.origin.x + (-21.0),
+    z: -4.4,
+    w: 0.5 + 2 * 0.35,
+    d: 2.24 + 2 * 0.35,
+  },
+];
+
+/**
  * Build terrain pad list in world coordinates for Starlight Camp's terrain block.
  */
 export function buildSisterTerrainPads(layout = SISTER_TOWN_LAYOUT) {
@@ -450,6 +466,7 @@ export function buildSisterTown(THREE, {
     origin,
     pineCount,
     buildingCount: layout.buildings.length + layout.tents.length,
+    obstacles: SISTER_TOWN_OBSTACLES,
     update,
   };
 }
