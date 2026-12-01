@@ -390,8 +390,21 @@ export function buildSisterTown(THREE, {
   }
 
   // 6. String lights lining the arrival walk from Starlight Pier to the campfire
+  // Exempt the whole run from shadow casting via the kit's glow flag
+  // (look.shadows sets castShadow = !material.userData.glow). Nov 30 walk found
+  // string-light shadows stretching across camp (night throw 3.3 m, dusk throw 17.7 m).
   for (const sl of layout.stringLights) {
-    placePart('string-light-run', sl.params, sl.x, sl.z, { rotY: sl.rotY });
+    const run = placePart('string-light-run', sl.params, sl.x, sl.z, { rotY: sl.rotY });
+    if (!run) continue;
+    run.traverse((o) => {
+      if (!o.isMesh || !o.material) return;
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      for (const m of mats) {
+        if (!m) continue;
+        m.userData = m.userData || {};
+        m.userData.glow = true;
+      }
+    });
   }
   const pathLight = new THREE.PointLight('#ffc266', 2.6, 22, 1.4);
   pathLight.position.set(origin.x - 15, groundAt(origin.x - 15, origin.z) + 3.0, origin.z);
