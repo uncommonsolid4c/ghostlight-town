@@ -207,14 +207,22 @@ test('Phone-first view mode starts every device in First-Person View, with tap-t
 });
 
 test('SISTER_TOWN_OBSTACLES exports spec-derived camp notice board rect clear of campfire', () => {
-  assert.equal(SISTER_TOWN_OBSTACLES.length, 1);
-  const [board] = SISTER_TOWN_OBSTACLES;
+  assert.equal(SISTER_TOWN_OBSTACLES.length, 2);
+  const [board, sign] = SISTER_TOWN_OBSTACLES;
   assert.equal(board.x, SISTER_TOWN_LAYOUT.origin.x + (-21.0));
   assert.equal(board.z, -4.4);
   assert.ok(Math.abs(board.w - 1.2) < 1e-9);
   assert.ok(Math.abs(board.d - 2.94) < 1e-9);
   const distFromCampfire = Math.hypot(board.x - 136, board.z - 0);
   assert.ok(distFromCampfire > 9, 'map board must be clear of central campfire circle');
+
+  // Second rect: trailhead-sign at (-21.0, 4.2) with rotY = -PI/2 -> w = 0.69 + 0.70, d = 1.97 + 0.70
+  assert.equal(sign.x, SISTER_TOWN_LAYOUT.origin.x + (-21.0));
+  assert.equal(sign.z, 4.2);
+  assert.ok(Math.abs(sign.w - (0.69 + 2 * 0.35)) < 1e-9);
+  assert.ok(Math.abs(sign.d - (1.97 + 2 * 0.35)) < 1e-9);
+  assert.ok(Math.hypot(sign.x - 136, sign.z - 0) > 9, 'trailhead sign must be clear of central campfire circle');
+  assert.ok(board.z + board.d / 2 < sign.z - sign.d / 2, 'notice board and trailhead sign rects must be disjoint');
 });
 
 test('Starlight camp map board blocks sampleWalkableGround and stops stepFirstPerson', () => {
@@ -264,6 +272,20 @@ test('Starlight camp map board blocks sampleWalkableGround and stops stepFirstPe
   stepFirstPerson(fpTap, new Set(), 0.05, terrainCtx);
   assert.equal(fpTap.walkTarget, null);
   assert.ok(fpTap.x < 114.4, 'visitor must not enter the rect on tap-to-walk');
+
+  // Trailhead sign center (115, 4.2) and just inside west edge (114.305) are blocked; just outside is walkable
+  const signCenter = sampleWalkableGround(115, 4.2, terrainCtx);
+  assert.equal(signCenter.walkable, false);
+  assert.equal(signCenter.zone, 'blocked');
+  const signInside = sampleWalkableGround(114.31, 4.2, terrainCtx);
+  assert.equal(signInside.walkable, false);
+  assert.equal(signInside.zone, 'blocked');
+  const signOutside = sampleWalkableGround(114.30, 4.2, terrainCtx);
+  assert.equal(signOutside.walkable, true);
+
+  // Campfire (136, 0) stays walkable with obstacles applied
+  const campfire = sampleWalkableGround(136, 0, terrainCtx);
+  assert.equal(campfire.walkable, true);
 });
 
 function createFakeThree() {
