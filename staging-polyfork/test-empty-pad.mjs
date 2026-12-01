@@ -112,14 +112,21 @@ test('buildEmptyPadMarker mirrors town.js buildEmptyPlotPad geometry, colors, po
     label: 'OPEN PLOT #2',
   });
 
-  assert.equal(group.children.length, 2);
-  const [slab, sign] = group.children;
+  assert.equal(group.children.length, 3);
+  const [slab, post, sign] = group.children;
 
   assert.equal(slab.geometry.type, 'BoxGeometry');
   assert.deepEqual(slab.geometry.args, [5.2, 0.18, 4.6]);
   assert.equal(slab.material.color, '#6e7278');
   assert.equal(slab.material.roughness, 0.95);
   assert.deepEqual([slab.position.x, slab.position.y, slab.position.z], [0, 0.09, 0]);
+
+  assert.equal(post.geometry.type, 'BoxGeometry');
+  assert.deepEqual(post.geometry.args, [0.12, 1.1, 0.12]);
+  assert.equal(post.material.color, '#5c4028');
+  assert.equal(post.material.roughness, 0.9);
+  assert.equal(post.name, 'plot_2_signpost_post');
+  assert.deepEqual([post.position.x, post.position.y, post.position.z], [1.8, 0.73, 2.0]);
 
   assert.equal(texCalls.length, 1);
   assert.equal(texCalls[0].threeArg, THREE);
@@ -138,7 +145,7 @@ test('buildEmptyPadMarker mirrors town.js buildEmptyPlotPad geometry, colors, po
   assert.equal(sign.material.roughness, 0.85);
   assert.equal(sign.name, 'plot_2_signpost');
   assert.deepEqual(sign.userData, { signpostText: 'OPEN PLOT #2' });
-  assert.deepEqual([sign.position.x, sign.position.y, sign.position.z], [2.0, 0.45, 2.35]);
+  assert.deepEqual([sign.position.x, sign.position.y, sign.position.z], [1.8, 1.23, 2.0]);
 });
 
 test('syncEmptyPadMarkers builds 7 markers (plots 2-8), removes on assignment, is idempotent, and rebuilds if freed', () => {
@@ -217,7 +224,7 @@ test('buildEmptyPadMarker uses plot 8 layout, label, group name, and sign name f
     plotNumber: 8,
     label: 'OPEN PLOT #8',
   });
-  const [, sign] = group.children;
+  const [, , sign] = group.children;
   assert.equal(sign.name, 'plot_8_signpost');
   assert.deepEqual(sign.userData, { signpostText: 'OPEN PLOT #8' });
   assert.deepEqual(texCalls[0].lines, ['OPEN PLOT #8']);
@@ -239,8 +246,8 @@ test('buildEmptyPadMarker varies only group.position.y when groundY changes', ()
   assert.equal(groupA.rotation.y, groupB.rotation.y);
   assert.deepEqual(groupA.userData, groupB.userData);
 
-  const [slabA, signA] = groupA.children;
-  const [slabB, signB] = groupB.children;
+  const [slabA, postA, signA] = groupA.children;
+  const [slabB, postB, signB] = groupB.children;
   assert.deepEqual(slabA.geometry.args, slabB.geometry.args);
   assert.equal(slabA.material.color, slabB.material.color);
   assert.equal(slabA.material.roughness, slabB.material.roughness);
@@ -409,9 +416,12 @@ test('staging empty-pad literals match town.js buildEmptyPlotPad (drift guard)',
     '5.2, 0.18, 4.6',
     "'#6e7278'",
     '0.95',
+    '0.12, 1.1, 0.12',
+    "'#5c4028'",
+    '1.8, 0.73, 2.0',
     '1.5, 0.75, 0.1',
     '0.85',
-    '2.0, 0.45, 2.35',
+    '1.8, 1.23, 2.0',
     '0, 0.09, 0',
     'width: 512',
     'height: 160',
@@ -443,11 +453,16 @@ test('buildEmptyPadMarker produces expected group, slab, and signpost for every 
       label: `OPEN PLOT #${n}`,
     });
     assert.equal(group.rotation.y, plot.rotY);
-    assert.equal(group.children.length, 2);
+    assert.equal(group.children.length, 3);
 
-    const [slab, sign] = group.children;
+    const [slab, post, sign] = group.children;
     assert.deepEqual(slab.geometry.args, [5.2, 0.18, 4.6]);
     assert.equal(slab.material.color, '#6e7278');
+
+    assert.deepEqual(post.geometry.args, [0.12, 1.1, 0.12]);
+    assert.equal(post.material.color, '#5c4028');
+    assert.equal(post.name, `plot_${n}_signpost_post`);
+    assert.deepEqual([post.position.x, post.position.y, post.position.z], [1.8, 0.73, 2.0]);
 
     assert.deepEqual(sign.geometry.args, [1.5, 0.75, 0.1]);
     assert.equal(sign.name, `plot_${n}_signpost`);
@@ -560,24 +575,47 @@ test('buildEmptyPadMarker aligns signpost and slab geometry within floating-poin
   const THREE = makeFakeThree();
   const plot = TOWN_LAYOUT.plots[1]; // plotNumber 2
   const group = buildEmptyPadMarker(THREE, plot, 0, () => ({ isFakeTexture: true }));
-  const [slab, sign] = group.children;
+  const [slab, post, sign] = group.children;
+
+  const slabTop = slab.position.y + slab.geometry.args[1] / 2;
+  const postBottom = post.position.y - post.geometry.args[1] / 2;
+  const postTop = post.position.y + post.geometry.args[1] / 2;
+  const signBottom = sign.position.y - sign.geometry.args[1] / 2;
+  const signTop = sign.position.y + sign.geometry.args[1] / 2;
 
   assert.ok(
-    Math.abs((sign.position.z - sign.geometry.args[2] / 2) - slab.geometry.args[2] / 2) < 1e-9,
-    'sign near face should be flush with slab edge (2.3)'
-  );
-  assert.ok(
-    Math.abs((sign.position.y - sign.geometry.args[1] / 2) - 0.075) < 1e-9,
-    'sign bottom should sit 0.075 above ground'
-  );
-  assert.ok(
-    Math.abs((slab.position.y + slab.geometry.args[1] / 2) - 0.18) < 1e-9,
+    Math.abs(slabTop - 0.18) < 1e-9,
     'slab top should sit at 0.18'
+  );
+  assert.ok(
+    Math.abs(postBottom - slabTop) < 1e-9,
+    'post bottom (0.18) should stand flush on slab top (0.18)'
+  );
+  assert.ok(
+    Math.abs(signBottom - 0.855) < 1e-9 && signBottom > slabTop,
+    'sign bottom (0.855) should clear slab top (0.18)'
+  );
+  assert.ok(
+    postTop > signBottom && postTop < signTop,
+    'post top (1.28) should overlap the board lower half'
+  );
+  assert.ok(
+    sign.position.x - sign.geometry.args[0] / 2 >= -slab.geometry.args[0] / 2 &&
+      sign.position.x + sign.geometry.args[0] / 2 <= slab.geometry.args[0] / 2,
+    'sign x footprint (1.05..2.55) should sit fully inside slab (±2.6)'
+  );
+  assert.ok(
+    sign.position.z - sign.geometry.args[2] / 2 >= -slab.geometry.args[2] / 2 &&
+      sign.position.z + sign.geometry.args[2] / 2 <= slab.geometry.args[2] / 2,
+    'sign z footprint (1.95..2.05) should sit fully inside slab (±2.3)'
   );
 
   assert.equal(slab.position.x, 0);
   assert.equal(slab.position.z, 0);
-  assert.equal(sign.position.x, 2.0);
+  assert.equal(post.position.x, 1.8);
+  assert.equal(post.position.z, 2.0);
+  assert.equal(sign.position.x, 1.8);
+  assert.equal(sign.position.z, 2.0);
 });
 
 test('plot ring geometry: all 8 plots lie on the 18.5 m ring with mirrored pairs', () => {
@@ -614,7 +652,7 @@ test('slab has no map, sign has no color, slab keeps the default name, sign user
   const THREE = makeFakeThree();
   const tex = { tex: 1 };
   const group = buildEmptyPadMarker(THREE, TOWN_LAYOUT.plots[1], 0, () => tex);
-  const [slab, sign] = group.children;
+  const [slab, post, sign] = group.children;
 
   assert.equal(slab.material.map, undefined);
   assert.equal(slab.material.color, '#6e7278');
@@ -639,7 +677,7 @@ test('syncEmptyPadMarkers rebuilds a freed plot with a fresh texture object', ()
 
   assert.equal(syncEmptyPadMarkers(scene, liveStore, opts), 7);
   assert.equal(texCount, 7);
-  const savedTex2 = liveStore.emptyPadMarkers.get(2).children[1].material.map;
+  const savedTex2 = liveStore.emptyPadMarkers.get(2).children[2].material.map;
 
   liveStore.plotAssignments.set('wick', { plotNumber: 2 });
   assert.equal(syncEmptyPadMarkers(scene, liveStore, opts), 6);
@@ -649,7 +687,7 @@ test('syncEmptyPadMarkers rebuilds a freed plot with a fresh texture object', ()
   assert.equal(syncEmptyPadMarkers(scene, liveStore, opts), 7);
   assert.equal(texCount, 8);
 
-  const rebuiltTex2 = liveStore.emptyPadMarkers.get(2).children[1].material.map;
+  const rebuiltTex2 = liveStore.emptyPadMarkers.get(2).children[2].material.map;
   assert.notEqual(rebuiltTex2, savedTex2);
   assert.equal(rebuiltTex2.texId, 8);
 });
@@ -710,8 +748,8 @@ test('buildEmptyPadMarker creates distinct geometry and material instances per b
   const g1 = buildEmptyPadMarker(THREE, plot, 0, () => ({}));
   const g2 = buildEmptyPadMarker(THREE, plot, 0, () => ({}));
 
-  const [slab1, sign1] = g1.children;
-  const [slab2, sign2] = g2.children;
+  const [slab1, post1, sign1] = g1.children;
+  const [slab2, post2, sign2] = g2.children;
 
   assert.notEqual(slab1.geometry, slab2.geometry);
   assert.notEqual(slab1.material, slab2.material);
@@ -726,7 +764,7 @@ test('buildEmptyPadMarker leaves group x/z rotations and child rotations at zero
   const THREE = makeFakeThree();
   const plot = TOWN_LAYOUT.plots[1]; // plotNumber 2
   const group = buildEmptyPadMarker(THREE, plot, 0, () => ({}));
-  const [slab, sign] = group.children;
+  const [slab, post, sign] = group.children;
 
   assert.equal(group.rotation.x, 0);
   assert.equal(group.rotation.y, plot.rotY);
@@ -849,7 +887,8 @@ test('drift guard: staging empty-pad rotation and position.set literals match to
   const literals = [
     'group.rotation.y = plot.rotY',
     'pad.position.set(0, 0.09, 0)',
-    'sign.position.set(2.0, 0.45, 2.35)',
+    'post.position.set(1.8, 0.73, 2.0)',
+    'sign.position.set(1.8, 1.23, 2.0)',
   ];
 
   for (const lit of literals) {
@@ -882,13 +921,13 @@ test('buildEmptyPadMarker creates fresh userData objects per build with expected
   const g2 = buildEmptyPadMarker(THREE, plot, 0, () => ({}));
 
   assert.notEqual(g1.userData, g2.userData);
-  assert.notEqual(g1.children[1].userData, g2.children[1].userData);
+  assert.notEqual(g1.children[2].userData, g2.children[2].userData);
 
   g1.userData.label = 'MUTATED';
-  g1.children[1].userData.signpostText = 'MUTATED';
+  g1.children[2].userData.signpostText = 'MUTATED';
 
   assert.equal(g2.userData.label, 'OPEN PLOT #2');
-  assert.equal(g2.children[1].userData.signpostText, 'OPEN PLOT #2');
+  assert.equal(g2.children[2].userData.signpostText, 'OPEN PLOT #2');
   assert.deepEqual(Object.keys(g2.userData).sort(), ['clickable', 'kind', 'label', 'plotNumber']);
 });
 
@@ -925,7 +964,7 @@ test('buildEmptyPadMarker material option objects are exact and children are rea
   const group = buildEmptyPadMarker(THREE, plot, 0, () => tex);
 
   assert.ok(group instanceof THREE.Group);
-  const [slab, sign] = group.children;
+  const [slab, post, sign] = group.children;
   assert.ok(slab instanceof THREE.Mesh);
   assert.ok(sign instanceof THREE.Mesh);
   assert.deepEqual(slab.material.opts, { color: '#6e7278', roughness: 0.95 });
@@ -952,7 +991,7 @@ test('buildEmptyPadMarker ignores plot.y, passes Infinity and NaN groundY throug
   const g9 = buildEmptyPadMarker(THREE, syntheticPlot, 0, () => ({}));
   assert.equal(g9.name, 'plot_pad_9');
   assert.equal(g9.userData.label, 'OPEN PLOT #9');
-  assert.equal(g9.children[1].name, 'plot_9_signpost');
+  assert.equal(g9.children[2].name, 'plot_9_signpost');
   assert.equal(g9.position.x, 1);
   assert.equal(g9.position.z, 2);
   assert.equal(g9.rotation.y, 0.5);
@@ -1142,8 +1181,8 @@ test('syncEmptyPadMarkers rebuilds two freed plots with fresh groundAt values an
   assert.notEqual(new5, old5);
   assert.equal(new2.position.y, 3.5);
   assert.equal(new5.position.y, 3.5);
-  assert.equal(new2.children[1].material.map.id, 8);
-  assert.equal(new5.children[1].material.map.id, 9);
+  assert.equal(new2.children[2].material.map.id, 8);
+  assert.equal(new5.children[2].material.map.id, 9);
 });
 
 test('test-file hygiene: unique names, no banned terms, exact import count, no live calls or wall-clock reads', () => {
@@ -1272,8 +1311,8 @@ test('syncEmptyPadMarkers rebuilds two freed plots in plot order at the end of s
   assert.notEqual(new7, old7);
   assert.equal(new2.position.y, 3.5);
   assert.equal(new7.position.y, 3.5);
-  assert.equal(new2.children[1].material.map.id, 8);
-  assert.equal(new7.children[1].material.map.id, 9);
+  assert.equal(new2.children[2].material.map.id, 8);
+  assert.equal(new7.children[2].material.map.id, 9);
   assert.deepEqual(scene.children.map((m) => m.name), [
     'plot_pad_3', 'plot_pad_4', 'plot_pad_5', 'plot_pad_6', 'plot_pad_8', 'plot_pad_2', 'plot_pad_7',
   ]);
@@ -1329,7 +1368,7 @@ test('buildEmptyPadMarker builds plot 1 by name and label when called directly',
   assert.equal(group.position.z, plot.z);
   assert.equal(group.rotation.y, plot.rotY);
 
-  const [, sign] = group.children;
+  const [, , sign] = group.children;
   assert.equal(sign.name, 'plot_1_signpost');
   assert.deepEqual(sign.userData, { signpostText: 'OPEN PLOT #1' });
   assert.deepEqual(texCalls[0].lines, ['OPEN PLOT #1']);
@@ -1485,14 +1524,14 @@ test('buildEmptyPadMarker handles synthetic plotNumber 0 and string plotNumber 2
   assert.equal(g0.name, 'plot_pad_0');
   assert.equal(g0.userData.label, 'OPEN PLOT #0');
   assert.equal(g0.userData.plotNumber, 0);
-  assert.equal(g0.children[1].name, 'plot_0_signpost');
-  assert.deepEqual(g0.children[1].userData, { signpostText: 'OPEN PLOT #0' });
+  assert.equal(g0.children[2].name, 'plot_0_signpost');
+  assert.deepEqual(g0.children[2].userData, { signpostText: 'OPEN PLOT #0' });
 
   const gStr = buildEmptyPadMarker(THREE, { plotNumber: '2', x: 1, z: 2, rotY: 0 }, 0, makeTextTexture);
   assert.equal(gStr.name, 'plot_pad_2');
   assert.equal(gStr.userData.label, 'OPEN PLOT #2');
   assert.equal(gStr.userData.plotNumber, '2');
-  assert.equal(gStr.children[1].name, 'plot_2_signpost');
+  assert.equal(gStr.children[2].name, 'plot_2_signpost');
 });
 
 test('buildEmptyPadMarker passes non-numeric groundY values through unchanged', () => {
