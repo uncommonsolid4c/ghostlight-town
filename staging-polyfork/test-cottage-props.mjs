@@ -251,7 +251,7 @@ test('attachPlotProps skips an invalid prop mixed into Maren manifest props', as
   assert.equal(cottage.children.length, 4);
 });
 
-test('buildProp remaps interior z onto porch band [2.05, 3.45] and lifts porch props by PORCH_FLOOR_Y=0.18 while preserving x, rot_y, and stacking', () => {
+test('buildProp remaps interior z onto porch band [2.05, 3.45] and lifts porch props by PORCH_FLOOR_Y=0.18 (poster_frame stands on deck, prop.y ignored) while preserving x, rot_y, and stacking', () => {
   const THREE = makeFakeThree();
   const cases = [
     { label: 'interior door boundary z=2.0', prop: { kind: 'desk', x: -0.5, y: 0, z: 2.0, rot_y: 90 }, expectedZ: 2.05, expectedY: 0.54 },
@@ -262,7 +262,7 @@ test('buildProp remaps interior z onto porch band [2.05, 3.45] and lifts porch p
     { label: 'Maren typewriter z=-0.5', prop: { kind: 'typewriter', x: -0.9, y: 0.72, z: -0.5, rot_y: 0 }, expectedZ: 2.925, expectedY: 0.99 },
     { label: 'Wick rug z=0.9', prop: { kind: 'rug', x: 0, y: 0, z: 0.9, rot_y: 0 }, expectedZ: 2.435, expectedY: 0.20 },
     { label: 'Tomas rug z=0.3', prop: { kind: 'rug', x: 0, y: 0, z: 0.3, rot_y: 0 }, expectedZ: 2.645, expectedY: 0.20 },
-    { label: 'poster_frame y=0.3', prop: { kind: 'poster_frame', x: 1.1, y: 0.3, z: -1.4, rot_y: 0 }, expectedZ: 3.24, expectedY: 1.38 },
+    { label: 'poster_frame y=0.3', prop: { kind: 'poster_frame', x: 1.1, y: 0.3, z: -1.4, rot_y: 0 }, expectedZ: 3.24, expectedY: 0.63 },
     { label: 'clamped z=-12', prop: { kind: 'cat', x: 1.1, y: 0, z: -12, rot_y: 45 }, expectedZ: 3.45, expectedY: 0.36 },
     { label: 'pass-through boundary z=2.05', prop: { kind: 'tea_kettle', x: 0.4, y: 0.5, z: 2.05, rot_y: 180 }, expectedZ: 2.05, expectedY: 0.80 },
   ];
@@ -553,7 +553,7 @@ test('buildProp builds bookshelf, rug, typewriter, and poster_frame with expecte
   assert.equal(poster.geometry.type, 'BoxGeometry');
   assert.deepEqual(poster.geometry.args, [0.7, 0.9, 0.06]);
   assert.equal(poster.position.x, -1.1);
-  assert.ok(Math.abs(poster.position.y - 1.38) < 1e-12);
+  assert.ok(Math.abs(poster.position.y - 0.63) < 1e-12);
   assert.equal(poster.position.z, 2.2);
   assert.ok(Math.abs(poster.rotation.y - Math.PI) < 1e-12);
   assert.equal(poster.material.color, '#f5efe0');
@@ -1148,13 +1148,13 @@ test('attachPlotProps builds each NPC manifest prop at its exact remapped porch 
     wick: [
       { name: 'prop_desk', args: [1.1, 0.72, 0.6], x: -1.0, y: 0.54, z: 2.96, rot: 0, color: '#6b3e1b' },
       { name: 'prop_rug', args: [1.6, 0.04, 1.1], x: 0, y: 0.20, z: 2.435, rot: 0, color: '#9c5a2c' },
-      { name: 'prop_poster_frame', args: [0.7, 0.9, 0.06], x: 1.1, y: 1.38, z: 3.24, rot: 0, color: '#c8922e' },
+      { name: 'prop_poster_frame', args: [0.7, 0.9, 0.06], x: 1.1, y: 0.63, z: 3.24, rot: 0, color: '#c8922e' },
     ],
     maren: [
       { name: 'prop_desk', args: [1.1, 0.72, 0.6], x: -0.9, y: 0.54, z: 2.925, rot: 0, color: '#3d4650' },
       { name: 'prop_typewriter', args: [0.36, 0.18, 0.3], x: -0.9, y: 0.99, z: 2.925, rot: 0, color: '#1e2328' },
       { name: 'prop_bookshelf', args: [0.9, 1.4, 0.35], x: 1.1, y: 0.88, z: 3.03, rot: 270, color: '#43505c' },
-      { name: 'prop_poster_frame', args: [0.7, 0.9, 0.06], x: 0.2, y: 1.38, z: 3.24, rot: 0, color: '#1e2328' },
+      { name: 'prop_poster_frame', args: [0.7, 0.9, 0.06], x: 0.2, y: 0.63, z: 3.24, rot: 0, color: '#1e2328' },
     ],
     tomas: [
       { name: 'prop_rug', args: [1.6, 0.04, 1.1], x: 0, y: 0.20, z: 2.645, rot: 0, color: '#8c4a2b' },
@@ -1298,7 +1298,7 @@ test('single-mesh kinds y-offset table at a remapped z with nonzero y', () => {
     ['tea_kettle', 0.80],
     ['typewriter', 0.77],
     ['cat', 0.86],
-    ['poster_frame', 1.58],
+    ['poster_frame', 0.63],
   ];
 
   for (const [kind, expectedY] of expectedYByKind) {
@@ -1317,8 +1317,8 @@ test('file hygiene: 47 unique names, 6 imports, zero banned terms, pinned as-tru
     const m = line.match(/^test\('([^']+)'/);
     if (m) names.push(m[1]);
   }
-  assert.equal(names.length, 58);
-  assert.equal(new Set(names).size, 58);
+  assert.equal(names.length, 60);
+  assert.equal(new Set(names).size, 60);
 
   assert.equal(lines.filter((l) => l.startsWith('import ')).length, 6);
   assert.deepEqual(lines.slice(6, 14), [
@@ -1346,7 +1346,7 @@ test('tea_kettle, cat, and poster_frame geometry, y-offset, color, and rot_y=0 a
   const cases = [
     { kind: 'tea_kettle', type: 'CylinderGeometry', args: [0.14, 0.18, 0.24, 8], y: 0.30, name: 'prop_tea_kettle', color: '#b87333' },
     { kind: 'cat', type: 'ConeGeometry', args: [0.16, 0.36, 6], y: 0.36, name: 'prop_cat', color: '#2b2b2b' },
-    { kind: 'poster_frame', type: 'BoxGeometry', args: [0.7, 0.9, 0.06], y: 1.08, name: 'prop_poster_frame', color: '#c8922e' },
+    { kind: 'poster_frame', type: 'BoxGeometry', args: [0.7, 0.9, 0.06], y: 0.63, name: 'prop_poster_frame', color: '#c8922e' },
   ];
 
   for (const c of cases) {
@@ -1564,4 +1564,32 @@ test('Slice 532: buildProp builds boot_planter with worked child geometry, porch
   assert.equal(fbByName.prop_boot_planter_soil.material.color, '#4d3522');
   assert.equal(fbByName.prop_boot_planter_stem.material.color, '#1f3f26');
   assert.equal(fbByName.prop_boot_planter_bloom.material.color, '#ff9a3c');
+});
+
+test('poster_frame bottom edge sits flush on porch deck (PORCH_FLOOR_Y=0.18) and prop.y is ignored', () => {
+  const THREE = makeFakeThree();
+  const low = buildProp(THREE, { kind: 'poster_frame', x: 0.4, y: 0.3, z: -1.0, rot_y: 0, color: '#2f4f4f' });
+  const high = buildProp(THREE, { kind: 'poster_frame', x: 0.4, y: 1.6, z: -1.0, rot_y: 0, color: '#2f4f4f' });
+  assert.ok(low && high);
+  assert.equal(low.position.y, high.position.y);
+  assert.ok(Math.abs((low.position.y - 0.45) - 0.18) < 1e-12, 'bottom edge must sit on PORCH_FLOOR_Y=0.18');
+});
+
+test('muse pink-cottage poster_frame regression: grounded on porch deck at (0, 0.63, 3.45) clear of rails and sign board', () => {
+  const THREE = makeFakeThree();
+  const musePoster = buildProp(THREE, { kind: 'poster_frame', x: 0, y: 1.6, z: -2.9, rot_y: 180, color: '#2f4f4f' });
+  assert.ok(musePoster);
+  assert.equal(musePoster.name, 'prop_poster_frame');
+  assert.equal(musePoster.position.x, 0);
+  assert.ok(Math.abs(musePoster.position.y - 0.63) < 1e-12);
+  assert.ok(Math.abs(musePoster.position.z - 3.45) < 1e-12);
+  const bottomY = musePoster.position.y - 0.45;
+  const topY = musePoster.position.y + 0.45;
+  assert.ok(Math.abs(bottomY - 0.18) < 1e-12, 'bottom edge flush on deck');
+  assert.ok(Math.abs(topY - 1.08) < 1e-12, 'top edge at 1.08');
+  // Entrance gap between porch rails [-2.3, -0.7] and [0.7, 2.3], and clear of sign board [1.55, 3.05]
+  const minX = musePoster.position.x - 0.35;
+  const maxX = musePoster.position.x + 0.35;
+  assert.ok(minX > -0.7 && maxX < 0.7, 'sits in entrance gap between porch rails');
+  assert.ok(maxX < 1.55, 'clear of sign board x-range [1.55, 3.05]');
 });
