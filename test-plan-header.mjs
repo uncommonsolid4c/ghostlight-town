@@ -137,8 +137,8 @@ test('PLAN.md header town-3d/ fallback town.js?v= matches town-3d/index.html', (
 
 test('PLAN.md header deployed bundle ?v= and file count match staging-polyfork/index.html and test-stage-deploy.mjs', () => {
   const { statusLine } = readPlanHeader();
-  const depMatch = statusLine.match(/`\?v=(\d+)` bundle \/ (\d+) files deployed 2026-12-01, pending deploy candidate `\?v=51` \(slices 603–605, staged, awaiting a foreground deploy\)/);
-  assert.ok(depMatch, 'PLAN.md **Status:** must state `?v=<N>` bundle / <count> files deployed 2026-12-01, pending deploy candidate `?v=51` (slices 603–605, staged, awaiting a foreground deploy)');
+  const depMatch = statusLine.match(/`\?v=(\d+)` bundle \/ (\d+) files deployed 2026-12-01, pending deploy candidate `\?v=51` \(slices 603–607, staged, awaiting a foreground deploy\)/);
+  assert.ok(depMatch, 'PLAN.md **Status:** must state `?v=<N>` bundle / <count> files deployed 2026-12-01, pending deploy candidate `?v=51` (slices 603–607, staged, awaiting a foreground deploy)');
   const [, headerV, headerFiles] = depMatch;
 
   const stagingHtml = fs.readFileSync(STAGING_HTML_PATH, 'utf8');
@@ -642,9 +642,9 @@ test('PLAN.md §12.6, header, README Status, and staging-polyfork/index.html agr
   assert.ok(htmlV, 'staging-polyfork/index.html must reference staging.js?v=<N>');
   const v = htmlV[1];
 
-  assert.ok(statusLine.includes(`\`?v=${v}\` bundle / 201 files deployed 2026-12-01, pending deploy candidate \`?v=51\` (slices 603–605, staged, awaiting a foreground deploy)`), 'PLAN.md **Status:** must record deployed ?v=50 bundle with pending deploy candidate ?v=51');
+  assert.ok(statusLine.includes(`\`?v=${v}\` bundle / 201 files deployed 2026-12-01, pending deploy candidate \`?v=51\` (slices 603–607, staged, awaiting a foreground deploy)`), 'PLAN.md **Status:** must record deployed ?v=50 bundle with pending deploy candidate ?v=51');
   assert.ok(sec126.includes(`serves \`staging.js?v=${v}\` (the \`?v=${v}\` / 201 files bundle deployed 2026-12-01`), 'PLAN.md §12.6 must record deployed ?v=49 bundle');
-  assert.ok(readmeStatus.includes(`The \`?v=${v}\` / 201-file bundle deployed 2026-12-01 (pending deploy candidate: \`?v=51\`, slices 603–605)`), 'README.md ## Status must record deployed ?v=50 bundle with pending deploy candidate ?v=51');
+  assert.ok(readmeStatus.includes(`The \`?v=${v}\` / 201-file bundle deployed 2026-12-01 (pending deploy candidate: \`?v=51\`, slices 603–607)`), 'README.md ## Status must record deployed ?v=50 bundle with pending deploy candidate ?v=51');
 });
 
 test('README.md ## Status per-file test tiers fall between 54 and 65 (new small suites exempt) and sum with unlisted suites to TOTAL', () => {
