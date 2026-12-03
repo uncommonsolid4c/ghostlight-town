@@ -482,7 +482,7 @@ test('README.md ## Status Phase 0 done and Phase 2 code complete match PLAN.md h
   assert.equal(townJson.version, '0.2.0-phase2', 'town.json version must equal 0.2.0-phase2');
 });
 
-test('README.md ## Status pending deploy candidate ?v=51 — staged ?v= equals live ?v=', () => {
+test('README.md ## Status no pending deploy candidate — staged ?v= equals live ?v=', () => {
   const statusLine = planMd.split(/\r?\n/).find((line) => line.startsWith('**Status:**'));
   assert.ok(statusLine, 'PLAN.md must have a **Status:** header line');
   const liveVMatch = statusLine.match(/live Polyfork town at `staging\.js\?v=(\d+)`/);
@@ -494,12 +494,12 @@ test('README.md ## Status pending deploy candidate ?v=51 — staged ?v= equals l
 
   const statusSec = norm(getSection(readmeMd, 'Status'));
   assert.ok(
-    statusSec.includes('pending deploy candidate: `?v=51`'),
-    'README.md ## Status must include "pending deploy candidate: `?v=51`"'
+    statusSec.includes('no pending deploy candidate'),
+    'README.md ## Status must include "no pending deploy candidate"'
   );
   assert.ok(
-    statusLine.includes('pending deploy candidate `?v=51`'),
-    'PLAN.md **Status:** must include "pending deploy candidate `?v=51`"'
+    statusLine.includes('no pending deploy candidate'),
+    'PLAN.md **Status:** must include "no pending deploy candidate"'
   );
 });
 
@@ -580,7 +580,7 @@ test('README.md intro Gazette paper of record matches town-3d/gazette/latest.jso
 
 test('README.md ## Status deployed-line ?v= and 201-file bundle count match staging-polyfork (staged collector 201)', async () => {
   const statusSec = norm(getSection(readmeMd, 'Status'));
-  const m = statusSec.match(/The `\?v=(\d+)` \/ 201-file bundle deployed 2026-12-01 \(pending deploy candidate: `\?v=51`, slices 603–608\)/);
+  const m = statusSec.match(/The `\?v=(\d+)` \/ 201-file bundle deployed 2026-12-03 \(no pending deploy candidate\)/);
   assert.ok(m, 'README Status must carry the deployed-line sentence');
   const staged = stagingHtml.match(/staging\.js\?v=(\d+)/);
   assert.ok(staged, 'staging html must reference staging.js?v=');
