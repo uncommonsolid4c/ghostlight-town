@@ -580,7 +580,7 @@ test('README.md intro Gazette paper of record matches town-3d/gazette/latest.jso
 
 test('README.md ## Status deployed-line ?v= and 201-file bundle count match staging-polyfork (staged collector 201)', async () => {
   const statusSec = norm(getSection(readmeMd, 'Status'));
-  const m = statusSec.match(/The `\?v=(\d+)` \/ 201-file bundle deployed 2026-12-01 \(pending deploy candidate: `\?v=51`, slices 603–607\)/);
+  const m = statusSec.match(/The `\?v=(\d+)` \/ 201-file bundle deployed 2026-12-01 \(pending deploy candidate: `\?v=51`, slices 603–608\)/);
   assert.ok(m, 'README Status must carry the deployed-line sentence');
   const staged = stagingHtml.match(/staging\.js\?v=(\d+)/);
   assert.ok(staged, 'staging html must reference staging.js?v=');
