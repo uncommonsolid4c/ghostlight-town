@@ -395,7 +395,7 @@ test('PLAN.md §12.6 live-API deploy record agrees with the header', () => {
 
   const liveMatch = statusLine.match(/live Polyfork town at `staging\.js\?v=(\d+)`/);
   assert.ok(liveMatch, 'PLAN.md **Status:** must state live Polyfork town at `staging.js?v=<N>`');
-  assert.equal(liveMatch[1], '51', 'PLAN.md **Status:** live staging.js?v= must be 51');
+  assert.equal(liveMatch[1], '52', 'PLAN.md **Status:** live staging.js?v= must be 52');
 });
 
 test('README.md per-file pins are all listed in run-tests.mjs TEST_SUITES', () => {
