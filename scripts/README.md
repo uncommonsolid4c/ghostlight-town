@@ -9,9 +9,10 @@ Ghostlight Town. Neither script deploys to the homelab or mutates live state.
 | --- | --- |
 | `stage-deploy.mjs` | Slice 28 static deploy staging script: stages `town-3d/` (default bundle) or `staging-polyfork` under `<out>/ghostlight-town/` with a sha256 `MANIFEST.json`; `--verify <dir>` re-checks a staged directory (read-only). |
 | `check-live.mjs` | Slices 34 & 100 read-only live-site health check: verifies `<base>/ghostlight-town/` against the selected local bundle (`staging-polyfork` by default, or `town-3d` as fallback). |
+| `check-handoff.mjs` | Slice 611 read-only guardrail for `handoff-state.json`: checks schema, expiration, timestamp sanity, duplicate IDs, and session re-verification. |
 
-Test suites (3, all registered in [`../run-tests.mjs`](../run-tests.mjs)):
-`test-check-live.mjs`, `test-stage-deploy.mjs`, `test-readme.mjs`.
+Test suites (4, all registered in [`../run-tests.mjs`](../run-tests.mjs)):
+`test-check-handoff.mjs`, `test-check-live.mjs`, `test-stage-deploy.mjs`, `test-readme.mjs`.
 
 ## `stage-deploy.mjs` (Slice 28)
 
