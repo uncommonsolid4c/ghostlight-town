@@ -167,7 +167,7 @@ function walkTestFiles(dir, relPrefix = '') {
 
 test('TEST_SUITES length and per-prefix section counts match run-tests.mjs comments', () => {
   const suites = extractTestSuites();
-  assert.equal(suites.length, 70, `Expected 70 TEST_SUITES entries, got ${suites.length}`);
+  assert.equal(suites.length, 71, `Expected 71 TEST_SUITES entries, got ${suites.length}`);
 
   const rootAndScripts = suites.filter((s) => !s.includes('/') || s.startsWith('scripts/')).length;
   const town3d = suites.filter((s) => s.startsWith('town-3d/')).length;
@@ -175,7 +175,7 @@ test('TEST_SUITES length and per-prefix section counts match run-tests.mjs comme
   const townNpc = suites.filter((s) => s.startsWith('town-npc/')).length;
   const stagingPolyfork = suites.filter((s) => s.startsWith('staging-polyfork/')).length;
 
-  assert.equal(rootAndScripts, 9, `Expected 9 root & scripts suites, got ${rootAndScripts}`);
+  assert.equal(rootAndScripts, 10, `Expected 10 root & scripts suites, got ${rootAndScripts}`);
   assert.equal(town3d, 7, `Expected 7 town-3d suites, got ${town3d}`);
   assert.equal(townApi, 24, `Expected 24 town-api suites, got ${townApi}`);
   assert.equal(townNpc, 7, `Expected 7 town-npc suites, got ${townNpc}`);
