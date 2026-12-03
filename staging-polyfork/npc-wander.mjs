@@ -9,35 +9,36 @@ export const SEED_WANDER_CONFIG = [
   { handle: 'tomas', bandstandSlot: 3, speed: 0.6, lingers: { home: 9, bandstand: 12, newsstand: 15 } },
 ];
 
+// Slice 610: holiday placement on an 8-point octagonal ring around Starlight Camp fire ring; return to the Bandstand in a later slice.
 export const GHOST_DRIFT_CONFIG = {
   handle: 'milo',
   speed: 0.35,
-  lingers: { spot0: 25, deck1: 8, deck2: 10, deck3: 8 },
-  deckPoints: [
-    { x: -2.2, z: 1.6, label: 'deck1' },
-    { x: 0.4, z: -2.4, label: 'deck2' },
-    { x: 2.3, z: 1.4, label: 'deck3' },
+  lingers: { ring0: 25, ring1: 8, ring2: 10, ring3: 8, ring4: 8, ring5: 10, ring6: 8, ring7: 8 },
+  ringPoints: [
+    { x: 141.0, z: 0, label: 'ring0' },
+    { x: 139.54, z: 3.54, label: 'ring1' },
+    { x: 136, z: 5.0, label: 'ring2' },
+    { x: 132.46, z: 3.54, label: 'ring3' },
+    { x: 131.0, z: 0, label: 'ring4' },
+    { x: 132.46, z: -3.54, label: 'ring5' },
+    { x: 136, z: -5.0, label: 'ring6' },
+    { x: 139.54, z: -3.54, label: 'ring7' },
   ],
 };
 
-export function buildStagingGhostDrift({ ghost, bandstandSpots } = {}) {
-  const spot0 = Array.isArray(bandstandSpots) ? bandstandSpots[0] : null;
-  if (!ghost || !spot0) return null;
-  const deckY = spot0.y;
+export function buildStagingGhostDrift({ ghost, groundAt } = {}) {
+  if (!ghost || typeof groundAt !== 'function') return null;
   return {
     handle: GHOST_DRIFT_CONFIG.handle,
     group: ghost,
     speed: GHOST_DRIFT_CONFIG.speed,
-    waypoints: [
-      { x: spot0.x, y: spot0.y, z: spot0.z, linger: GHOST_DRIFT_CONFIG.lingers.spot0, label: 'spot0' },
-      ...GHOST_DRIFT_CONFIG.deckPoints.map((pt) => ({
-        x: pt.x,
-        y: deckY,
-        z: pt.z,
-        linger: GHOST_DRIFT_CONFIG.lingers[pt.label],
-        label: pt.label,
-      })),
-    ],
+    waypoints: GHOST_DRIFT_CONFIG.ringPoints.map((pt) => ({
+      x: pt.x,
+      y: groundAt(pt.x, pt.z),
+      z: pt.z,
+      linger: GHOST_DRIFT_CONFIG.lingers[pt.label],
+      label: pt.label,
+    })),
     targetIndex: 1,
     state: 'walking',
     lingerRemaining: 0,
