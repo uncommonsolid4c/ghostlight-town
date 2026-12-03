@@ -141,6 +141,46 @@ export function lookFirstPersonBy(state, dx, dy, sensitivity = FP_CONFIG.lookSen
 }
 
 /**
+ * Return true if the 2D movement segment intersects (or touches) any obstacle rect.
+ */
+function segmentHitsObstacle(x0, z0, x1, z1, obstacles) {
+  if (!Array.isArray(obstacles) || obstacles.length === 0) return false;
+  const dx = x1 - x0;
+  const dz = z1 - z0;
+  for (const obs of obstacles) {
+    if (!obs) continue;
+    const minX = obs.x - obs.w / 2;
+    const maxX = obs.x + obs.w / 2;
+    const minZ = obs.z - obs.d / 2;
+    const maxZ = obs.z + obs.d / 2;
+    let tMin = 0;
+    let tMax = 1;
+    if (dx === 0) {
+      if (x0 < minX || x0 > maxX) continue;
+    } else {
+      const inv = 1 / dx;
+      const t1 = (minX - x0) * inv;
+      const t2 = (maxX - x0) * inv;
+      tMin = Math.max(tMin, Math.min(t1, t2));
+      tMax = Math.min(tMax, Math.max(t1, t2));
+      if (tMin > tMax) continue;
+    }
+    if (dz === 0) {
+      if (z0 < minZ || z0 > maxZ) continue;
+    } else {
+      const inv = 1 / dz;
+      const t1 = (minZ - z0) * inv;
+      const t2 = (maxZ - z0) * inv;
+      tMin = Math.max(tMin, Math.min(t1, t2));
+      tMax = Math.min(tMax, Math.max(t1, t2));
+      if (tMin > tMax) continue;
+    }
+    return true;
+  }
+  return false;
+}
+
+/**
  * Advance first-person walking from active WASD / Arrow keys with shoreline sliding.
  */
 export function stepFirstPerson(state, keys, dt, terrainCtx = {}) {
@@ -169,7 +209,9 @@ export function stepFirstPerson(state, keys, dt, terrainCtx = {}) {
     const dx = (mx / mag) * step;
     const dz = (mz / mag) * step;
 
-    const tryFull = sampleWalkableGround(state.x + dx, state.z + dz, terrainCtx);
+    const tryFull = segmentHitsObstacle(state.x, state.z, state.x + dx, state.z + dz, terrainCtx.obstacles)
+      ? { walkable: false, y: null, zone: 'blocked' }
+      : sampleWalkableGround(state.x + dx, state.z + dz, terrainCtx);
     if (tryFull.walkable) {
       state.x += dx;
       state.z += dz;
@@ -196,7 +238,9 @@ export function stepFirstPerson(state, keys, dt, terrainCtx = {}) {
       const step = Math.min(dist, (terrainCtx.walkSpeed ?? FP_CONFIG.walkSpeed) * dt);
       const dx = (tdx / dist) * step;
       const dz = (tdz / dist) * step;
-      const tryFull = sampleWalkableGround(state.x + dx, state.z + dz, terrainCtx);
+      const tryFull = segmentHitsObstacle(state.x, state.z, state.x + dx, state.z + dz, terrainCtx.obstacles)
+        ? { walkable: false, y: null, zone: 'blocked' }
+        : sampleWalkableGround(state.x + dx, state.z + dz, terrainCtx);
       if (tryFull.walkable) {
         state.x += dx;
         state.z += dz;
