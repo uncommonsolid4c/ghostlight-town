@@ -697,7 +697,7 @@ test('README.md ## Status Town API bullet matches town.json live flag and dev_ba
 test('README.md ## Status per-file counts match live test counts; 4 suites unlisted (live-proxy x2, test.mjs, real-brain)', () => {
   const statusSec = getSection(readmeMd, 'Status');
   const pairs = [...statusSec.matchAll(/`([^`]+\.mjs)` (\d+)\/(\d+)/g)];
-  assert.equal(pairs.length, 66, `Expected 66 per-file pins in README.md ## Status, found ${pairs.length}`);
+  assert.equal(pairs.length, 67, `Expected 67 per-file pins in README.md ## Status, found ${pairs.length}`);
   for (const [, file, n1, n2] of pairs) {
     const full = path.join(REPO_ROOT, file);
     assert.ok(fs.existsSync(full), `README.md ## Status pins ${file} but it does not exist`);
@@ -710,7 +710,7 @@ test('README.md ## Status per-file counts match live test counts; 4 suites unlis
   const suitesMatch = runTestsSrc.match(/const TEST_SUITES = \[([\s\S]*?)\];/);
   assert.ok(suitesMatch, 'run-tests.mjs must define TEST_SUITES');
   const suites = [...suitesMatch[1].matchAll(/'([^']+\.mjs)'/g)].map((m) => m[1]);
-  assert.equal(suites.length, 70, `Expected 70 suites in run-tests.mjs, found ${suites.length}`);
+  assert.equal(suites.length, 71, `Expected 71 suites in run-tests.mjs, found ${suites.length}`);
   const listed = new Set(pairs.map((p) => p[1]));
   const unlisted = suites.filter((s) => !listed.has(s));
   assert.deepEqual(unlisted, ['town-api/test-live-proxy.mjs', 'town-api/test-live-proxy-inn.mjs', 'town-api/test.mjs', 'town-npc/test-real-brain.mjs']);
@@ -802,7 +802,7 @@ test('README.md ## Running the Tests names only node run-tests.mjs and the runne
   const suitesMatch = runnerSrc.match(/const TEST_SUITES = \[([\s\S]*?)\];/);
   assert.ok(suitesMatch, 'run-tests.mjs must define TEST_SUITES');
   const suites = [...suitesMatch[1].matchAll(/'([^']+\.mjs)'/g)].map((m) => m[1]);
-  assert.equal(suites.length, 70, `Expected 70 suites in run-tests.mjs, found ${suites.length}`);
+  assert.equal(suites.length, 71, `Expected 71 suites in run-tests.mjs, found ${suites.length}`);
 });
 
 test('README.md accuracy guard file hygiene: 61 tests, 60 unique names, 7 imports, zero banned lines', () => {
