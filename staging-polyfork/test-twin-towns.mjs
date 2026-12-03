@@ -455,6 +455,7 @@ test('Starlight camp notice board gets title plate, 4 notice strips, and sister_
   assert.equal(titlePlate.position.x, 0);
   assert.equal(titlePlate.position.y, 1.33);
   assert.equal(titlePlate.position.z, 0.031);
+  assert.equal(titlePlate.rotation.y, 0);
   assert.deepEqual(titlePlate.material.map.lines, [
     'STARLIGHT CAMP',
     'Lantern Ferry to Ghostlight Town',
@@ -462,6 +463,17 @@ test('Starlight camp notice board gets title plate, 4 notice strips, and sister_
     'Trail maps & cocoa at the lodge',
   ]);
   assert.equal(titlePlate.material.map.opts.bg, '#3b2b1d');
+
+  // (b2) Back-face map plate on the camp-facing side (z=-0.031, rotY=Math.PI), sharing the single map texture
+  const backPlate = board.getObjectByName('starlight_notice_map_back');
+  assert.ok(backPlate, 'expected starlight_notice_map_back back plate');
+  assert.deepEqual(backPlate.geometry.args, [1.2, 0.9]);
+  assert.equal(backPlate.position.x, 0);
+  assert.equal(backPlate.position.y, 1.33);
+  assert.equal(backPlate.position.z, -0.031);
+  assert.equal(backPlate.rotation.y, Math.PI);
+  assert.equal(backPlate.material.map, titlePlate.material.map);
+  assert.equal(textureCalls.filter((t) => t.lines[0] === 'STARLIGHT CAMP').length, 1);
 
   // (c) Four notice planes inside notice-1..notice-4 in NOTICE order
   const expectedHeadings = ['FERRY', 'TRAILS', 'LOGBOOK', 'COCOA'];
@@ -490,6 +502,39 @@ test('Starlight camp notice board gets title plate, 4 notice strips, and sister_
   const [obs] = SISTER_TOWN_OBSTACLES;
   assert.ok(Math.abs(board.position.x - obs.x) <= obs.w / 2);
   assert.ok(Math.abs(board.position.z - obs.z) <= obs.d / 2);
+});
+
+test('Starlight camp notice board falls back to plain #3b2b1d material on both plates when makeTextTexture is absent', () => {
+  const { FakeTHREE, FakeGroup, FakeMesh } = createFakeThree();
+  const fakeCampParts = {
+    'camp-notice-board': {
+      createAsset() {
+        const board = new FakeGroup();
+        const backing = new FakeMesh({ type: 'BoxGeometry' }, { type: 'MeshStandardMaterial' });
+        backing.name = 'board';
+        board.add(backing);
+        return board;
+      },
+    },
+  };
+
+  const sister = buildSisterTown(FakeTHREE, {
+    createTerrain: () => new FakeGroup(),
+    campParts: fakeCampParts,
+    tallPine: () => new FakeGroup(),
+    youngPine: () => new FakeGroup(),
+  });
+
+  const board = sister.group.getObjectByName('starlight_notice_board');
+  assert.ok(board, 'expected starlight_notice_board group');
+  const frontPlate = board.getObjectByName('starlight_notice_map');
+  const backPlate = board.getObjectByName('starlight_notice_map_back');
+  assert.ok(frontPlate, 'expected starlight_notice_map in fallback mode');
+  assert.ok(backPlate, 'expected starlight_notice_map_back in fallback mode');
+  assert.equal(frontPlate.material.opts.color, '#3b2b1d');
+  assert.equal(backPlate.material.opts.color, '#3b2b1d');
+  assert.equal(frontPlate.material, backPlate.material);
+  assert.equal(frontPlate.material.map, null);
 });
 
 test('Starlight string-light runs exempt all meshes from shadow casting via glow flag', () => {
