@@ -466,6 +466,11 @@ export function buildSisterTown(THREE, {
     mapPlate.name = 'starlight_notice_map';
     mapPlate.position.set(0, 1.33, 0.031);
     noticeBoard.add(mapPlate);
+    const backMapPlate = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.9), mapMat);
+    backMapPlate.name = 'starlight_notice_map_back';
+    backMapPlate.position.set(0, 1.33, -0.031);
+    backMapPlate.rotation.y = Math.PI;
+    noticeBoard.add(backMapPlate);
 
     // Heading-only strips sized to the flat upper region of each notice (above the bottom curl, inside notice-1..notice-4 so they ride the pin flutter).
     const stripGeo = new THREE.PlaneGeometry(0.12, 0.08);
