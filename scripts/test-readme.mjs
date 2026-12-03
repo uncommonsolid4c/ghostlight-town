@@ -1443,7 +1443,7 @@ test('scripts/README.md staging facts sentence and test-suites line stay verbati
   );
   assert.ok(
     readme.includes(
-      'Test suites (3, all registered in [`../run-tests.mjs`](../run-tests.mjs)):\n`test-check-live.mjs`, `test-stage-deploy.mjs`, `test-readme.mjs`.'
+      'Test suites (4, all registered in [`../run-tests.mjs`](../run-tests.mjs)):\n`test-check-handoff.mjs`, `test-check-live.mjs`, `test-stage-deploy.mjs`, `test-readme.mjs`.'
     )
   );
 });
