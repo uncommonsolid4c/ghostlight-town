@@ -102,7 +102,7 @@ import {
   buildStagingGhostDrift,
   updateStagingWander,
   getStagingNewsstandFrontPosition,
-} from './npc-wander.mjs';
+} from './npc-wander.mjs?v=2';
 import { attachPorchDeck, attachPorchTrim, attachPlotProps, MILO_PLOT_PROPS } from './cottage-props.mjs?v=41';
 import { buildInteriorRoom, setInteriorVisible, setInteriorPalette, setInteriorDressing } from './interior-room.mjs?v=34';
 import { isDoorHit, rayHitsInteriorDoor, createInteriorVisit } from './interior-visit.mjs?v=34';
@@ -1149,7 +1149,8 @@ async function init() {
   counts.bandstand = 1;
 
   // Milo's blue ghost at bandstand avatar spot 0 (deck height 0.6, rim z = 4.5),
-  // added as a child of the bandstand group so world y = groundAt(0, 0) + 0.6.
+  // added as a child of the bandstand group so world y = groundAt(0, 0) + 0.6;
+  // slice-610 re-parents it to the scene below for Starlight Camp holiday drift.
   const ghost = createConceptMiloGhost(THREE, {
     spot: bandstandBuilt.avatarSpots[0],
     includeEyeSpheres: false,
@@ -1317,8 +1318,6 @@ async function init() {
     getPlotTargetPosition,
     homePads: SEED_HOME_PADS,
   });
-  const ghostDrift = buildStagingGhostDrift({ ghost, bandstandSpots: bandstandBuilt.avatarSpots });
-  if (ghostDrift) wanderFigures.push(ghostDrift);
 
   // Build Starlight Camp vacation island across the eastern strait + Lantern Ferry
   status('Raising Starlight Camp vacation island & launching the Lantern Ferry…');
@@ -1337,6 +1336,14 @@ async function init() {
     waterY: Number.isFinite(waterY) ? waterY : -2.0, makeTextTexture: makeBandstandTextTexture,
   });
   scene.add(sisterTown.group);
+  // Slice 610: holiday placement at Starlight Camp fire ring; return to the Bandstand in a later slice.
+  bandstandBuilt.group.remove(ghost);
+  scene.add(ghost);
+  const ghostDrift = buildStagingGhostDrift({ ghost, groundAt: sisterTown.groundAt });
+  if (ghostDrift) {
+    ghost.position.set(ghostDrift.waypoints[0].x, ghostDrift.waypoints[0].y, ghostDrift.waypoints[0].z);
+    wanderFigures.push(ghostDrift);
+  }
 
   ferrySystem = buildLanternFerrySystem(THREE, {
     westGroundAt: camp.groundAt,
