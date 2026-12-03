@@ -687,3 +687,89 @@ test('stepFirstPerson preserves shoreline sliding when blocked by water', () => 
   }
   assert.ok(fp.z <= -0.5, `walker should slide north along shore (z=${fp.z})`);
 });
+
+test('stepFirstPerson swept obstacle test blocks corner-clipping step in one frame', () => {
+  const terrainCtx = {
+    westGroundAt: () => -6.0,
+    westGroundY: -6.0,
+    eastGroundAt: () => 0.5,
+    eastGroundY: -6.0,
+    waterY: -3.0,
+    ferryConfig: { z: 0, westShoreX: 28, westPierEndX: 38, eastPierEndX: 98, eastShoreX: 108 },
+    obstacles: SISTER_TOWN_OBSTACLES,
+  };
+
+  const yaw = Math.atan2(-(115.73 - 114.99), -(-5.47 - (-5.88)));
+  for (const dt of [0.1, 1 / 60]) {
+    const fp = createFirstPersonState({ x: 114.99, z: -5.88, yaw, pitch: 0 });
+    stepFirstPerson(fp, new Set(['w']), dt, terrainCtx);
+    assert.equal(fp.x, 114.99, `dt=${dt}: corner-clipping step must be blocked (x=${fp.x})`);
+    assert.equal(fp.z, -5.88, `dt=${dt}: corner-clipping step must be blocked (z=${fp.z})`);
+  }
+});
+
+test('stepFirstPerson swept obstacle test stops full D and C corner approaches at dt=0.1', () => {
+  const terrainCtx = {
+    westGroundAt: () => -6.0,
+    westGroundY: -6.0,
+    eastGroundAt: () => 0.5,
+    eastGroundY: -6.0,
+    waterY: -3.0,
+    ferryConfig: { z: 0, westShoreX: 28, westPierEndX: 38, eastPierEndX: 98, eastShoreX: 108 },
+    obstacles: SISTER_TOWN_OBSTACLES,
+  };
+
+  const cases = [
+    {
+      label: 'D south corner',
+      startX: 112,
+      startZ: -7.5,
+      yaw: Math.atan2(-(115 - 112), -(-5.87 - (-7.5))),
+    },
+    {
+      label: 'C north corner',
+      startX: 112,
+      startZ: -1.0,
+      yaw: Math.atan2(-(115 - 112), -(-2.93 - (-1.0))),
+    },
+  ];
+
+  for (const c of cases) {
+    const fp = createFirstPersonState({ x: c.startX, z: c.startZ, yaw: c.yaw, pitch: 0 });
+    for (let i = 0; i < 200; i++) {
+      stepFirstPerson(fp, new Set(['w']), 0.1, terrainCtx);
+      assert.notEqual(
+        sampleWalkableGround(fp.x, fp.z, terrainCtx).zone,
+        'blocked',
+        `${c.label}: walker entered rect at frame ${i}`,
+      );
+    }
+    assert.ok(fp.x <= 115.6, `${c.label}: walker must not pass east of board (x=${fp.x})`);
+    assert.ok(fp.x > 112, `${c.label}: walker must actually walk up to board (x=${fp.x})`);
+  }
+});
+
+test('stepFirstPerson walkTarget swept obstacle test blocks corner clip on D diagonal', () => {
+  const terrainCtx = {
+    westGroundAt: () => -6.0,
+    westGroundY: -6.0,
+    eastGroundAt: () => 0.5,
+    eastGroundY: -6.0,
+    waterY: -3.0,
+    ferryConfig: { z: 0, westShoreX: 28, westPierEndX: 38, eastPierEndX: 98, eastShoreX: 108 },
+    obstacles: SISTER_TOWN_OBSTACLES,
+  };
+
+  const fp = createFirstPersonState({ x: 112, z: -7.5, yaw: 0, pitch: 0 });
+  setFirstPersonWalkTarget(fp, 118, -3.85);
+  for (let i = 0; i < 100; i++) {
+    stepFirstPerson(fp, new Set(), 0.1, terrainCtx);
+    assert.notEqual(
+      sampleWalkableGround(fp.x, fp.z, terrainCtx).zone,
+      'blocked',
+      `tap-to-walk entered rect at frame ${i}`,
+    );
+  }
+  assert.equal(fp.walkTarget, null, 'walkTarget should clear upon swept obstacle hit');
+  assert.ok(fp.x > 112 && fp.x <= 115.6, `walker must stop before passing east of board (x=${fp.x})`);
+});
