@@ -27,6 +27,7 @@ import {
   computeFirstPersonFerryPose,
 } from './first-person.mjs';
 import { TOWN_LAYOUT } from './avatar.mjs';
+import { GHOST_DRIFT_CONFIG } from './npc-wander.mjs';
 
 test('Starlight Crossing sits cleanly across the eastern strait with non-overlapping pads', () => {
   assert.equal(SISTER_TOWN_LAYOUT.origin.x, 136);
@@ -772,4 +773,184 @@ test('stepFirstPerson walkTarget swept obstacle test blocks corner clip on D dia
   }
   assert.equal(fp.walkTarget, null, 'walkTarget should clear upon swept obstacle hit');
   assert.ok(fp.x > 112 && fp.x <= 115.6, `walker must stop before passing east of board (x=${fp.x})`);
+});
+
+test('GHOST_DRIFT_CONFIG octagonal ring chords clear campfire, all 5 camp seats, and cordwood pile inside 12x12 pad', () => {
+  const { FakeTHREE, FakeGroup } = createFakeThree();
+  const placedProps = [];
+  const campParts = new Proxy({}, {
+    get(_target, partName) {
+      return {
+        createAsset(params = {}) {
+          const grp = new FakeGroup();
+          placedProps.push({ part: String(partName), params, grp });
+          return grp;
+        },
+      };
+    },
+  });
+
+  buildSisterTown(FakeTHREE, {
+    createTerrain: () => new FakeGroup(),
+    campParts,
+    tallPine: () => new FakeGroup(),
+    youngPine: () => new FakeGroup(),
+    makeTextTexture: () => ({}),
+  });
+
+  const campfireProp = placedProps.find((p) => p.part === 'stone-ring-campfire');
+  const benches = placedProps.filter((p) => p.part === 'split-log-bench');
+  const chairs = placedProps.filter((p) => p.part === 'folding-camp-chair');
+  const cordwood = placedProps.find((p) => p.part === 'cordwood-pile');
+  assert.ok(campfireProp, 'expected stone-ring-campfire placement');
+  assert.equal(benches.length, 2, 'expected 2 split-log-bench placements');
+  assert.equal(chairs.length, 3, 'expected 3 folding-camp-chair placements');
+  assert.ok(cordwood, 'expected cordwood-pile placement');
+
+  // Verify all waypoints lie inside the 12x12 m campfire pad around SISTER_TOWN_LAYOUT.origin + campfire.
+  const pads = buildSisterTerrainPads(SISTER_TOWN_LAYOUT);
+  const campfirePad = pads[0];
+  assert.equal(campfirePad.w, 12);
+  assert.equal(campfirePad.d, 12);
+  const padWorldX = SISTER_TOWN_LAYOUT.origin.x + SISTER_TOWN_LAYOUT.campfire.x;
+  const padWorldZ = SISTER_TOWN_LAYOUT.origin.z + SISTER_TOWN_LAYOUT.campfire.z;
+  const halfPadW = campfirePad.w / 2;
+  const halfPadD = campfirePad.d / 2;
+
+  const pts = GHOST_DRIFT_CONFIG.ringPoints;
+  assert.equal(pts.length, 8);
+  for (const pt of pts) {
+    assert.ok(
+      pt.x >= padWorldX - halfPadW && pt.x <= padWorldX + halfPadW &&
+      pt.z >= padWorldZ - halfPadD && pt.z <= padWorldZ + halfPadD,
+      `${pt.label} (${pt.x}, ${pt.z}) must lie inside 12x12 campfire pad`
+    );
+  }
+
+  // Exact 2D segment-to-point and segment-to-OBB distance helpers.
+  const pointToSegmentDist = (px, pz, ax, az, bx, bz) => {
+    const dx = bx - ax;
+    const dz = bz - az;
+    const lenSq = dx * dx + dz * dz;
+    const t = lenSq > 0 ? Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / lenSq)) : 0;
+    return Math.hypot(px - (ax + t * dx), pz - (az + t * dz));
+  };
+
+  const pointToAabbDist = (px, pz, hx, hz) => {
+    const dx = Math.max(0, Math.abs(px) - hx);
+    const dz = Math.max(0, Math.abs(pz) - hz);
+    return Math.hypot(dx, dz);
+  };
+
+  const segmentIntersectsAabb = (ax, az, bx, bz, hx, hz) => {
+    let t0 = 0;
+    let t1 = 1;
+    const dx = bx - ax;
+    const dz = bz - az;
+    for (const [p, q] of [
+      [-dx, ax + hx],
+      [dx, hx - ax],
+      [-dz, az + hz],
+      [dz, hz - az],
+    ]) {
+      if (Math.abs(p) < 1e-12) {
+        if (q < 0) return false;
+      } else {
+        const r = q / p;
+        if (p < 0) {
+          if (r > t1) return false;
+          if (r > t0) t0 = r;
+        } else {
+          if (r < t0) return false;
+          if (r < t1) t1 = r;
+        }
+      }
+    }
+    return t0 <= t1;
+  };
+
+  const segmentToObbDist = (ax, az, bx, bz, cx, cz, rotY, hx, hz) => {
+    const cos = Math.cos(rotY);
+    const sin = Math.sin(rotY);
+    const toLocal = (x, z) => {
+      const rx = x - cx;
+      const rz = z - cz;
+      return [rx * cos - rz * sin, rx * sin + rz * cos];
+    };
+    const [lax, laz] = toLocal(ax, az);
+    const [lbx, lbz] = toLocal(bx, bz);
+    if (segmentIntersectsAabb(lax, laz, lbx, lbz, hx, hz)) return 0;
+    let best = Math.min(
+      pointToAabbDist(lax, laz, hx, hz),
+      pointToAabbDist(lbx, lbz, hx, hz)
+    );
+    for (const sx of [-hx, hx]) {
+      for (const sz of [-hz, hz]) {
+        best = Math.min(best, pointToSegmentDist(sx, sz, lax, laz, lbx, lbz));
+      }
+    }
+    return best;
+  };
+
+  const GHOST_RADIUS = 0.5;
+  const MARGIN = 0.1;
+  const MIN_CLEARANCE = GHOST_RADIUS + MARGIN;
+
+  const obbObstacles = [
+    ...benches.map((b, i) => ({
+      name: `split-log-bench[${i}]`,
+      cx: b.grp.position.x,
+      cz: b.grp.position.z,
+      rotY: b.grp.rotation.y,
+      hx: (b.params.length ?? 2.0) / 2,
+      hz: 0.45 / 2,
+    })),
+    ...chairs.map((c, i) => ({
+      name: `folding-camp-chair[${i}]`,
+      cx: c.grp.position.x,
+      cz: c.grp.position.z,
+      rotY: c.grp.rotation.y,
+      hx: (c.params.width ?? 0.49) / 2,
+      hz: 0.60 / 2,
+    })),
+    {
+      name: 'cordwood-pile',
+      cx: cordwood.grp.position.x,
+      cz: cordwood.grp.position.z,
+      rotY: cordwood.grp.rotation.y,
+      hx: 0.8,
+      hz: 0.6,
+    },
+  ];
+
+  let minSeatClearance = Infinity;
+  let minCampfireClearance = Infinity;
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[i];
+    const b = pts[(i + 1) % pts.length];
+    const fireDist = pointToSegmentDist(
+      campfireProp.grp.position.x,
+      campfireProp.grp.position.z,
+      a.x,
+      a.z,
+      b.x,
+      b.z
+    );
+    minCampfireClearance = Math.min(minCampfireClearance, fireDist);
+    assert.ok(
+      fireDist >= MIN_CLEARANCE,
+      `chord ${a.label}->${b.label} campfire dist ${fireDist.toFixed(3)}m < ${MIN_CLEARANCE}m`
+    );
+
+    for (const obs of obbObstacles) {
+      const d = segmentToObbDist(a.x, a.z, b.x, b.z, obs.cx, obs.cz, obs.rotY, obs.hx, obs.hz);
+      minSeatClearance = Math.min(minSeatClearance, d);
+      assert.ok(
+        d >= MIN_CLEARANCE,
+        `chord ${a.label}->${b.label} clears ${obs.name} by ${d.toFixed(3)}m < ${MIN_CLEARANCE}m`
+      );
+    }
+  }
+  assert.ok(minSeatClearance >= MIN_CLEARANCE);
+  assert.ok(minCampfireClearance >= MIN_CLEARANCE);
 });
