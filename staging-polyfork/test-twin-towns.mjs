@@ -573,3 +573,117 @@ test('Starlight string-light runs exempt all meshes from shadow casting via glow
   // (d) Control part placed in the same build does NOT get glow set
   assert.equal(controlMat.userData.glow, undefined);
 });
+
+test('stepFirstPerson stops without sliding on diagonal approach to notice board', () => {
+  const terrainCtx = {
+    westGroundAt: () => -6.0,
+    westGroundY: -6.0,
+    eastGroundAt: () => 0.5,
+    eastGroundY: -6.0,
+    waterY: -3.0,
+    ferryConfig: { z: 0, westShoreX: 28, westPierEndX: 38, eastPierEndX: 98, eastShoreX: 108 },
+    obstacles: SISTER_TOWN_OBSTACLES,
+  };
+
+  // Diagonal into board center from north-west and south-west: must stop west of rect (x < 114.4)
+  const centerCases = [
+    {
+      label: 'diagonal north-west',
+      startX: 112,
+      startZ: -2.0,
+      yaw: Math.atan2(-(115 - 112), -(-4.4 - (-2.0))),
+    },
+    {
+      label: 'diagonal south-west',
+      startX: 112,
+      startZ: -6.8,
+      yaw: Math.atan2(-(115 - 112), -(-4.4 - (-6.8))),
+    },
+  ];
+
+  for (const c of centerCases) {
+    for (const dt of [0.1, 1 / 60]) {
+      const fp = createFirstPersonState({ x: c.startX, z: c.startZ, yaw: c.yaw, pitch: 0 });
+      for (let i = 0; i < 200; i++) {
+        stepFirstPerson(fp, new Set(['w']), dt, terrainCtx);
+        assert.ok(fp.x < 114.4, `${c.label} dt=${dt}: walker entered rect at frame ${i} (x=${fp.x})`);
+      }
+      assert.ok(fp.x < 114.4, `${c.label} dt=${dt}: walker must end west of rect (x=${fp.x})`);
+      assert.ok(fp.x > 112, `${c.label} dt=${dt}: walker must actually walk up to board (x=${fp.x})`);
+    }
+  }
+
+  // Corner-aimed approaches: walker never enters rect and does not pass east of board (x <= 115.6)
+  const cornerCases = [
+    {
+      label: 'north corner',
+      startX: 112,
+      startZ: -1.0,
+      yaw: Math.atan2(-(115 - 112), -(-2.93 - (-1.0))),
+      dts: [0.1, 1 / 60],
+    },
+    {
+      label: 'south corner',
+      startX: 112,
+      startZ: -7.5,
+      yaw: Math.atan2(-(115 - 112), -(-5.87 - (-7.5))),
+      dts: [1 / 60],
+    },
+  ];
+
+  for (const c of cornerCases) {
+    for (const dt of c.dts) {
+      const fp = createFirstPersonState({ x: c.startX, z: c.startZ, yaw: c.yaw, pitch: 0 });
+      for (let i = 0; i < 200; i++) {
+        stepFirstPerson(fp, new Set(['w']), dt, terrainCtx);
+        assert.notEqual(
+          sampleWalkableGround(fp.x, fp.z, terrainCtx).zone,
+          'blocked',
+          `${c.label} dt=${dt}: walker entered rect at frame ${i}`,
+        );
+      }
+      assert.ok(fp.x <= 115.6, `${c.label} dt=${dt}: walker must not pass east of board (x=${fp.x})`);
+      assert.ok(fp.x > 112, `${c.label} dt=${dt}: walker must actually walk up to board (x=${fp.x})`);
+    }
+  }
+});
+
+test('stepFirstPerson walkTarget clears without sliding on diagonal hit to notice board', () => {
+  const terrainCtx = {
+    westGroundAt: () => -6.0,
+    westGroundY: -6.0,
+    eastGroundAt: () => 0.5,
+    eastGroundY: -6.0,
+    waterY: -3.0,
+    ferryConfig: { z: 0, westShoreX: 28, westPierEndX: 38, eastPierEndX: 98, eastShoreX: 108 },
+    obstacles: SISTER_TOWN_OBSTACLES,
+  };
+
+  const fp = createFirstPersonState({ x: 112, z: -1.0, yaw: 0, pitch: 0 });
+  setFirstPersonWalkTarget(fp, 118, -7.8);
+  for (let i = 0; i < 100; i++) {
+    stepFirstPerson(fp, new Set(), 0.05, terrainCtx);
+    assert.ok(fp.x < 114.4, `tap-to-walk entered rect at frame ${i} (x=${fp.x})`);
+  }
+  assert.equal(fp.walkTarget, null, 'walkTarget should clear upon hitting obstacle rect');
+  assert.ok(fp.x > 112 && fp.x < 114.4, `walker should stop west of board (x=${fp.x})`);
+});
+
+test('stepFirstPerson preserves shoreline sliding when blocked by water', () => {
+  const terrainCtx = {
+    westGroundAt: () => -6.0,
+    westGroundY: -6.0,
+    eastGroundAt: (x) => (x < 120 ? 0.5 : -10),
+    eastGroundY: -6.0,
+    waterY: -3.0,
+    ferryConfig: { z: 0, westShoreX: 28, westPierEndX: 38, eastPierEndX: 98, eastShoreX: 108 },
+    obstacles: SISTER_TOWN_OBSTACLES,
+  };
+
+  const fp = createFirstPersonState({ x: 118, z: 0, yaw: -Math.PI / 4, pitch: 0 });
+  for (let i = 0; i < 30; i++) {
+    stepFirstPerson(fp, new Set(['w']), 0.05, terrainCtx);
+    assert.ok(fp.x < 120, `walker crossed shoreline at frame ${i} (x=${fp.x})`);
+  }
+  assert.ok(fp.z <= -0.5, `walker should slide north along shore (z=${fp.z})`);
+});
