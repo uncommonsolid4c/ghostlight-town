@@ -174,8 +174,8 @@ export function stepFirstPerson(state, keys, dt, terrainCtx = {}) {
       state.x += dx;
       state.z += dz;
       moved = true;
-    } else {
-      // Smooth shoreline sliding on each axis
+    } else if (tryFull.zone !== 'blocked') {
+      // Smooth shoreline sliding on each axis (never slide around obstacle rects)
       const tryX = sampleWalkableGround(state.x + dx, state.z, terrainCtx);
       const tryZ = sampleWalkableGround(state.x, state.z + dz, terrainCtx);
       if (tryX.walkable) {
@@ -201,6 +201,8 @@ export function stepFirstPerson(state, keys, dt, terrainCtx = {}) {
         state.x += dx;
         state.z += dz;
         moved = true;
+      } else if (tryFull.zone === 'blocked') {
+        state.walkTarget = null;
       } else {
         const tryX = sampleWalkableGround(state.x + dx, state.z, terrainCtx);
         const tryZ = sampleWalkableGround(state.x, state.z + dz, terrainCtx);
