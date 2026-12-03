@@ -522,16 +522,16 @@ test('staging-polyfork/README.md Buildings table Bandstand ghost drift and footl
   const { GHOST_DRIFT_CONFIG } = await import('./npc-wander.mjs');
   const wanderSrc = fs.readFileSync(path.join(BUNDLE_DIR, 'npc-wander.mjs'), 'utf8');
   assert.equal(GHOST_DRIFT_CONFIG.speed, 0.35);
-  assert.deepEqual(GHOST_DRIFT_CONFIG.lingers, { spot0: 25, deck1: 8, deck2: 10, deck3: 8 });
-  assert.equal(GHOST_DRIFT_CONFIG.deckPoints.length, 3);
+  assert.deepEqual(GHOST_DRIFT_CONFIG.lingers, { ring0: 25, ring1: 8, ring2: 10, ring3: 8, ring4: 8, ring5: 10, ring6: 8, ring7: 8 });
+  assert.equal(GHOST_DRIFT_CONFIG.ringPoints.length, 8);
   assert.deepEqual(
-    GHOST_DRIFT_CONFIG.deckPoints.map((p) => p.label),
-    ['deck1', 'deck2', 'deck3']
+    GHOST_DRIFT_CONFIG.ringPoints.map((p) => p.label),
+    ['ring0', 'ring1', 'ring2', 'ring3', 'ring4', 'ring5', 'ring6', 'ring7']
   );
   assert.match(
     wanderSrc,
-    /waypoints:\s*\[\s*\{\s*x:\s*spot0\.x[^}]*label:\s*'spot0'\s*\},\s*\.\.\.GHOST_DRIFT_CONFIG\.deckPoints\.map/,
-    'buildStagingGhostDrift waypoints must start with spot0 then spread GHOST_DRIFT_CONFIG.deckPoints'
+    /waypoints:\s*GHOST_DRIFT_CONFIG\.ringPoints\.map/,
+    'buildStagingGhostDrift waypoints must map GHOST_DRIFT_CONFIG.ringPoints'
   );
 
   const bandstandSrc = fs.readFileSync(path.join(BUNDLE_DIR, 'concept-bandstand.js'), 'utf8');
@@ -543,8 +543,7 @@ test('staging-polyfork/README.md Buildings table Bandstand ghost drift and footl
     '`includeStageProps: true`',
     '`lightMiloFootlight: true`',
     '`includeEyeSpheres: false`',
-    '`spot0` + 3 deck points, 0.35 m/s',
-    'returns to `avatarSpots[0]`',
+    'Starlight Camp fire-ring holiday placement (8-point ring, 0.35 m/s, returns to `ring0`)',
     'footlight 0 stays lit',
     '`ghostlight_point_light` (#ffaa44) + footlight slot 0',
   ]) {
