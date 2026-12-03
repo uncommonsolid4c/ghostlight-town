@@ -649,17 +649,18 @@ test('PLAN.md §12.6, header, README Status, and staging-polyfork/index.html agr
 
 test('README.md ## Status per-file test tiers fall between 54 and 65 (new small suites exempt) and sum with unlisted suites to TOTAL', () => {
   const { statusLine } = readPlanHeader();
-  const totalMatch = statusLine.match(/TOTAL pass=(\d+) fail=0 skipped=3 suites=70/);
-  assert.ok(totalMatch, 'PLAN.md **Status:** must record TOTAL pass=<N> fail=0 skipped=3 suites=70');
+  const totalMatch = statusLine.match(/TOTAL pass=(\d+) fail=0 skipped=3 suites=71/);
+  assert.ok(totalMatch, 'PLAN.md **Status:** must record TOTAL pass=<N> fail=0 skipped=3 suites=71');
 
   const readmeStatus = readReadmeStatusSection();
   const pins = [...readmeStatus.matchAll(/`([^`]+\.mjs)` (\d+)\/(\d+)/g)];
-  assert.equal(pins.length, 66, 'README.md ## Status must list 66 per-file test pins');
+  assert.equal(pins.length, 67, 'README.md ## Status must list 67 per-file test pins');
   const smallExempt = new Set([
     'staging-polyfork/test-catchup.mjs',
     'town-api/test-logbook.mjs',
     'staging-polyfork/test-logbook-landing.mjs',
     'staging-polyfork/test-twin-towns.mjs',
+    'scripts/test-check-handoff.mjs',
   ]);
   const counts = pins
     .filter((m) => !smallExempt.has(m[1]))
@@ -694,7 +695,7 @@ test('run-tests.mjs summary parser matches node --test pass/fail/skipped output 
   assert.ok(runTestsSrc.includes('TOTAL pass=${totalPass} fail=${totalFail} skipped=${totalSkipped} suites=${suites.length}'), 'run-tests.mjs must print TOTAL pass=... fail=... skipped=... suites=...');
 
   const { statusLine } = readPlanHeader();
-  assert.match(statusLine, /`run-tests\.mjs` TOTAL pass=\d+ fail=0 skipped=3 suites=70/, 'PLAN.md **Status:** must record run-tests.mjs TOTAL line');
+  assert.match(statusLine, /`run-tests\.mjs` TOTAL pass=\d+ fail=0 skipped=3 suites=71/, 'PLAN.md **Status:** must record run-tests.mjs TOTAL line');
 });
 
 test('README.md named-list pins match actual top-level test counts', () => {
@@ -814,7 +815,7 @@ test('test-plan-body.mjs and test-plan-sections-9-12.mjs live top-level test cou
 test('README.md named-list pins are 63 unique existing files with equal counts, TOTAL after the last pin', () => {
   const readmeStatus = readReadmeStatusSection();
   const pins = [...readmeStatus.matchAll(/`([^`]+\.mjs)` (\d+)\/(\d+)/g)];
-  assert.equal(pins.length, 66, 'README.md ## Status must contain exactly 66 per-file test-count pins');
+  assert.equal(pins.length, 67, 'README.md ## Status must contain exactly 67 per-file test-count pins');
   const files = pins.map((p) => p[1]);
   assert.equal(new Set(files).size, files.length, 'README.md ## Status pins must name each file once');
   for (const file of files) {
