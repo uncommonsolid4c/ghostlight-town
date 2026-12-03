@@ -342,26 +342,40 @@ test('staging.js wires attachNpcAnimation, updateStagingWander, and removes stan
   const presenceBody = src.slice(presenceStart, presenceEnd);
   assert.equal(presenceBody.includes('standIn.group.visible'), false, 'applyStagingPresence must not touch standIn.group.visible');
   assert.equal(presenceBody.includes('standIn.group.position'), false, 'applyStagingPresence must not touch standIn.group.position');
+
+  const ghostDriftCalls = src.match(/buildStagingGhostDrift\(/g) || [];
+  assert.equal(ghostDriftCalls.length, 1, 'staging.js must have exactly ONE buildStagingGhostDrift( call site');
+  const ghostBuildIdx = src.indexOf('buildStagingGhostDrift(');
+  const ghostPosStmt = 'ghost.position.set(ghostDrift.waypoints[0].x, ghostDrift.waypoints[0].y, ghostDrift.waypoints[0].z)';
+  const ghostPosIdx = src.indexOf(ghostPosStmt);
+  assert.ok(ghostPosIdx !== -1, 'staging.js must position ghost at ghostDrift.waypoints[0]');
+  assert.ok(ghostPosIdx > ghostBuildIdx, 'ghost.position.set must appear after buildStagingGhostDrift');
+  assert.ok(ghostPosIdx < loopIdx, 'ghost.position.set must appear before the render loop');
 });
 
-test('GHOST_DRIFT_CONFIG pins live Milo ghost drift speed, lingers, and deck points', () => {
+test('GHOST_DRIFT_CONFIG pins live Milo ghost drift speed, lingers, and camp ring points', () => {
   assert.deepEqual(GHOST_DRIFT_CONFIG, {
     handle: 'milo',
     speed: 0.35,
-    lingers: { spot0: 25, deck1: 8, deck2: 10, deck3: 8 },
-    deckPoints: [
-      { x: -2.2, z: 1.6, label: 'deck1' },
-      { x: 0.4, z: -2.4, label: 'deck2' },
-      { x: 2.3, z: 1.4, label: 'deck3' },
+    lingers: { ring0: 25, ring1: 8, ring2: 10, ring3: 8, ring4: 8, ring5: 10, ring6: 8, ring7: 8 },
+    ringPoints: [
+      { x: 141.0, z: 0, label: 'ring0' },
+      { x: 139.54, z: 3.54, label: 'ring1' },
+      { x: 136, z: 5.0, label: 'ring2' },
+      { x: 132.46, z: 3.54, label: 'ring3' },
+      { x: 131.0, z: 0, label: 'ring4' },
+      { x: 132.46, z: -3.54, label: 'ring5' },
+      { x: 136, z: -5.0, label: 'ring6' },
+      { x: 139.54, z: -3.54, label: 'ring7' },
     ],
   });
 });
 
-test('buildStagingGhostDrift derives deck y from spot0.y, omits rotY/standIn, and returns null when inputs are missing', () => {
-  const ghost = makeFakeGroup(0, 0.75, 3.8);
-  const spots = makeFakeBandstandSpots().map((s, idx) => (idx === 0 ? { ...s, y: 0.75 } : s));
+test('buildStagingGhostDrift derives waypoint y from groundAt(x, z), omits rotY/standIn, and returns null when inputs are missing', () => {
+  const groundAt = (x, z) => +(1.0 + (x - 136) * 0.05 + z * 0.02).toFixed(4);
+  const ghost = makeFakeGroup(141.0, groundAt(141.0, 0), 0);
 
-  const fig = buildStagingGhostDrift({ ghost, bandstandSpots: spots });
+  const fig = buildStagingGhostDrift({ ghost, groundAt });
   assert.ok(fig);
   assert.equal(fig.handle, 'milo');
   assert.equal(fig.group, ghost);
@@ -373,61 +387,66 @@ test('buildStagingGhostDrift derives deck y from spot0.y, omits rotY/standIn, an
   assert.equal('standIn' in fig, false);
 
   assert.deepEqual(fig.waypoints, [
-    { x: spots[0].x, y: 0.75, z: spots[0].z, linger: 25, label: 'spot0' },
-    { x: -2.2, y: 0.75, z: 1.6, linger: 8, label: 'deck1' },
-    { x: 0.4, y: 0.75, z: -2.4, linger: 10, label: 'deck2' },
-    { x: 2.3, y: 0.75, z: 1.4, linger: 8, label: 'deck3' },
+    { x: 141.0, y: groundAt(141.0, 0), z: 0, linger: 25, label: 'ring0' },
+    { x: 139.54, y: groundAt(139.54, 3.54), z: 3.54, linger: 8, label: 'ring1' },
+    { x: 136, y: groundAt(136, 5.0), z: 5.0, linger: 10, label: 'ring2' },
+    { x: 132.46, y: groundAt(132.46, 3.54), z: 3.54, linger: 8, label: 'ring3' },
+    { x: 131.0, y: groundAt(131.0, 0), z: 0, linger: 8, label: 'ring4' },
+    { x: 132.46, y: groundAt(132.46, -3.54), z: -3.54, linger: 10, label: 'ring5' },
+    { x: 136, y: groundAt(136, -5.0), z: -5.0, linger: 8, label: 'ring6' },
+    { x: 139.54, y: groundAt(139.54, -3.54), z: -3.54, linger: 8, label: 'ring7' },
   ]);
   for (const wp of fig.waypoints) {
     assert.equal('rotY' in wp, false, `waypoint ${wp.label} must not define rotY`);
   }
 
   assert.equal(buildStagingGhostDrift(), null);
-  assert.equal(buildStagingGhostDrift({ ghost: null, bandstandSpots: spots }), null);
-  assert.equal(buildStagingGhostDrift({ ghost, bandstandSpots: [] }), null);
-  assert.equal(buildStagingGhostDrift({ ghost, bandstandSpots: null }), null);
+  assert.equal(buildStagingGhostDrift({ ghost: null, groundAt }), null);
+  assert.equal(buildStagingGhostDrift({ ghost, groundAt: null }), null);
+  assert.equal(buildStagingGhostDrift({ ghost }), null);
 });
 
 test('updateStagingWander steps ghost drift through a full cycle without standIn and ignores dt <= 0', () => {
-  const spots = makeFakeBandstandSpots();
-  const spot0 = spots[0];
-  const ghost = makeFakeGroup(spot0.x, spot0.y, spot0.z, spot0.rotY);
-  const fig = buildStagingGhostDrift({ ghost, bandstandSpots: spots });
+  const groundAt = () => 1.25;
+  const ring0 = GHOST_DRIFT_CONFIG.ringPoints[0];
+  const ring1 = GHOST_DRIFT_CONFIG.ringPoints[1];
+  const ghost = makeFakeGroup(ring0.x, groundAt(ring0.x, ring0.z), ring0.z, 0);
+  const fig = buildStagingGhostDrift({ ghost, groundAt });
 
   // dt <= 0 or non-finite is a no-op
   updateStagingWander([fig], 0, new Map());
   updateStagingWander([fig], -0.5, new Map());
   updateStagingWander([fig], Number.NaN, new Map());
-  assert.equal(ghost.position.x, spot0.x);
-  assert.equal(ghost.position.z, spot0.z);
+  assert.equal(ghost.position.x, ring0.x);
+  assert.equal(ghost.position.z, ring0.z);
   assert.equal(fig.targetIndex, 1);
 
-  // Step 1.0 s toward deck1 (-2.2, 1.6) at speed 0.35
-  const startDx = -2.2 - spot0.x;
-  const startDz = 1.6 - spot0.z;
+  // Step 1.0 s toward ring1 (139.54, 3.54) at speed 0.35
+  const startDx = ring1.x - ring0.x;
+  const startDz = ring1.z - ring0.z;
   const startDist = Math.hypot(startDx, startDz);
   updateStagingWander([fig], 1.0, new Map());
-  const moved = Math.hypot(ghost.position.x - spot0.x, ghost.position.z - spot0.z);
+  const moved = Math.hypot(ghost.position.x - ring0.x, ghost.position.z - ring0.z);
   assert.ok(Math.abs(moved - 0.35) < 1e-6);
-  assert.equal(ghost.position.y, spot0.y);
+  assert.equal(ghost.position.y, 1.25);
   const expectedHeading = Math.atan2(startDx, startDz);
   assert.ok(Math.abs(ghost.rotation.y - expectedHeading) < 1e-6);
   assert.equal(fig.state, 'walking');
 
-  // Arrive at deck1, linger 8s, then advance through deck2 -> deck3 -> spot0 -> deck1
-  const remainingToDeck1 = startDist - 0.35;
-  updateStagingWander([fig], remainingToDeck1 / 0.35 + 0.01, new Map());
+  // Arrive at ring1, linger 8s, then advance through ring2..ring7 -> ring0 -> ring1
+  const remainingToRing1 = startDist - 0.35;
+  updateStagingWander([fig], remainingToRing1 / 0.35 + 0.01, new Map());
   assert.equal(fig.state, 'lingering');
   assert.equal(fig.lingerRemaining, 8);
-  assert.equal(ghost.position.x, -2.2);
-  assert.equal(ghost.position.z, 1.6);
+  assert.equal(ghost.position.x, ring1.x);
+  assert.equal(ghost.position.z, ring1.z);
 
   updateStagingWander([fig], 8.0, new Map());
   assert.equal(fig.state, 'walking');
   assert.equal(fig.targetIndex, 2);
 
-  // Advance through deck2 (linger 10), deck3 (linger 8), and back to spot0 (linger 25)
-  for (const [expectedIdx, expectedLinger] of [[2, 10], [3, 8], [0, 25]]) {
+  // Advance through ring2..ring7 and back to ring0 (linger 25)
+  for (const [expectedIdx, expectedLinger] of [[2, 10], [3, 8], [4, 8], [5, 10], [6, 8], [7, 8], [0, 25]]) {
     assert.equal(fig.targetIndex, expectedIdx);
     const wp = fig.waypoints[expectedIdx];
     const d = Math.hypot(wp.x - ghost.position.x, wp.y - ghost.position.y, wp.z - ghost.position.z);
@@ -442,10 +461,10 @@ test('updateStagingWander steps ghost drift through a full cycle without standIn
   assert.equal(fig.targetIndex, 1);
 });
 
-test('updateStagingWander yields ghost drift when milo is in liveAvatars and restores at spot0', () => {
-  const spots = makeFakeBandstandSpots();
-  const ghost = makeFakeGroup(-1.0, 0.6, 2.0, 0.5);
-  const fig = buildStagingGhostDrift({ ghost, bandstandSpots: spots });
+test('updateStagingWander yields ghost drift when milo is in liveAvatars and restores at ring0', () => {
+  const groundAt = (x, z) => (x === 141.0 && z === 0 ? 1.4 : 1.0);
+  const ghost = makeFakeGroup(136, 1.0, 2.0, 0.5);
+  const fig = buildStagingGhostDrift({ ghost, groundAt });
   fig.targetIndex = 2;
   fig.state = 'lingering';
   fig.lingerRemaining = 4;
@@ -454,35 +473,41 @@ test('updateStagingWander yields ghost drift when milo is in liveAvatars and res
   updateStagingWander([fig], 0.5, liveAvatars);
   assert.equal(ghost.visible, false);
   assert.equal(fig.yielded, true);
-  assert.equal(ghost.position.x, -1.0);
+  assert.equal(ghost.position.x, 136);
   assert.equal(ghost.position.z, 2.0);
 
   liveAvatars.delete('milo');
   updateStagingWander([fig], 0.5, liveAvatars);
   assert.equal(ghost.visible, true);
   assert.equal(fig.yielded, false);
-  assert.equal(ghost.position.x, spots[0].x);
-  assert.equal(ghost.position.y, spots[0].y);
-  assert.equal(ghost.position.z, spots[0].z);
+  assert.equal(ghost.position.x, 141.0);
+  assert.equal(ghost.position.y, 1.4);
+  assert.equal(ghost.position.z, 0);
   assert.equal(fig.targetIndex, 1);
   assert.equal(fig.state, 'walking');
   assert.equal(fig.lingerRemaining, 0);
 });
 
-test('staging.js wires buildStagingGhostDrift into wanderFigures while keeping ghost creation unchanged', () => {
+test('staging.js wires buildStagingGhostDrift into wanderFigures after sisterTown while keeping ghost creation unchanged', () => {
   const src = fs.readFileSync(path.join(__dirname, 'staging.js'), 'utf8');
   const importIdx = src.indexOf('buildStagingGhostDrift,');
   const ghostCreateIdx = src.indexOf('const ghost = createConceptMiloGhost(THREE, {');
   const ghostAddIdx = src.indexOf('bandstandBuilt.group.add(ghost);');
   const buildWanderIdx = src.indexOf('const wanderFigures = buildStagingWanderFigures({');
-  const buildGhostIdx = src.indexOf('const ghostDrift = buildStagingGhostDrift({ ghost, bandstandSpots: bandstandBuilt.avatarSpots });');
-  const pushGhostIdx = src.indexOf('if (ghostDrift) wanderFigures.push(ghostDrift);');
+  const sisterTownIdx = src.indexOf('sisterTown = buildSisterTown(');
+  const reparentRemoveIdx = src.indexOf('bandstandBuilt.group.remove(ghost);');
+  const reparentAddIdx = src.indexOf('scene.add(ghost);');
+  const buildGhostIdx = src.indexOf('const ghostDrift = buildStagingGhostDrift({ ghost, groundAt: sisterTown.groundAt });');
+  const pushGhostIdx = src.indexOf('wanderFigures.push(ghostDrift);');
 
   assert.ok(importIdx !== -1, 'staging.js must import buildStagingGhostDrift');
   assert.ok(ghostCreateIdx !== -1, 'staging.js must keep createConceptMiloGhost call');
   assert.ok(ghostAddIdx > ghostCreateIdx, 'staging.js must keep bandstandBuilt.group.add(ghost)');
   assert.ok(buildWanderIdx !== -1, 'staging.js must build wanderFigures');
-  assert.ok(buildGhostIdx > buildWanderIdx, 'buildStagingGhostDrift must be called after buildStagingWanderFigures');
+  assert.ok(sisterTownIdx > buildWanderIdx, 'sisterTown must be built after wanderFigures');
+  assert.ok(reparentRemoveIdx > sisterTownIdx, 'ghost must be removed from bandstandBuilt.group after sisterTown');
+  assert.ok(reparentAddIdx > reparentRemoveIdx, 'ghost must be added to scene after removal');
+  assert.ok(buildGhostIdx > reparentAddIdx, 'buildStagingGhostDrift must be called with sisterTown.groundAt after re-parenting');
   assert.ok(pushGhostIdx > buildGhostIdx, 'ghostDrift must be pushed into wanderFigures');
 });
 
@@ -686,9 +711,9 @@ test('updateStagingWander guards: non-array figures, missing liveAvatars, .has-l
 });
 
 test('Ghost yield restore keeps rotation when the home waypoint has no rotY', () => {
-  const spots = makeFakeBandstandSpots();
-  const ghost = makeFakeGroup(-1.0, 0.6, 2.0, 0.5);
-  const fig = buildStagingGhostDrift({ ghost, bandstandSpots: spots });
+  const groundAt = () => 0.6;
+  const ghost = makeFakeGroup(136, 0.6, 2.0, 0.5);
+  const fig = buildStagingGhostDrift({ ghost, groundAt });
   fig.targetIndex = 2;
   fig.state = 'lingering';
   fig.lingerRemaining = 4;
@@ -702,9 +727,9 @@ test('Ghost yield restore keeps rotation when the home waypoint has no rotY', ()
   updateStagingWander([fig], 0.5, liveAvatars);
   assert.equal(ghost.visible, true);
   assert.equal(ghost.rotation.y, 0.5);
-  assert.equal(ghost.position.x, spots[0].x);
+  assert.equal(ghost.position.x, 141.0);
   assert.equal(ghost.position.y, 0.6);
-  assert.equal(ghost.position.z, spots[0].z);
+  assert.equal(ghost.position.z, 0);
   assert.equal(fig.targetIndex, 1);
   assert.equal(fig.state, 'walking');
   assert.equal(fig.lingerRemaining, 0);
@@ -1218,7 +1243,7 @@ test('linger sums per NPC, longest-linger label, and ghost drift total', () => {
   assert.deepEqual(longestLabels, { wick: 'bandstand', maren: 'bandstand', tomas: 'newsstand' });
 
   const ghostTotal = Object.values(GHOST_DRIFT_CONFIG.lingers).reduce((a, b) => a + b, 0);
-  assert.equal(ghostTotal, 51);
+  assert.equal(ghostTotal, 85);
 });
 
 test('lingering seed figure yields to live presence, then restores at home', () => {
@@ -1318,20 +1343,26 @@ test('locomotion call accounting across walk, arrive, linger, and advance', () =
   assert.ok(Math.abs(group.position.x - 0.5) < 1e-9);
 });
 
-test('buildStagingGhostDrift: non-array bandstandSpots return null; length-1 array works', () => {
-  const ghost = makeFakeGroup(0, 0.6, 3.8);
-  assert.equal(buildStagingGhostDrift({ ghost, bandstandSpots: {} }), null);
-  assert.equal(buildStagingGhostDrift({ ghost, bandstandSpots: 'spots' }), null);
-  assert.equal(buildStagingGhostDrift({ ghost, bandstandSpots: 5 }), null);
+test('buildStagingGhostDrift: non-function groundAt returns null; per-waypoint groundAt(x, z) works', () => {
+  const ghost = makeFakeGroup(141.0, 0.6, 0);
+  assert.equal(buildStagingGhostDrift({ ghost, groundAt: {} }), null);
+  assert.equal(buildStagingGhostDrift({ ghost, groundAt: 'groundAt' }), null);
+  assert.equal(buildStagingGhostDrift({ ghost, groundAt: 5 }), null);
 
   const fig = buildStagingGhostDrift({
     ghost,
-    bandstandSpots: [{ x: 1, y: 0.75, z: 2, rotY: 0.5 }],
+    groundAt: (x, z) => +(x * 0.01 + z * 0.02).toFixed(4),
   });
   assert.ok(fig);
-  assert.equal(fig.waypoints.length, 4);
-  assert.deepEqual(fig.waypoints[0], { x: 1, y: 0.75, z: 2, linger: 25, label: 'spot0' });
-  assert.ok(fig.waypoints.every((wp) => wp.y === 0.75));
+  assert.equal(fig.waypoints.length, 8);
+  assert.deepEqual(fig.waypoints[0], { x: 141.0, y: 1.41, z: 0, linger: 25, label: 'ring0' });
+  assert.equal(fig.waypoints[1].y, 1.4662);
+  assert.equal(fig.waypoints[2].y, 1.46);
+  assert.equal(fig.waypoints[3].y, 1.3954);
+  assert.equal(fig.waypoints[4].y, 1.31);
+  assert.equal(fig.waypoints[5].y, 1.2538);
+  assert.equal(fig.waypoints[6].y, 1.26);
+  assert.equal(fig.waypoints[7].y, 1.3246);
 });
 
 test('buildStagingWanderFigures throws TypeError on a missing plot or missing bandstand spot', () => {
@@ -1584,30 +1615,26 @@ test('buildStagingWanderFigures with flat ground: waypoint heights are 0.25 / 0.
 });
 
 test('Ghost drift loop: leg distances, travel time, and full cycle with lingers', () => {
-  const spots = makeFakeBandstandSpots();
-  const spot0 = spots[0];
-  assert.deepEqual({ x: spot0.x, z: spot0.z }, { x: 0, z: 3.8 });
   const pts = [
-    { x: spot0.x, z: spot0.z },
-    ...GHOST_DRIFT_CONFIG.deckPoints,
-    { x: spot0.x, z: spot0.z },
+    ...GHOST_DRIFT_CONFIG.ringPoints,
+    GHOST_DRIFT_CONFIG.ringPoints[0],
   ];
   const legs = [];
   for (let i = 0; i < pts.length - 1; i += 1) {
     legs.push(Math.hypot(pts[i + 1].x - pts[i].x, pts[i + 1].z - pts[i].z));
   }
-  const expectedLegs = [3.1112698372208092, 4.7707441767506253, 4.2485291572496005, 3.3241540277189325];
-  assert.equal(legs.length, 4);
+  const expectedLeg = Math.hypot(1.46, 3.54);
+  assert.equal(legs.length, 8);
   for (let i = 0; i < legs.length; i += 1) {
-    assert.ok(Math.abs(legs[i] - expectedLegs[i]) < 1e-9, `leg ${i} must match ${expectedLegs[i]}`);
+    assert.ok(Math.abs(legs[i] - expectedLeg) < 1e-9, `leg ${i} must match ${expectedLeg}`);
   }
   const totalDist = legs.reduce((a, b) => a + b, 0);
-  assert.ok(Math.abs(totalDist - 15.454697198939968) < 1e-9);
+  assert.ok(Math.abs(totalDist - expectedLeg * 8) < 1e-9);
   const travelTime = totalDist / GHOST_DRIFT_CONFIG.speed;
-  assert.ok(Math.abs(travelTime - 44.156277711257054) < 1e-9);
+  assert.ok(Math.abs(travelTime - (expectedLeg * 8) / 0.35) < 1e-9);
   const lingerTotal = Object.values(GHOST_DRIFT_CONFIG.lingers).reduce((a, b) => a + b, 0);
-  assert.equal(lingerTotal, 51);
-  assert.ok(Math.abs(travelTime + lingerTotal - 95.156277711257047) < 1e-9);
+  assert.equal(lingerTotal, 85);
+  assert.ok(Math.abs(travelTime + lingerTotal - ((expectedLeg * 8) / 0.35 + 85)) < 1e-9);
 });
 
 test('Linger partial countdown: dt below remaining stays lingering with no movement or call', () => {
