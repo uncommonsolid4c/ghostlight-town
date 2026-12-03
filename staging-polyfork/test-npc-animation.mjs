@@ -1106,7 +1106,7 @@ test('Slice 476 G9: shared anim updates once per entry and fail-then-succeed has
 test('Slice 476 G10: ghost drift wiring, CLIP_NAMES order, and identical track key order', () => {
   const stagingSrc = fs.readFileSync(path.join(__dirname, 'staging.js'), 'utf8');
   assert.ok(stagingSrc.includes('buildStagingGhostDrift,'));
-  assert.ok(stagingSrc.includes("} from './npc-wander.mjs';"));
+  assert.ok(stagingSrc.includes("} from './npc-wander.mjs?v=2';"));
   assert.ok(stagingSrc.includes('wanderFigures.push(ghostDrift)'));
 
   const clipsSrc = fs.readFileSync(path.join(__dirname, 'kit-medieval', '_internal', 'clips.mjs'), 'utf8');
