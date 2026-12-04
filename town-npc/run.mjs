@@ -194,7 +194,7 @@ function defaultBrain(prompt) {
   });
 }
 
-function formatMemoryEntry(dateStr, text) {
+export function formatMemoryEntry(dateStr, text) {
   const prefix = `${dateStr}: `;
   const clean = text.replace(/\s+/g, ' ').trim();
   const maxBody = MEMORY_LINE_MAX_CHARS - prefix.length;
