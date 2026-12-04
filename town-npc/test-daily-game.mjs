@@ -12,7 +12,7 @@ import { createTownServer } from '../town-api/server.mjs';
 import { GhostlightClient, generateKeypair, signRequest } from '../town-api/ghostlight-client.mjs';
 import { ensureKeypair } from './keygen.mjs';
 import { checkHonesty, MAX_SAY_LEN } from './honesty.mjs';
-import { runTurn } from './run.mjs';
+import { runTurn, formatMemoryEntry } from './run.mjs';
 import { localDateString } from './stepback.mjs';
 import { CHARACTERS } from './characters.mjs';
 import {
@@ -712,7 +712,7 @@ test('runTurn integration: game post lights the host footlight and records the l
     );
 
     const memory = fs.readFileSync(path.join(env.stateDir, host, 'memory.md'), 'utf8');
-    assert.equal(memory.includes(gameLine), true);
+    assert.equal(memory.includes(formatMemoryEntry(localDateString(now), gameLine)), true);
   } finally {
     await env.close();
   }
@@ -1096,7 +1096,7 @@ test('runTurn integration: game-post line has reply_to null and role npc; memory
       .readFileSync(path.join(env.stateDir, host, 'memory.md'), 'utf8')
       .split('\n')
       .filter(Boolean);
-    const memLine = memoryLines.find((l) => l.includes(gameLine));
+    const memLine = memoryLines.find((l) => l === formatMemoryEntry(localDateString(now), gameLine));
     assert.ok(memLine);
     assert.equal(memLine.startsWith(`${localDateString(now)}: `), true);
     assert.ok(memLine.length <= 140);
@@ -1724,7 +1724,7 @@ test('npcState exact shape and memory.md exact content after game post', async (
 
     assert.equal(
       fs.readFileSync(path.join(env.stateDir, host, 'memory.md'), 'utf8'),
-      `${localDateString(now)}: ${gameLine}\n`
+      `${formatMemoryEntry(localDateString(now), gameLine)}\n`
     );
 
     const stateAfter = await (await fetch(`${env.baseUrl}/api/town/state`)).json();
@@ -2086,7 +2086,7 @@ test('Slice 479 G8: game post appends to pre-existing memory with or without tra
       const memory = fs.readFileSync(path.join(hostDir, 'memory.md'), 'utf8');
       assert.equal(
         memory,
-        `2026-11-20: An older evening by the steps.\n${localDateString(now)}: ${gameLine}\n`
+        `2026-11-20: An older evening by the steps.\n${formatMemoryEntry(localDateString(now), gameLine)}\n`
       );
     } finally {
       await env.close();
