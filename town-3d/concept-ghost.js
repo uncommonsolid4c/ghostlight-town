@@ -668,6 +668,12 @@ export function createConceptMiloGhost(THREE, options = {}) {
     opacity: 0.85,
     roughness: 0.55,
     flatShading: true,
+    // Self-lit glow (2026-12-11, Werther's render-vs-actual catch): without
+    // emissive the sheet read dark grey at night while the unlit face decal
+    // stayed bright. Emissive ice-blue makes the ghost its own lantern,
+    // matching the concept render.
+    emissive: GHOST_PALETTE.iceBlue,
+    emissiveIntensity: 0.55,
   });
 
   // 1. Rounded low-poly dome (`ghost_dome`)
