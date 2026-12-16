@@ -321,7 +321,7 @@ test('createAvatarCapsule defaults, unknown role fallback, geometry, and negativ
     const head = def.children[1];
     assert.equal(head.geometry.kind, 'sphere');
     assert.deepEqual(head.geometry.args, [0.5, 16, 12]);
-    assert.equal(head.position.y, 0.988);
+    assert.equal(head.position.y, 0.99);
 
     const sprite = def.children[6];
     assert.equal(def.userData.nametagSprite, sprite);
@@ -575,7 +575,7 @@ test('createAvatarCapsule badge texture draws bg, border, and centered badge tex
   withRecordingDocument((calls) => {
     createAvatarCapsule(THREE, { handle: 'wick', role: 'npc' });
     assert.deepEqual(calls, [
-      ['fillRect', '#fbf3df', 0, 0, 256, 256],
+      ['fillRect', '#fbf3df', 0, 0, 512, 512],
       ['fillRect', '#161b28', 0, 0, 384, 96],
       ['strokeRect', '#ffbe55', 8, 8, 8, 368, 80],
       ['fillText', 'bold 30px monospace', '#ffbe55', '[NPC] wick', 192, 48],
@@ -964,7 +964,7 @@ test('createAvatarCapsule muse badge texture draws bg, border, and centered badg
   withRecordingDocument((calls) => {
     createAvatarCapsule(THREE, { handle: 'sol' });
     assert.deepEqual(calls, [
-      ['fillRect', '#fbf3df', 0, 0, 256, 256],
+      ['fillRect', '#fbf3df', 0, 0, 512, 512],
       ['fillRect', '#161b28', 0, 0, 384, 96],
       ['strokeRect', '#9be0ff', 8, 8, 8, 368, 80],
       ['fillText', 'bold 30px monospace', '#9be0ff', '[MUSE] sol', 192, 48],
@@ -1094,8 +1094,8 @@ test('createAvatarCapsule child positions, userData key order, and long-handle b
     });
     assert.equal(av.children[0].position.x, 0);
     assert.equal(av.children[0].position.y, 0.72);
-    assert.equal(av.children[1].position.y, 0.988);
-    assert.equal(av.children[1].position.z, 0.16);
+    assert.equal(av.children[1].position.y, 0.99);
+    assert.equal(av.children[1].position.z, 0.245);
     assert.equal(av.children[6].position.y, 2.05);
     assert.deepEqual(Object.keys(av.userData), ['handle', 'role', 'nametagLift', 'parts', 'walkPhase', 'walkAmount', 'nametagSprite']);
     assert.equal(av.name, 'avatar_a-very-long-handle-name-that-keeps-going');
@@ -1251,8 +1251,8 @@ test('avatar.mjs header comment lines are exact', () => {
     '//   - makeTextTexture (lines 235-265)',
     '//   - createAvatarCapsule + animateAvatarWalk (slice 617 Muse pear avatar)',
     '//   - SEED_HOME_PADS (line 1806)',
-    '//   - getPlotTargetPosition (lines 2134-2146)',
-    '//   - pickBandstandSpot (lines 2148-2174)',
+    '//   - getPlotTargetPosition (lines 2140-2152)',
+    '//   - pickBandstandSpot (lines 2154-2180)',
     '// Keep in step with town-3d/town.js; no THREE import (passed in), no top-level document access.',
   ]);
 });
@@ -1423,7 +1423,7 @@ test('createAvatarCapsule two capsules stay independent with headless badge text
   assert.equal(a.children[0].position.x, 0);
   assert.equal(a.children[0].position.z, 0);
   assert.equal(a.children[1].position.x, 0);
-  assert.equal(a.children[1].position.z, 0.16);
+  assert.equal(a.children[1].position.z, 0.245);
   assert.equal(a.userData.nametagSprite.material.map.canvas.width, 384);
   assert.equal(a.userData.nametagSprite.material.map.canvas.height, 96);
   assert.equal(a.userData.nametagSprite.material.map.needsUpdate, true);
