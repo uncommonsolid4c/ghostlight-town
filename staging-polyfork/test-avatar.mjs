@@ -154,14 +154,14 @@ test('createAvatarCapsule builds npc and muse capsules with role colors, nametag
     assert.equal(npc.name, 'avatar_wick');
     assert.equal(npc.userData.role, 'npc');
     assert.equal(npc.children[0].material.color, '#d49a45');
-    assert.equal(npc.children[1].material.color, '#f2dcc4');
+    assert.equal(npc.children[1].material.color, '#fbf3df');
     assert.equal(npc.userData.nametagSprite.position.y, 2.3);
 
     const muse = createAvatarCapsule(THREE, { handle: 'lampmoth', role: 'muse', nametagLift: 0 });
     assert.equal(muse.name, 'avatar_lampmoth');
     assert.equal(muse.userData.role, 'muse');
     assert.equal(muse.children[0].material.color, '#6cb4d8');
-    assert.equal(muse.children[1].material.color, '#f2dcc4');
+    assert.equal(muse.children[1].material.color, '#fbf3df');
     assert.equal(muse.userData.nametagSprite.position.y, 1.8);
 
     assert.deepEqual(
@@ -314,16 +314,16 @@ test('createAvatarCapsule defaults, unknown role fallback, geometry, and negativ
     assert.equal(def.children[0].material.color, '#6cb4d8');
 
     const body = def.children[0];
-    assert.equal(body.geometry.kind, 'cylinder');
-    assert.deepEqual(body.geometry.args, [0.28, 0.32, 1.0, 8]);
-    assert.equal(body.position.y, 0.5);
+    assert.equal(body.geometry.kind, 'sphere');
+    assert.deepEqual(body.geometry.args, [0.394, 16, 12]);
+    assert.equal(body.position.y, 0.72);
 
     const head = def.children[1];
     assert.equal(head.geometry.kind, 'sphere');
-    assert.deepEqual(head.geometry.args, [0.24, 8, 6]);
-    assert.equal(head.position.y, 1.2);
+    assert.deepEqual(head.geometry.args, [0.5, 16, 12]);
+    assert.equal(head.position.y, 0.988);
 
-    const sprite = def.children[2];
+    const sprite = def.children[6];
     assert.equal(def.userData.nametagSprite, sprite);
     assert.equal(sprite.name, 'nametag_sprite');
     assert.equal(sprite.scale.x, 1.5);
@@ -560,10 +560,10 @@ test('TOWN_LAYOUT all eight plot coordinates match the angle formula', () => {
 test('createAvatarCapsule structure, roughness, and texture flags', () => {
   const THREE = createFakeTHREE();
   const capsule = createAvatarCapsule(THREE, { handle: 'sol' });
-  assert.equal(capsule.children.length, 3);
-  assert.equal(capsule.children[0].material.roughness, 0.7);
+  assert.equal(capsule.children.length, 7);
+  assert.equal(capsule.children[0].material.roughness, 0.9);
   assert.equal(capsule.children[1].material.roughness, 0.75);
-  const spriteMat = capsule.children[2].material;
+  const spriteMat = capsule.children[6].material;
   assert.equal(spriteMat.transparent, true);
   assert.equal(spriteMat.map.needsUpdate, true);
   assert.equal(spriteMat.map.canvas.width, 384);
@@ -575,6 +575,7 @@ test('createAvatarCapsule badge texture draws bg, border, and centered badge tex
   withRecordingDocument((calls) => {
     createAvatarCapsule(THREE, { handle: 'wick', role: 'npc' });
     assert.deepEqual(calls, [
+      ['fillRect', '#fbf3df', 0, 0, 256, 256],
       ['fillRect', '#161b28', 0, 0, 384, 96],
       ['strokeRect', '#ffbe55', 8, 8, 8, 368, 80],
       ['fillText', 'bold 30px monospace', '#ffbe55', '[NPC] wick', 192, 48],
@@ -963,6 +964,7 @@ test('createAvatarCapsule muse badge texture draws bg, border, and centered badg
   withRecordingDocument((calls) => {
     createAvatarCapsule(THREE, { handle: 'sol' });
     assert.deepEqual(calls, [
+      ['fillRect', '#fbf3df', 0, 0, 256, 256],
       ['fillRect', '#161b28', 0, 0, 384, 96],
       ['strokeRect', '#9be0ff', 8, 8, 8, 368, 80],
       ['fillText', 'bold 30px monospace', '#9be0ff', '[MUSE] sol', 192, 48],
@@ -982,18 +984,18 @@ test('getPlotTargetPosition every plot target sits 3.6 m toward the centre at ra
   }
 });
 
-test('staging badge rule is two-way (npc vs muse); role guest falls back to [MUSE] (pins town.js drift)', () => {
+test('staging badge rule is three-way (npc/guest/muse); guest is cream with [guest] badge (slice 617)', () => {
   const THREE = createFakeTHREE();
   withFakeDocument((drawnTexts) => {
     const g = createAvatarCapsule(THREE, { handle: 'visitor', role: 'guest' });
-    assert.equal(g.userData.role, 'muse');
-    assert.equal(g.children[0].material.color, '#6cb4d8');
+    assert.equal(g.userData.role, 'guest');
+    assert.equal(g.children[0].material.color, '#f2e8d5');
 
     drawnTexts.length = 0;
     setAvatarStatusText(THREE, g, 'Hello');
     assert.deepEqual(
       drawnTexts.map((d) => d.text),
-      ['[MUSE] visitor', 'Hello']
+      ['[guest] visitor', 'Hello']
     );
   });
 
@@ -1001,7 +1003,7 @@ test('staging badge rule is two-way (npc vs muse); role guest falls back to [MUS
   const townSrc = fs.readFileSync(path.join(dir, '..', 'town-3d', 'town.js'), 'utf8');
   const avatarSrc = fs.readFileSync(path.join(dir, 'avatar.mjs'), 'utf8');
   assert.equal(townSrc.includes("role === 'guest' ? `[guest] ${handle}`"), true);
-  assert.equal(avatarSrc.includes('[guest]'), false);
+  assert.equal(avatarSrc.includes('[guest]'), true);
 });
 
 test('getPlotTargetPosition exact index-0 targets for plots 2, 3, 4, 6, 7, 8', () => {
@@ -1090,14 +1092,12 @@ test('createAvatarCapsule child positions, userData key order, and long-handle b
       role: 'muse',
       nametagLift: 0.25,
     });
-    for (const child of av.children) {
-      assert.equal(child.position.x, 0);
-      assert.equal(child.position.z, 0);
-    }
-    assert.equal(av.children[0].position.y, 0.5);
-    assert.equal(av.children[1].position.y, 1.2);
-    assert.equal(av.children[2].position.y, 2.05);
-    assert.deepEqual(Object.keys(av.userData), ['handle', 'role', 'nametagLift', 'nametagSprite']);
+    assert.equal(av.children[0].position.x, 0);
+    assert.equal(av.children[0].position.y, 0.72);
+    assert.equal(av.children[1].position.y, 0.988);
+    assert.equal(av.children[1].position.z, 0.16);
+    assert.equal(av.children[6].position.y, 2.05);
+    assert.deepEqual(Object.keys(av.userData), ['handle', 'role', 'nametagLift', 'parts', 'walkPhase', 'walkAmount', 'nametagSprite']);
     assert.equal(av.name, 'avatar_a-very-long-handle-name-that-keeps-going');
     assert.deepEqual(
       drawnTexts.map((d) => d.text),
@@ -1196,6 +1196,7 @@ test('avatar.mjs source discipline, export surface, and test-avatar.mjs hygiene'
   assert.deepEqual(exports, [
     'SEED_HOME_PADS',
     'TOWN_LAYOUT',
+    'animateAvatarWalk',
     'attachAvatarNametag',
     'createAvatarCapsule',
     'getPlotTargetPosition',
@@ -1248,7 +1249,7 @@ test('avatar.mjs header comment lines are exact', () => {
     '//   - TOWN_LAYOUT (lines 10-54)',
     '//   - makeCanvas (lines 200-233)',
     '//   - makeTextTexture (lines 235-265)',
-    '//   - createAvatarCapsule (lines 757-794)',
+    '//   - createAvatarCapsule + animateAvatarWalk (slice 617 Muse pear avatar)',
     '//   - SEED_HOME_PADS (line 1806)',
     '//   - getPlotTargetPosition (lines 2134-2146)',
     '//   - pickBandstandSpot (lines 2148-2174)',
@@ -1422,7 +1423,7 @@ test('createAvatarCapsule two capsules stay independent with headless badge text
   assert.equal(a.children[0].position.x, 0);
   assert.equal(a.children[0].position.z, 0);
   assert.equal(a.children[1].position.x, 0);
-  assert.equal(a.children[1].position.z, 0);
+  assert.equal(a.children[1].position.z, 0.16);
   assert.equal(a.userData.nametagSprite.material.map.canvas.width, 384);
   assert.equal(a.userData.nametagSprite.material.map.canvas.height, 96);
   assert.equal(a.userData.nametagSprite.material.map.needsUpdate, true);
@@ -1586,7 +1587,7 @@ test('createAvatarCapsule null options and missing THREE pieces throw TypeError 
   assert.throws(() => createAvatarCapsule({}, { handle: 'sol' }), TypeError);
   assert.throws(() => createAvatarCapsule({ Group: createFakeTHREE().Group }, { handle: 'sol' }), TypeError);
   const av = createAvatarCapsule(THREE, { handle: 'sol', role: 'muse', nametagLift: 0, foo: 1, bar: 'x' });
-  assert.deepEqual(Object.keys(av.userData), ['handle', 'role', 'nametagLift', 'nametagSprite']);
+  assert.deepEqual(Object.keys(av.userData), ['handle', 'role', 'nametagLift', 'parts', 'walkPhase', 'walkAmount', 'nametagSprite']);
 });
 
 test('getPlotTargetPosition missing rotY yields NaN coords and string rotY coerces', () => {
