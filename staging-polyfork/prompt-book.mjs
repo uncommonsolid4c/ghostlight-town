@@ -1,4 +1,4 @@
-// Copied verbatim from town-3d/town.js (formatPromptBookEntries + renderPromptBook, lines 1854-1930).
+// Copied verbatim from town-3d/town.js (formatPromptBookEntries + renderPromptBook, lines 1933-2009).
 // Keep in step with town-3d/town.js; no THREE dependency, no top-level document access.
 
 /**
