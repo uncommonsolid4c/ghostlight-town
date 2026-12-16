@@ -668,12 +668,15 @@ test('formatPromptBookEntries passes guest role through and renderPromptBook ren
 // open-plot marking, not prop creep; 162 keeps the guardrail meaningful.
 // Budget raised 162 -> 180 (owner decision, 2026-12-15, slice 617): Muse pear
 // avatars add arms/legs/face panel (7 children vs 3); measured 171 meshes.
-test('Draw-call budget: total mesh count in built town is 171 (< 180)', () => {
+// Budget raised 180 -> 205 (owner decision, 2026-12-15, slice 619): lantern-
+// keeper avatars (cloak/hood/face/belt/arms/lantern, 14 meshes vs 6);
+// measured 195 meshes.
+test('Draw-call budget: total mesh count in built town is 195 (< 205)', () => {
   const THREE = createThreeStub();
   const { scene } = buildTown(THREE);
   const meshes = collectNodes(scene, (n) => n.isMesh);
-  assert.equal(meshes.length, 171, `Expected 171 meshes, got ${meshes.length}`);
-  assert.ok(meshes.length < 180, `Expected < 180 meshes, got ${meshes.length}`);
+  assert.equal(meshes.length, 195, `Expected 195 meshes, got ${meshes.length}`);
+  assert.ok(meshes.length < 205, `Expected < 205 meshes, got ${meshes.length}`);
 });
 
 test('No campfire terminology and no fetch() in town.js; .glb allowed only for props (not pine.glb)', async () => {
@@ -2085,19 +2088,19 @@ test('Slice 410 G8: createAvatarCapsule exact geometry, NPC lift, and role norma
   assert.equal(av.userData.handle, 'muse');
   assert.equal(av.userData.role, 'muse');
   assert.equal(av.userData.nametagLift, 0);
-  assert.equal(av.userData.nametagSprite, av.children[6]);
+  assert.equal(av.userData.nametagSprite, av.children[8]);
 
   const body = av.children[0];
   assert.equal(body.geometry.type, 'SphereGeometry');
   assert.equal(body.position.y, 0.72);
   assert.equal(body.material.color, '#6cb4d8');
 
-  const head = av.children[1];
+  const head = av.children[3];
   assert.equal(head.geometry.type, 'SphereGeometry');
-  assert.equal(head.position.y, 0.99);
-  assert.equal(head.material.color, '#fbf3df');
+  assert.equal(head.position.y, 1.0875);
+  assert.equal(head.material.color, '#ffbe5c');
 
-  const sprite = av.children[6];
+  const sprite = av.children[8];
   assert.equal(sprite.name, 'nametag_sprite');
   assert.equal(sprite.position.y, 1.8);
   assert.deepEqual([sprite.scale.x, sprite.scale.y, sprite.scale.z], [1.5, 0.375, 1]);
@@ -2105,7 +2108,7 @@ test('Slice 410 G8: createAvatarCapsule exact geometry, NPC lift, and role norma
   const npc = createAvatarCapsule(THREE, { handle: 'wick', role: 'npc', nametagLift: 0.5 });
   assert.equal(npc.children[0].material.color, '#d49a45');
   assert.equal(npc.userData.role, 'npc');
-  assert.equal(npc.children[6].position.y, 2.3);
+  assert.equal(npc.children[8].position.y, 2.3);
 
   const wiz = createAvatarCapsule(THREE, { handle: 'wiz', role: 'wizard' });
   assert.equal(wiz.userData.role, 'muse');
