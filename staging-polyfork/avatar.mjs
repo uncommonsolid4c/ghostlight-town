@@ -2,7 +2,7 @@
 //   - TOWN_LAYOUT (lines 10-54)
 //   - makeCanvas (lines 200-233)
 //   - makeTextTexture (lines 235-265)
-//   - createAvatarCapsule + animateAvatarWalk (slice 617 Muse pear avatar)
+//   - createAvatarCapsule + animateAvatarWalk (slice 619 lantern-keeper avatar)
 //   - SEED_HOME_PADS (line 1806)
 //   - getPlotTargetPosition (lines 2140-2152)
 //   - pickBandstandSpot (lines 2154-2180)
@@ -169,80 +169,144 @@ export function createAvatarCapsule(THREE, { handle = 'muse', role = 'muse', nam
   group.name = `avatar_${handle}`;
   group.userData = { handle, role: normalizedRole, nametagLift };
   const setScale = (o, x, y, z) => { if (o.scale && o.scale.set) o.scale.set(x, y, z); else o.scale = { x, y, z }; };
-  const bodyColor = isNpc ? '#d49a45' : normalizedRole === 'guest' ? '#f2e8d5' : '#6cb4d8';
-  const bodyMat = new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.9 });
-  const profileMm = [[0, 12], [16, 12.2], [25, 15], [30, 22], [31.5, 34], [30.8, 48], [29.2, 62], [27.8, 76], [27.2, 87], [25.2, 96], [19.5, 103.5], [10, 107.3], [0, 108]];
-  let bodyGeo;
+  // Slice 619: original lantern-keeper (SolidCraft model, Werther-approved
+  // render) replaces the slice 617/618 pear. Cloak cone, hood, round warm
+  // lamplight face, rope belt, sleeve arms, tiny lantern in the left hand.
+  // Role color is the cloak; face and lantern glow warm in every role.
+  const cloakColor = isNpc ? '#d49a45' : normalizedRole === 'guest' ? '#f2e8d5' : '#6cb4d8';
+  const darkColor = isNpc ? '#b57a2e' : normalizedRole === 'guest' ? '#d9c9a8' : '#4a90b8';
+  const cloakMat = new THREE.MeshStandardMaterial({ color: cloakColor, roughness: 0.95 });
+  const darkMat = new THREE.MeshStandardMaterial({ color: darkColor, roughness: 0.9 });
+  const warmMat = new THREE.MeshStandardMaterial({ color: '#ffbe5c', emissive: '#ffbe5c', emissiveIntensity: 0.85, roughness: 0.6 });
+  const glassMat = new THREE.MeshStandardMaterial({ color: '#ffd98a', emissive: '#ffbe5c', emissiveIntensity: 1.2, roughness: 0.4 });
+  const metalMat = new THREE.MeshStandardMaterial({ color: '#4a3a2c', roughness: 0.8 });
+  const beltMat = new THREE.MeshStandardMaterial({ color: '#6b492b', roughness: 0.9 });
+  const profileMm = [[0, 6], [18, 6.2], [28, 7.5], [33, 11], [32.5, 20], [30, 36], [27.5, 52], [25.5, 66], [24.5, 76], [24, 86], [21.5, 96], [16, 104], [8, 109.5], [0, 111]];
+  let cloakGeo;
   const isLathe = typeof THREE.LatheGeometry === 'function' && typeof THREE.Vector2 === 'function';
   if (isLathe) {
-    bodyGeo = new THREE.LatheGeometry(profileMm.map((p) => new THREE.Vector2(p[0] * 0.0125, p[1] * 0.0125)), 16);
+    cloakGeo = new THREE.LatheGeometry(profileMm.map((p) => new THREE.Vector2(p[0] * 0.0125, p[1] * 0.0125)), 20);
+    const pos = cloakGeo.attributes && cloakGeo.attributes.position;
+    if (pos && typeof pos.getY === 'function' && typeof pos.setY === 'function') {
+      for (let i = 0; i < pos.count; i++) {
+        const y = pos.getY(i);
+        if (y < 0.16) pos.setY(i, y + 0.035 * (0.5 + 0.5 * Math.sin(Math.atan2(pos.getZ(i), pos.getX(i)) * 7)) * (1 - y / 0.16));
+      }
+      pos.needsUpdate = true;
+      if (typeof cloakGeo.computeVertexNormals === 'function') cloakGeo.computeVertexNormals();
+    }
   } else {
-    bodyGeo = new THREE.SphereGeometry(0.394, 16, 12);
+    cloakGeo = new THREE.SphereGeometry(0.5, 16, 12);
   }
-  const body = new THREE.Mesh(bodyGeo, bodyMat);
-  body.name = 'avatar_body';
-  setScale(body, 1, 1, 0.87);
-  if (!isLathe) body.position.set(0, 0.72, 0);
-  group.add(body);
-  const faceMat = new THREE.MeshStandardMaterial({ color: '#fbf3df', roughness: 0.75 });
-  const face = new THREE.Mesh(new THREE.SphereGeometry(0.5, 16, 12), faceMat);
+  const cloak = new THREE.Mesh(cloakGeo, cloakMat);
+  cloak.name = 'avatar_body';
+  if (isLathe) setScale(cloak, 1, 1, 0.88);
+  else { setScale(cloak, 0.83, 1.31, 0.73); cloak.position.set(0, 0.72, 0); }
+  group.add(cloak);
+  const hoodTip = new THREE.Mesh(new THREE.SphereGeometry(0.5, 12, 10), cloakMat);
+  hoodTip.name = 'avatar_hood_tip';
+  setScale(hoodTip, 0.2, 0.25, 0.43);
+  hoodTip.position.set(0, 1.26, -0.1);
+  if (hoodTip.rotation) hoodTip.rotation.x = -0.6;
+  group.add(hoodTip);
+  const rim = new THREE.Mesh(new THREE.SphereGeometry(0.5, 16, 12), darkMat);
+  rim.name = 'avatar_hood_rim';
+  setScale(rim, 0.46, 0.51, 0.16);
+  rim.position.set(0, 1.0875, 0.185);
+  group.add(rim);
+  const face = new THREE.Mesh(new THREE.SphereGeometry(0.5, 16, 12), warmMat);
   face.name = 'avatar_face_panel';
-  // Slice 618: panel front must sit proud of the body front (z 0.345 vs
-  // body 0.300 at face height); slice 617 seated it flush (0.300), so the
-  // body buried the panel center and only two side lobes showed (split face).
-  setScale(face, 0.46, 0.38, 0.2);
-  face.position.set(0, 0.99, 0.245);
+  // Round lamplight disc seated into the hood: front z 0.29 proud of the
+  // cloak front (~0.263 at face height) so the whole face shows as one
+  // disc inside the darker rim ring — no split lobes (slice 618 lesson).
+  setScale(face, 0.4, 0.45, 0.18);
+  face.position.set(0, 1.0875, 0.2);
   group.add(face);
   const faceCanvas = makeCanvas(512, 512);
   const fctx = faceCanvas.getContext('2d');
-  fctx.fillStyle = '#fbf3df';
+  fctx.fillStyle = '#ffbe5c';
   fctx.fillRect(0, 0, 512, 512);
   if (typeof fctx.ellipse === 'function' && typeof fctx.arc === 'function') {
     // Sphere UV: front (+z) is u=0.25 (canvas x=128). Coordinates are the
-    // inverse UV of world targets: eyes (+/-0.086, 1.035), cheeks
-    // (+/-0.131, 0.960), mouth bottom (0, 0.956) on the panel ellipsoid.
-    fctx.fillStyle = '#f2b8c6';
-    for (const ex of [78, 178]) {
+    // inverse UV of world targets: eyes (+/-0.081, 1.13), cheeks
+    // (+/-0.119, 1.044), mouth arc center (0, 1.056) on the face disc.
+    fctx.fillStyle = '#f29b4a';
+    for (const ex of [75, 181]) {
       fctx.beginPath();
-      fctx.ellipse(ex, 282, 17, 11, 0, 0, Math.PI * 2);
+      fctx.ellipse(ex, 288, 18, 11, 0, 0, Math.PI * 2);
       fctx.fill();
     }
-    fctx.fillStyle = '#1a1a1a';
-    for (const ex of [96, 160]) {
+    fctx.fillStyle = '#3a2a1c';
+    for (const ex of [93, 163]) {
       fctx.beginPath();
-      fctx.ellipse(ex, 217, 8, 10, 0, 0, Math.PI * 2);
+      fctx.ellipse(ex, 225, 10, 13, 0, 0, Math.PI * 2);
       fctx.fill();
     }
-    fctx.strokeStyle = '#3a3230';
-    fctx.lineWidth = 6;
+    fctx.strokeStyle = '#3a2a1c';
+    fctx.lineWidth = 7;
     fctx.beginPath();
-    fctx.arc(128, 271, 14, Math.PI * 0.15, Math.PI * 0.85);
+    fctx.arc(128, 268, 16, Math.PI * 0.15, Math.PI * 0.85);
     fctx.stroke();
   }
   const faceTex = new THREE.CanvasTexture(faceCanvas);
   faceTex.needsUpdate = true;
   face.material.map = faceTex;
+  const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.355, 0.365, 0.05, 20), beltMat);
+  belt.name = 'avatar_belt';
+  setScale(belt, 1, 1, 0.88);
+  belt.position.set(0, 0.625, 0);
+  group.add(belt);
+  const knot = new THREE.Mesh(new THREE.SphereGeometry(0.5, 10, 8), beltMat);
+  knot.name = 'avatar_belt_knot';
+  setScale(knot, 0.085, 0.065, 0.05);
+  knot.position.set(0, 0.625, 0.315);
+  group.add(knot);
   const parts = {};
   for (const side of [-1, 1]) {
     const armPivot = new THREE.Group();
     armPivot.name = side < 0 ? 'avatar_arm_left' : 'avatar_arm_right';
-    armPivot.position.set(side * 0.33, 0.82, 0);
-    armPivot.rotation.z = side * 0.314;
-    const arm = new THREE.Mesh(new THREE.SphereGeometry(0.5, 12, 10), bodyMat);
-    setScale(arm, 0.19, 0.55, 0.17);
-    arm.position.set(side * 0.045, -0.27, 0);
-    armPivot.add(arm);
+    armPivot.position.set(side * 0.34, 0.9, 0);
+    armPivot.rotation.z = side * 0.42;
+    const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.115, 0.44, 10), cloakMat);
+    sleeve.name = 'avatar_sleeve';
+    sleeve.position.set(side * 0.055, -0.2, 0);
+    armPivot.add(sleeve);
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.5, 10, 8), warmMat);
+    hand.name = 'avatar_hand';
+    setScale(hand, 0.115, 0.115, 0.115);
+    hand.position.set(side * 0.13, -0.42, 0.01);
+    armPivot.add(hand);
+    if (side > 0) {
+      const lantern = new THREE.Group();
+      lantern.name = 'avatar_lantern';
+      lantern.position.set(side * 0.13, -0.42, 0.03);
+      const handleGeo = typeof THREE.TorusGeometry === 'function'
+        ? new THREE.TorusGeometry(0.08, 0.014, 8, 16)
+        : new THREE.CylinderGeometry(0.014, 0.014, 0.16, 6);
+      const handleMesh = new THREE.Mesh(handleGeo, metalMat);
+      handleMesh.name = 'avatar_lantern_handle';
+      handleMesh.position.set(0, -0.03, 0);
+      lantern.add(handleMesh);
+      const capGeo = typeof THREE.ConeGeometry === 'function'
+        ? new THREE.ConeGeometry(0.105, 0.075, 12)
+        : new THREE.CylinderGeometry(0.04, 0.105, 0.075, 12);
+      const cap = new THREE.Mesh(capGeo, metalMat);
+      cap.name = 'avatar_lantern_cap';
+      cap.position.set(0, -0.09, 0);
+      lantern.add(cap);
+      const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.15, 12), glassMat);
+      glass.name = 'avatar_lantern_glass';
+      glass.position.set(0, -0.19, 0);
+      lantern.add(glass);
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.032, 12), metalMat);
+      base.name = 'avatar_lantern_base';
+      base.position.set(0, -0.28, 0);
+      lantern.add(base);
+      armPivot.add(lantern);
+      parts.lantern = lantern;
+    }
     group.add(armPivot);
     parts[side < 0 ? 'armLeft' : 'armRight'] = armPivot;
-    const legPivot = new THREE.Group();
-    legPivot.name = side < 0 ? 'avatar_leg_left' : 'avatar_leg_right';
-    legPivot.position.set(side * 0.156, 0.2, 0);
-    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.135, 0.145, 0.24, 10), bodyMat);
-    setScale(leg, 1.15, 1, 1);
-    leg.position.set(0, -0.08, 0);
-    legPivot.add(leg);
-    group.add(legPivot);
-    parts[side < 0 ? 'legLeft' : 'legRight'] = legPivot;
   }
   group.userData.parts = parts;
   group.userData.walkPhase = 0;
@@ -273,11 +337,11 @@ export function animateAvatarWalk(avatar, phase, amount) {
   const a = Math.max(0, Math.min(1, amount || 0));
   const swing = Math.sin(phase || 0) * 0.42 * a;
   parts.armLeft.rotation.x = swing;
-  parts.armRight.rotation.x = -swing;
-  parts.armLeft.rotation.z = -0.314 - Math.abs(Math.cos(phase || 0)) * 0.05 * a;
-  parts.armRight.rotation.z = 0.314 + Math.abs(Math.cos(phase || 0)) * 0.05 * a;
-  parts.legLeft.rotation.x = -swing * 0.85;
-  parts.legRight.rotation.x = swing * 0.85;
+  parts.armRight.rotation.x = -swing * 0.3;
+  parts.armLeft.rotation.z = -0.42 - Math.abs(Math.cos(phase || 0)) * 0.05 * a;
+  parts.armRight.rotation.z = 0.42 + Math.abs(Math.cos(phase || 0)) * 0.03 * a;
+  if (parts.lantern) parts.lantern.rotation.x = Math.sin((phase || 0) - 0.6) * 0.18 * a;
+  if (parts.lantern) parts.lantern.rotation.z = Math.sin((phase || 0) - 0.6) * 0.08 * a;
   if (avatar.userData.bodyBaseY === undefined) avatar.userData.bodyBaseY = 0;
   const bob = Math.abs(Math.sin(phase || 0)) * 0.035 * a;
   for (const child of avatar.children) {
