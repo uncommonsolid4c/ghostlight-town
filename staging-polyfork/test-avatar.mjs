@@ -154,14 +154,14 @@ test('createAvatarCapsule builds npc and muse capsules with role colors, nametag
     assert.equal(npc.name, 'avatar_wick');
     assert.equal(npc.userData.role, 'npc');
     assert.equal(npc.children[0].material.color, '#d49a45');
-    assert.equal(npc.children[1].material.color, '#fbf3df');
+    assert.equal(npc.children[3].material.color, '#ffbe5c');
     assert.equal(npc.userData.nametagSprite.position.y, 2.3);
 
     const muse = createAvatarCapsule(THREE, { handle: 'lampmoth', role: 'muse', nametagLift: 0 });
     assert.equal(muse.name, 'avatar_lampmoth');
     assert.equal(muse.userData.role, 'muse');
     assert.equal(muse.children[0].material.color, '#6cb4d8');
-    assert.equal(muse.children[1].material.color, '#fbf3df');
+    assert.equal(muse.children[3].material.color, '#ffbe5c');
     assert.equal(muse.userData.nametagSprite.position.y, 1.8);
 
     assert.deepEqual(
@@ -315,15 +315,15 @@ test('createAvatarCapsule defaults, unknown role fallback, geometry, and negativ
 
     const body = def.children[0];
     assert.equal(body.geometry.kind, 'sphere');
-    assert.deepEqual(body.geometry.args, [0.394, 16, 12]);
+    assert.deepEqual(body.geometry.args, [0.5, 16, 12]);
     assert.equal(body.position.y, 0.72);
 
-    const head = def.children[1];
+    const head = def.children[3];
     assert.equal(head.geometry.kind, 'sphere');
     assert.deepEqual(head.geometry.args, [0.5, 16, 12]);
-    assert.equal(head.position.y, 0.99);
+    assert.equal(head.position.y, 1.0875);
 
-    const sprite = def.children[6];
+    const sprite = def.children[8];
     assert.equal(def.userData.nametagSprite, sprite);
     assert.equal(sprite.name, 'nametag_sprite');
     assert.equal(sprite.scale.x, 1.5);
@@ -560,10 +560,10 @@ test('TOWN_LAYOUT all eight plot coordinates match the angle formula', () => {
 test('createAvatarCapsule structure, roughness, and texture flags', () => {
   const THREE = createFakeTHREE();
   const capsule = createAvatarCapsule(THREE, { handle: 'sol' });
-  assert.equal(capsule.children.length, 7);
-  assert.equal(capsule.children[0].material.roughness, 0.9);
-  assert.equal(capsule.children[1].material.roughness, 0.75);
-  const spriteMat = capsule.children[6].material;
+  assert.equal(capsule.children.length, 9);
+  assert.equal(capsule.children[0].material.roughness, 0.95);
+  assert.equal(capsule.children[3].material.roughness, 0.6);
+  const spriteMat = capsule.children[8].material;
   assert.equal(spriteMat.transparent, true);
   assert.equal(spriteMat.map.needsUpdate, true);
   assert.equal(spriteMat.map.canvas.width, 384);
@@ -575,7 +575,7 @@ test('createAvatarCapsule badge texture draws bg, border, and centered badge tex
   withRecordingDocument((calls) => {
     createAvatarCapsule(THREE, { handle: 'wick', role: 'npc' });
     assert.deepEqual(calls, [
-      ['fillRect', '#fbf3df', 0, 0, 512, 512],
+      ['fillRect', '#ffbe5c', 0, 0, 512, 512],
       ['fillRect', '#161b28', 0, 0, 384, 96],
       ['strokeRect', '#ffbe55', 8, 8, 8, 368, 80],
       ['fillText', 'bold 30px monospace', '#ffbe55', '[NPC] wick', 192, 48],
@@ -964,7 +964,7 @@ test('createAvatarCapsule muse badge texture draws bg, border, and centered badg
   withRecordingDocument((calls) => {
     createAvatarCapsule(THREE, { handle: 'sol' });
     assert.deepEqual(calls, [
-      ['fillRect', '#fbf3df', 0, 0, 512, 512],
+      ['fillRect', '#ffbe5c', 0, 0, 512, 512],
       ['fillRect', '#161b28', 0, 0, 384, 96],
       ['strokeRect', '#9be0ff', 8, 8, 8, 368, 80],
       ['fillText', 'bold 30px monospace', '#9be0ff', '[MUSE] sol', 192, 48],
@@ -1094,9 +1094,9 @@ test('createAvatarCapsule child positions, userData key order, and long-handle b
     });
     assert.equal(av.children[0].position.x, 0);
     assert.equal(av.children[0].position.y, 0.72);
-    assert.equal(av.children[1].position.y, 0.99);
-    assert.equal(av.children[1].position.z, 0.245);
-    assert.equal(av.children[6].position.y, 2.05);
+    assert.equal(av.children[3].position.y, 1.0875);
+    assert.equal(av.children[3].position.z, 0.2);
+    assert.equal(av.children[8].position.y, 2.05);
     assert.deepEqual(Object.keys(av.userData), ['handle', 'role', 'nametagLift', 'parts', 'walkPhase', 'walkAmount', 'nametagSprite']);
     assert.equal(av.name, 'avatar_a-very-long-handle-name-that-keeps-going');
     assert.deepEqual(
@@ -1249,7 +1249,7 @@ test('avatar.mjs header comment lines are exact', () => {
     '//   - TOWN_LAYOUT (lines 10-54)',
     '//   - makeCanvas (lines 200-233)',
     '//   - makeTextTexture (lines 235-265)',
-    '//   - createAvatarCapsule + animateAvatarWalk (slice 617 Muse pear avatar)',
+    '//   - createAvatarCapsule + animateAvatarWalk (slice 619 lantern-keeper avatar)',
     '//   - SEED_HOME_PADS (line 1806)',
     '//   - getPlotTargetPosition (lines 2140-2152)',
     '//   - pickBandstandSpot (lines 2154-2180)',
@@ -1422,8 +1422,8 @@ test('createAvatarCapsule two capsules stay independent with headless badge text
   assert.equal(a.rotation.x, 0);
   assert.equal(a.children[0].position.x, 0);
   assert.equal(a.children[0].position.z, 0);
-  assert.equal(a.children[1].position.x, 0);
-  assert.equal(a.children[1].position.z, 0.245);
+  assert.equal(a.children[3].position.x, 0);
+  assert.equal(a.children[3].position.z, 0.2);
   assert.equal(a.userData.nametagSprite.material.map.canvas.width, 384);
   assert.equal(a.userData.nametagSprite.material.map.canvas.height, 96);
   assert.equal(a.userData.nametagSprite.material.map.needsUpdate, true);
