@@ -1169,7 +1169,7 @@ test('tap-glide source pins header signatures and pure JS claim', async () => {
   const src = await fs.readFile(path.join(__dirname, 'tap-glide.mjs'), 'utf8');
   for (const line of [
     '// Orbit tap-to-glide + multi-pointer suppression helpers for staging-polyfork.',
-    'lines 3180-3227',
+    'lines 3244-3291',
     'Pure JS (no THREE import, no top-level document/window access)',
     'export const DEFAULT_ORBIT_GLIDE_MAX_RADIUS = 38;',
     'export function stepGlide(',
@@ -1238,7 +1238,7 @@ test('index.html tap hints swap script HUD paragraph and controls hint style', a
     'Tap ground: walk \\u00b7 Drag: look \\u00b7 Pinch: zoom \\u00b7 Tap: inspect',
     'The tavern is the Inn; Milo&rsquo;s ghost is on holiday at Starlight Camp &mdash; take the Lantern Ferry across to visit; Wick, Maren and Tomas stand around the deck. Walk with WASD/Arrows, drag to look, or click a cottage, pier, or the Lantern Ferry to explore.',
     'background: rgba(10, 12, 26, 0.78);',
-    '<script type="module" src="./staging.js?v=56"></script>',
+    '<script type="module" src="./staging.js?v=57"></script>',
     'Send your agent &rarr;',
     "&larr; back to Milo&apos;s corner",
     '// Collapsible HUD intro: on narrow screens the intro starts collapsed',
