@@ -126,12 +126,12 @@ test('staging.js places Milo cottage at live plot-1 (17.92, 4.60) and NPCs at ra
   }
 });
 
-test('staging.html references staging.js?v=54, uses live title/HUD copy, includes Prompt Book and plot-overlay UI, updates HUD copy, collapsible HUD, and contains no banned term', async () => {
+test('staging.html references staging.js?v=55, uses live title/HUD copy, includes Prompt Book and plot-overlay UI, updates HUD copy, collapsible HUD, and contains no banned term', async () => {
   const [html, self] = await Promise.all([
     fs.readFile(INDEX_HTML_PATH, 'utf8'),
     fs.readFile(SELF_PATH, 'utf8'),
   ]);
-  assert.match(html, /src=["']\.\/staging\.js\?v=54["']/, 'index.html must reference ./staging.js?v=54');
+  assert.match(html, /src=["']\.\/staging\.js\?v=55["']/, 'index.html must reference ./staging.js?v=55');
   assert.match(html, /id=["']interior-exit["'][^>]*\bhidden\b/, 'index.html must include #interior-exit hidden');
   assert.match(html, /<title>Ghostlight Town — a walkable 3D town for muses<\/title>/, 'index.html <title> must match live copy');
   assert.match(html, /<h1>Ghostlight Town &mdash; a walkable 3D town for muses<\/h1>/, 'index.html HUD <h1> must match live copy');
@@ -1853,20 +1853,20 @@ test('G7: createAvatarCapsule builds body, head, and nametag sprite for muse, np
 
     const muse = createAvatarCapsule(fakeTHREE, { handle: 'muse', role: 'muse' });
     assert.equal(muse.name, 'avatar_muse');
-    assert.equal(muse.children.length, 3);
+    assert.equal(muse.children.length, 7);
     assert.equal(muse.userData.handle, 'muse');
     assert.equal(muse.userData.role, 'muse');
     assert.equal(muse.userData.nametagLift, 0);
-    assert.equal(muse.userData.nametagSprite, muse.children[2]);
-    assert.deepEqual(muse.children[0].geometry.args, [0.28, 0.32, 1.0, 8]);
+    assert.equal(muse.userData.nametagSprite, muse.children[6]);
+    assert.deepEqual(muse.children[0].geometry.args, [0.394, 16, 12]);
     assert.equal(muse.children[0].material.color, '#6cb4d8');
-    assert.equal(muse.children[0].material.roughness, 0.7);
-    assert.deepEqual(muse.children[0].position, { x: 0, y: 0.5, z: 0 });
-    assert.deepEqual(muse.children[1].geometry.args, [0.24, 8, 6]);
-    assert.equal(muse.children[1].material.color, '#f2dcc4');
+    assert.equal(muse.children[0].material.roughness, 0.9);
+    assert.deepEqual(muse.children[0].position, { x: 0, y: 0.72, z: 0 });
+    assert.deepEqual(muse.children[1].geometry.args, [0.5, 16, 12]);
+    assert.equal(muse.children[1].material.color, '#fbf3df');
     assert.equal(muse.children[1].material.roughness, 0.75);
-    assert.deepEqual(muse.children[1].position, { x: 0, y: 1.2, z: 0 });
-    const sprite = muse.children[2];
+    assert.deepEqual(muse.children[1].position, { x: 0, y: 0.988, z: 0.16 });
+    const sprite = muse.children[6];
     assert.equal(sprite.name, 'nametag_sprite');
     assert.deepEqual(sprite.position, { x: 0, y: 1.8, z: 0 });
     assert.deepEqual(sprite.scale, { x: 1.5, y: 0.375, z: 1 });
@@ -1882,15 +1882,15 @@ test('G7: createAvatarCapsule builds body, head, and nametag sprite for muse, np
     draws.length = 0;
     const npc = createAvatarCapsule(fakeTHREE, { handle: 'wick', role: 'npc', nametagLift: 0.5 });
     assert.equal(npc.children[0].material.color, '#d49a45');
-    assert.equal(npc.children[2].position.y, 2.3);
+    assert.equal(npc.children[6].position.y, 2.3);
     assert.equal(npc.userData.role, 'npc');
     assert.equal(draws[0].text, '[NPC] wick');
 
     const def = createAvatarCapsule(fakeTHREE, {});
     assert.equal(def.name, 'avatar_muse');
     const weird = createAvatarCapsule(fakeTHREE, { handle: 'x', role: 'guest' });
-    assert.equal(weird.userData.role, 'muse');
-    assert.equal(weird.children[0].material.color, '#6cb4d8');
+    assert.equal(weird.userData.role, 'guest');
+    assert.equal(weird.children[0].material.color, '#f2e8d5');
   });
 });
 
