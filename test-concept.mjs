@@ -197,6 +197,7 @@ test('CONCEPT.md Forms-section hexes appear in the source they claim to live on'
   const stagingBandstand = readLower('staging-polyfork/concept-bandstand.js');
   const stagingJs = readLower('staging-polyfork/staging.js');
   const townJs = readLower('town-3d/town.js');
+  const avatarMjs = readLower('staging-polyfork/avatar.mjs');
 
   const expectedLocations = {
     '#3b2b1d': [stagingBandstand, stagingJs, emptyPad, townJs],
@@ -219,6 +220,10 @@ test('CONCEPT.md Forms-section hexes appear in the source they claim to live on'
     '#2e2218': [stagingJs, townJs],
     '#f2e6cf': [eventBanner, stagingBandstand, townJs],
     '#2b1e14': [eventBanner, stagingBandstand, townJs],
+    '#f2e8d5': [avatarMjs, townJs],
+    '#6cb4d8': [avatarMjs, townJs],
+    '#d49a45': [avatarMjs, townJs],
+    '#fbf3df': [avatarMjs, townJs],
   };
 
   for (const hex of formsHexes) {
@@ -534,8 +539,8 @@ test('CONCEPT.md Mood, Rule, roof-brown OPEN, and 90-hex scoped recount hold', (
   }
 
   const unlistedHexes = [...shippedHexes].filter((h) => !sheetHexes.has(h));
-  assert.equal(shippedHexes.size, 124, `Expected 124 shipped hexes, got ${shippedHexes.size}`);
-  assert.equal(sheetHexes.size, 26, `Expected 26 in-sheet hexes, got ${sheetHexes.size}`);
+  assert.equal(shippedHexes.size, 128, `Expected 128 shipped hexes, got ${shippedHexes.size}`);
+  assert.equal(sheetHexes.size, 30, `Expected 30 in-sheet hexes, got ${sheetHexes.size}`);
   assert.equal(unlistedHexes.length, 98, `Expected 98 unlisted hexes, got ${unlistedHexes.length}`);
 });
 
