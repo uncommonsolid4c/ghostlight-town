@@ -1356,7 +1356,7 @@ test('openGazetteOverlay onBeforeOpen pre-open state, close after gazette open, 
 test('plot-overlay.mjs source pins — header, HANDLE_RE, no imports, five exports, and no banned calls', async () => {
   const src = await fs.readFile(path.join(__dirname, 'plot-overlay.mjs'), 'utf8');
   const lines = src.split('\n');
-  assert.equal(lines[0], '// Copied verbatim from town-3d/town.js (HANDLE_RE + resolvePlotOverlayContent, lines 1678-1707)');
+  assert.equal(lines[0], '// Copied verbatim from town-3d/town.js (HANDLE_RE + resolvePlotOverlayContent, lines 1684-1713)');
   assert.equal(lines[1], '// and town-3d/index.html (Gazette latest.json resolver + #plot-overlay open/close DOM wiring, lines 350-400, 447-453).');
   assert.equal(lines[2], '// Keep in step with town-3d/; no THREE dependency, no top-level document access.');
   assert.equal(lines[4], 'const HANDLE_RE = /^[a-z0-9][a-z0-9_-]{1,31}$/;');
