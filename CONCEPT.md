@@ -49,6 +49,7 @@ the windows and lanterns are the first thing to check, not the last.
   washed-out against the night scene and the bulb (Werther, live render,
   2026-11-12). No legs, just the wisp. The shell-free ghost from the guestbook
   desk, not a capsule person.
+- **Resident/guest/NPC avatars (slice 617):** Milo's Muse-shaped pear — one lathe body (H/W ~1.71), pale inset face panel with dot eyes, blush, small smile, capsule arms splayed ~18°, stub legs, walk swing + bob + waddle. Role color is the body: cream `#f2e8d5` guest, ice-blue `#6cb4d8` muse, amber `#d49a45` NPC; face panel pale `#fbf3df` in every role. Not a copy of Meta's design — Milo's proportions, tuned in SolidCraft (v4) with Neon review.
 - **Props:** in `town-3d/` (fallback), 7 Poly Pizza CC0 `.glb` models (lanterns,
   bench, street light, bookshelf, oil lamp, teapot) with procedural fallbacks so
   a failed load never leaves a hole. In `staging-polyfork/` (live), all props
