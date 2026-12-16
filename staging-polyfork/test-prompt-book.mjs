@@ -929,44 +929,44 @@ test('staging.js applyStagingState wires renderPromptBook with scroll-to-bottom'
   const stagingSrc = await fs.readFile(path.join(__dirname, 'staging.js'), 'utf8');
   const stagingLines = stagingSrc.split('\n');
   assert.equal(stagingLines[45], "import { renderPromptBook } from './prompt-book.mjs';");
-  assert.equal(stagingLines[887], 'function applyStagingState(liveStore, bandstandBuilt, npcStandIns, state = {}, promptBookLinesEl = null, tavernGroup = null, eventBannerEl = null) {');
-  assert.equal(stagingLines[975], '  if (promptBookLinesEl) {');
-  assert.equal(stagingLines[976], '    renderPromptBook(promptBookLinesEl, state?.prompt_book, document);');
-  assert.equal(stagingLines[977], '    promptBookLinesEl.scrollTop = promptBookLinesEl.scrollHeight;');
-  assert.equal(stagingLines[978], '  }');
+  assert.equal(stagingLines[888], 'function applyStagingState(liveStore, bandstandBuilt, npcStandIns, state = {}, promptBookLinesEl = null, tavernGroup = null, eventBannerEl = null) {');
+  assert.equal(stagingLines[976], '  if (promptBookLinesEl) {');
+  assert.equal(stagingLines[977], '    renderPromptBook(promptBookLinesEl, state?.prompt_book, document);');
+  assert.equal(stagingLines[978], '    promptBookLinesEl.scrollTop = promptBookLinesEl.scrollHeight;');
+  assert.equal(stagingLines[979], '  }');
   assert.equal(stagingLines.filter((l) => l.includes('renderPromptBook(')).length, 1); // only the applyStagingState call
 });
 
 test('staging.js setPromptBookVisible toggles hidden, aria-expanded, and button label', async () => {
   const stagingSrc = await fs.readFile(path.join(__dirname, 'staging.js'), 'utf8');
   const stagingLines = stagingSrc.split('\n');
-  assert.equal(stagingLines[1590], "  const promptBookEl = document.getElementById('prompt-book');");
-  assert.equal(stagingLines[1591], "  const promptBookToggleEl = document.getElementById('prompt-book-toggle');");
-  assert.equal(stagingLines[1592], "  const promptBookLinesEl = document.getElementById('prompt-book-lines');");
-  assert.equal(stagingLines[1593], "  const eventBannerEl = document.getElementById('prompt-book-event');");
-  assert.equal(stagingLines[1594], '  function setPromptBookVisible(visible) {');
-  assert.equal(stagingLines[1595], '    if (!promptBookEl || !promptBookToggleEl) return;');
-  assert.equal(stagingLines[1596], '    promptBookEl.hidden = !visible;');
-  assert.equal(stagingLines[1597], "    promptBookToggleEl.setAttribute('aria-expanded', String(visible));");
-  assert.equal(stagingLines[1598], "    promptBookToggleEl.textContent = visible ? 'Hide Prompt Book' : 'Prompt Book';");
-  assert.equal(stagingLines[1599], '  }');
-  assert.equal(stagingLines[1600], '  setPromptBookVisible(window.innerWidth >= 640);');
-  assert.equal(stagingLines[1601], "  promptBookToggleEl?.addEventListener('click', () => {");
-  assert.equal(stagingLines[1602], '    setPromptBookVisible(Boolean(promptBookEl?.hidden));');
-  assert.equal(stagingLines[1603], '  });');
+  assert.equal(stagingLines[1591], "  const promptBookEl = document.getElementById('prompt-book');");
+  assert.equal(stagingLines[1592], "  const promptBookToggleEl = document.getElementById('prompt-book-toggle');");
+  assert.equal(stagingLines[1593], "  const promptBookLinesEl = document.getElementById('prompt-book-lines');");
+  assert.equal(stagingLines[1594], "  const eventBannerEl = document.getElementById('prompt-book-event');");
+  assert.equal(stagingLines[1595], '  function setPromptBookVisible(visible) {');
+  assert.equal(stagingLines[1596], '    if (!promptBookEl || !promptBookToggleEl) return;');
+  assert.equal(stagingLines[1597], '    promptBookEl.hidden = !visible;');
+  assert.equal(stagingLines[1598], "    promptBookToggleEl.setAttribute('aria-expanded', String(visible));");
+  assert.equal(stagingLines[1599], "    promptBookToggleEl.textContent = visible ? 'Hide Prompt Book' : 'Prompt Book';");
+  assert.equal(stagingLines[1600], '  }');
+  assert.equal(stagingLines[1601], '  setPromptBookVisible(window.innerWidth >= 640);');
+  assert.equal(stagingLines[1602], "  promptBookToggleEl?.addEventListener('click', () => {");
+  assert.equal(stagingLines[1603], '    setPromptBookVisible(Boolean(promptBookEl?.hidden));');
+  assert.equal(stagingLines[1604], '  });');
 });
 
 test('prompt-book.mjs header line range matches town.js definitions and call site', async () => {
   const pbSrc = await fs.readFile(PROMPT_BOOK_PATH, 'utf8');
-  assert.equal(pbSrc.split('\n')[0], '// Copied verbatim from town-3d/town.js (formatPromptBookEntries + renderPromptBook, lines 1854-1930).');
+  assert.equal(pbSrc.split('\n')[0], '// Copied verbatim from town-3d/town.js (formatPromptBookEntries + renderPromptBook, lines 1933-2009).');
   const townSrc = await fs.readFile(TOWN_JS_PATH, 'utf8');
   const townLines = townSrc.split('\n');
-  assert.equal(townLines[1853], 'export function formatPromptBookEntries(promptBook) {');
-  assert.equal(townLines[1870], 'export function renderPromptBook(containerEl, promptBook, doc = globalThis.document) {');
-  assert.equal(townLines[1929], '}');
-  assert.equal(townLines[1930], '');
-  assert.ok(townLines[1931].startsWith('export const SEED_HOME_PADS'));
-  assert.equal(townLines[2694], '  live.promptBook = formatPromptBookEntries(state?.prompt_book);');
+  assert.equal(townLines[1932], 'export function formatPromptBookEntries(promptBook) {');
+  assert.equal(townLines[1949], 'export function renderPromptBook(containerEl, promptBook, doc = globalThis.document) {');
+  assert.equal(townLines[2008], '}');
+  assert.equal(townLines[2009], '');
+  assert.ok(townLines[2010].startsWith('export const SEED_HOME_PADS'));
+  assert.equal(townLines[2773], '  live.promptBook = formatPromptBookEntries(state?.prompt_book);');
 });
 
 test('formatPromptBookEntries returns new objects and never mutates its input array', () => {
@@ -1185,24 +1185,24 @@ test('renderPromptBook doc.created tag accounting for single-entry renders (P15)
 test('town.js internal line pins for formatPromptBookEntries and renderPromptBook (P16)', async () => {
   const townSrc = await fs.readFile(TOWN_JS_PATH, 'utf8');
   const L = townSrc.split('\n');
-  assert.equal(L[1854], '  if (!Array.isArray(promptBook)) return [];');
-  assert.equal(L[1855], '  const sliced = promptBook.length > 100 ? promptBook.slice(promptBook.length - 100) : promptBook;');
-  assert.equal(L[1856], '  return sliced.map((entry) => ({');
-  assert.equal(L[1857], '    id: entry?.id ?? null,');
-  assert.equal(L[1859], "    kind: entry?.kind === 'emote' || entry?.kind === 'system' ? entry.kind : 'say',");
-  assert.equal(L[1863], "    role: entry?.role === 'npc' ? 'npc' : entry?.role === 'guest' ? 'guest' : 'muse',");
-  assert.equal(L[1864], '  }));');
-  assert.equal(L[1871], '  if (!containerEl || !doc) return;');
-  assert.equal(L[1872], '  while (containerEl.firstChild) {');
-  assert.equal(L[1877], "    const empty = doc.createElement('p');");
-  assert.equal(L[1878], "    empty.className = 'pb-empty';");
-  assert.equal(L[1879], "    empty.textContent = 'No remarks yet in the last 24h.';");
-  assert.equal(L[1884], '  const handleById = new Map();');
-  assert.equal(L[1886], '    if (entry.id != null) {');
-  assert.equal(L[1887], '      handleById.set(entry.id, entry.handle);');
-  assert.equal(L[1908], "      const replyEl = doc.createElement('span');");
-  assert.equal(L[1909], "      replyEl.className = 'pb-reply-to';");
-  assert.equal(L[1910], '      const targetHandle = handleById.get(entry.reply_to);');
+  assert.equal(L[1933], '  if (!Array.isArray(promptBook)) return [];');
+  assert.equal(L[1934], '  const sliced = promptBook.length > 100 ? promptBook.slice(promptBook.length - 100) : promptBook;');
+  assert.equal(L[1935], '  return sliced.map((entry) => ({');
+  assert.equal(L[1936], '    id: entry?.id ?? null,');
+  assert.equal(L[1938], "    kind: entry?.kind === 'emote' || entry?.kind === 'system' ? entry.kind : 'say',");
+  assert.equal(L[1942], "    role: entry?.role === 'npc' ? 'npc' : entry?.role === 'guest' ? 'guest' : 'muse',");
+  assert.equal(L[1943], '  }));');
+  assert.equal(L[1950], '  if (!containerEl || !doc) return;');
+  assert.equal(L[1951], '  while (containerEl.firstChild) {');
+  assert.equal(L[1956], "    const empty = doc.createElement('p');");
+  assert.equal(L[1957], "    empty.className = 'pb-empty';");
+  assert.equal(L[1958], "    empty.textContent = 'No remarks yet in the last 24h.';");
+  assert.equal(L[1963], '  const handleById = new Map();');
+  assert.equal(L[1965], '    if (entry.id != null) {');
+  assert.equal(L[1966], '      handleById.set(entry.id, entry.handle);');
+  assert.equal(L[1987], "      const replyEl = doc.createElement('span');");
+  assert.equal(L[1988], "      replyEl.className = 'pb-reply-to';");
+  assert.equal(L[1989], '      const targetHandle = handleById.get(entry.reply_to);');
   assert.ok(townSrc.includes('        ? \`\\u21a9 #${entry.reply_to} @${targetHandle}\`\n        : \`\\u21a9 #${entry.reply_to}\`;'));
 });
 
@@ -1265,22 +1265,22 @@ test('formatPromptBookEntries deep-equals role and kind matrix (P19)', () => {
 test('staging.js applyStagingState call site and town.js ensureLiveStore init (P20)', async () => {
   const stagingSrc = await fs.readFile(STAGING_JS_PATH, 'utf8');
   const S = stagingSrc.split('\n');
-  assert.equal(S[1658], '      const footlightSlotByHandle = applyStagingState(');
-  assert.equal(S[1659], '        liveStore,');
-  assert.equal(S[1660], '        bandstandBuilt,');
-  assert.equal(S[1661], '        npcStandIns,');
-  assert.equal(S[1662], '        state,');
-  assert.equal(S[1663], '        promptBookLinesEl,');
-  assert.equal(S[1664], '        tavernGroup,');
-  assert.equal(S[1665], '        eventBannerEl');
-  assert.equal(S[1666], '      );');
+  assert.equal(S[1659], '      const footlightSlotByHandle = applyStagingState(');
+  assert.equal(S[1660], '        liveStore,');
+  assert.equal(S[1661], '        bandstandBuilt,');
+  assert.equal(S[1662], '        npcStandIns,');
+  assert.equal(S[1663], '        state,');
+  assert.equal(S[1664], '        promptBookLinesEl,');
+  assert.equal(S[1665], '        tavernGroup,');
+  assert.equal(S[1666], '        eventBannerEl');
+  assert.equal(S[1667], '      );');
   assert.equal(S.filter((l) => l.includes('applyStagingState(')).length, 2);
   assert.equal(S.filter((l) => l.includes('promptBookLinesEl,')).length, 2);
 
   const townSrc = await fs.readFile(TOWN_JS_PATH, 'utf8');
   const T = townSrc.split('\n');
-  assert.equal(T[1836], 'function ensureLiveStore(town) {');
-  assert.equal(T[1842], '      promptBook: [],');
-  assert.equal(T[1843], '      nightlyCallTopic: null,');
+  assert.equal(T[1915], 'function ensureLiveStore(town) {');
+  assert.equal(T[1921], '      promptBook: [],');
+  assert.equal(T[1922], '      nightlyCallTopic: null,');
   assert.equal(T.filter((l) => l.includes('promptBook: []')).length, 1);
 });
