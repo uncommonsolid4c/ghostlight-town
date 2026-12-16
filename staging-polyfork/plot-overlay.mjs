@@ -1,4 +1,4 @@
-// Copied verbatim from town-3d/town.js (HANDLE_RE + resolvePlotOverlayContent, lines 1678-1707)
+// Copied verbatim from town-3d/town.js (HANDLE_RE + resolvePlotOverlayContent, lines 1684-1713)
 // and town-3d/index.html (Gazette latest.json resolver + #plot-overlay open/close DOM wiring, lines 350-400, 447-453).
 // Keep in step with town-3d/; no THREE dependency, no top-level document access.
 
