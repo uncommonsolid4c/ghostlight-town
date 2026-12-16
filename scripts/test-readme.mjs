@@ -390,7 +390,7 @@ test('scripts/README.md stage-deploy usage lines and default bundle match source
     );
   }
   assert.ok(stageSrc.includes("const bundle = bundleArg ?? 'town-3d';"));
-  assert.ok(townIndexHtml.includes('town.js?v=17'));
+  assert.ok(townIndexHtml.includes('town.js?v=18'));
 
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ghostlight-readme-default-'));
   try {
@@ -401,7 +401,7 @@ test('scripts/README.md stage-deploy usage lines and default bundle match source
     );
     const summary = JSON.parse(stageOut.trim());
     assert.equal(summary.bundle, 'town-3d');
-    assert.equal(String(summary.town_js_v), '17');
+    assert.equal(String(summary.town_js_v), '18');
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
@@ -422,14 +422,14 @@ test('scripts/README.md MANIFEST.json shape matches a real staging-polyfork dry 
     const summary = JSON.parse(stageOut.trim());
     assert.equal(summary.ok, true);
     assert.equal(summary.file_count, 201);
-    assert.equal(String(summary.staging_js_v), '56');
+    assert.equal(String(summary.staging_js_v), '57');
     assert.equal(summary.town_js_v, null);
 
     const manifest = JSON.parse(
       fs.readFileSync(path.join(tmpDir, 'ghostlight-town', 'MANIFEST.json'), 'utf8')
     );
     assert.equal(manifest.file_count, 201);
-    assert.equal(String(manifest.staging_js_v), '56');
+    assert.equal(String(manifest.staging_js_v), '57');
     assert.equal(manifest.files.length, 201);
 
     let sumBytes = 0;
@@ -505,7 +505,7 @@ test('scripts/README.md --verify rejection claims hold against a real tampered s
     const driftRes = runVerify();
     assert.equal(driftRes.exitCode, 1);
     assert.equal(driftRes.json.status, 'fail');
-    assert.equal(driftRes.json.staged_staging_js_v, '56');
+    assert.equal(driftRes.json.staged_staging_js_v, '57');
     assert.equal(driftRes.json.staging_js_v, '39');
     fs.writeFileSync(manifestPath, origManifestRaw);
 
@@ -743,7 +743,7 @@ test('scripts/README.md town-3d staging facts match a real dry run and staged fi
     assert.equal(summary.ok, true);
     assert.equal(summary.bundle, 'town-3d');
     assert.equal(summary.file_count, 25);
-    assert.equal(String(summary.town_js_v), '17');
+    assert.equal(String(summary.town_js_v), '18');
 
     const stagedDir = path.join(tmpDir, 'ghostlight-town');
     const stagedIndex = fs.readFileSync(path.join(stagedDir, 'index.html'));
@@ -1104,7 +1104,7 @@ test('scripts/README.md stage-deploy summary and MANIFEST exact key sets match b
   ]);
   assert.equal(town3d.summary.ok, true);
   assert.equal(town3d.summary.bundle, 'town-3d');
-  assert.equal(town3d.summary.town_js_v, '17');
+  assert.equal(town3d.summary.town_js_v, '18');
   assert.equal(town3d.summary.staging_js_v, null);
   assert.equal(town3d.summary.file_count, 25);
 
@@ -1121,7 +1121,7 @@ test('scripts/README.md stage-deploy summary and MANIFEST exact key sets match b
   assert.equal(staging.summary.ok, true);
   assert.equal(staging.summary.bundle, 'staging-polyfork');
   assert.equal(staging.summary.town_js_v, null);
-  assert.equal(staging.summary.staging_js_v, '56');
+  assert.equal(staging.summary.staging_js_v, '57');
   assert.equal(staging.summary.file_count, 201);
 
   assert.deepEqual(Object.keys(staging.manifest), [
@@ -1258,7 +1258,7 @@ test('scripts/README.md --verify success JSON exact keys and values for town-3d'
     assert.deepEqual(result.mismatch, []);
     assert.deepEqual(result.missing, []);
     assert.deepEqual(result.extra, []);
-    assert.equal(result.town_js_v, '17');
+    assert.equal(result.town_js_v, '18');
     assert.equal(result.staging_js_v, null);
     assert.equal('staged_town_js_v' in result, false, 'clean verify must not carry staged_town_js_v');
     assert.equal('staged_staging_js_v' in result, false, 'clean verify must not carry staged_staging_js_v');
@@ -1296,7 +1296,7 @@ test('scripts/README.md town-3d MANIFEST.json exact keys, source, and totals mat
     ]);
     assert.equal(manifest.source, 'ghostlight-town repo tree');
     assert.equal(manifest.bundle, 'town-3d');
-    assert.equal(manifest.town_js_v, '17');
+    assert.equal(manifest.town_js_v, '18');
     assert.equal(manifest.staging_js_v, null);
     assert.equal(manifest.file_count, 25);
     assert.equal(manifest.files.length, 25);
@@ -1438,7 +1438,7 @@ test('scripts/README.md staging facts sentence and test-suites line stay verbati
   const norm = readme.replace(/\s+/g, ' ');
   assert.ok(
     norm.includes(
-      'staging bundle `staging-polyfork` stages **201 files** with `staging_js_v` **56** (verified with `--bundle staging-polyfork` and `--verify`).'
+      'staging bundle `staging-polyfork` stages **201 files** with `staging_js_v` **57** (verified with `--bundle staging-polyfork` and `--verify`).'
     )
   );
   assert.ok(
@@ -1636,7 +1636,7 @@ test('Slice 510: check-live normalizes trailing slashes on base and api-base (P4
   assert.equal(summary.base, 'http://127.0.0.1:9');
   assert.equal(summary.status, 'fail');
   assert.equal(summary.bundle, 'town-3d');
-  assert.equal(summary.town_js_v, 17);
+  assert.equal(summary.town_js_v, 18);
   assert.equal(summary.checked, 25);
   assert.equal(summary.ok, 0);
   assert.equal(summary.api, 'not-live');
@@ -1683,7 +1683,7 @@ test('Slice 510: stage-deploy --verify success JSON exact keys and values for st
     assert.deepEqual(result.missing, []);
     assert.deepEqual(result.extra, []);
     assert.equal(result.town_js_v, null);
-    assert.equal(result.staging_js_v, '56');
+    assert.equal(result.staging_js_v, '57');
     assert.equal('staged_town_js_v' in result, false, 'clean verify must not carry staged_town_js_v');
     assert.equal('staged_staging_js_v' in result, false, 'clean verify must not carry staged_staging_js_v');
   } finally {
