@@ -73,10 +73,11 @@ import {
   SEED_HOME_PADS,
   attachAvatarNametag,
   createAvatarCapsule,
+  animateAvatarWalk,
   setAvatarStatusText,
   getPlotTargetPosition,
   pickBandstandSpot,
-} from './avatar.mjs?v=28';
+} from './avatar.mjs?v=29';
 import {
   openPlotOverlay,
   openGazetteOverlay,
@@ -854,7 +855,7 @@ function applyStagingPresence(liveStore, bandstandBuilt, npcStandIns, footlightS
 
   for (const row of presenceRows) {
     if (!row?.handle) continue;
-    const role = row.role === 'npc' ? 'npc' : 'muse';
+    const role = row.role === 'npc' ? 'npc' : row.role === 'guest' ? 'guest' : 'muse';
     if (hasStandIn(row.handle)) {
       const standInGroup = npcStandIns.get(row.handle).group;
       attachAvatarNametag(THREE, standInGroup, { handle: row.handle, role, baseY: 2.1 });
@@ -911,7 +912,7 @@ function applyStagingState(liveStore, bandstandBuilt, npcStandIns, state = {}, p
     if (slot === 0 || flGroup.userData?.permanent) continue;
     const row = litBySlot.get(slot);
     if (row) {
-      const role = row.role === 'npc' ? 'npc' : 'muse';
+      const role = row.role === 'npc' ? 'npc' : row.role === 'guest' ? 'guest' : 'muse';
       const handle = typeof row.handle === 'string' ? row.handle : '';
       const statusText = typeof row.status_text === 'string' && row.status_text.trim()
         ? row.status_text.trim()
@@ -2018,9 +2019,15 @@ async function init() {
     for (const avatar of liveStore.avatars.values()) {
       const t = avatar.userData?.target;
       if (!t) continue;
+      const prevX = avatar.position.x;
+      const prevZ = avatar.position.z;
       avatar.position.x += (t.x - avatar.position.x) * alpha;
       avatar.position.y += (t.y - avatar.position.y) * alpha;
       avatar.position.z += (t.z - avatar.position.z) * alpha;
+      const moved = Math.hypot(avatar.position.x - prevX, avatar.position.z - prevZ);
+      avatar.userData.walkPhase = (avatar.userData.walkPhase || 0) + moved * 4.5;
+      avatar.userData.walkAmount += ((moved > 0.001 ? 1 : 0) - (avatar.userData.walkAmount || 0)) * Math.min(1, dt * 6);
+      animateAvatarWalk(avatar, avatar.userData.walkPhase, avatar.userData.walkAmount);
       if (typeof t.rotY === 'number') {
         avatar.rotation.y += (t.rotY - avatar.rotation.y) * alpha;
       }
