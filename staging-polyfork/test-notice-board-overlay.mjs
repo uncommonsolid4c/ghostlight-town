@@ -861,7 +861,7 @@ test('staging.js notice-board-overlay import is unversioned with exactly one cal
   ]);
   const lines = stagingSrc.split('\n');
   assert.deepEqual(
-    lines[90],
+    lines[91],
     "import { openNoticeBoardOverlay } from './notice-board-overlay.mjs';",
   );
   assert.equal((stagingSrc.match(/openNoticeBoardOverlay\(/g) || []).length, 1);
@@ -1099,7 +1099,7 @@ test('staging.js notice board layout, terrain pad, and pine keepClear entry agre
     '    z: 14,',
     '  },',
   ].join('\n')));
-  const avatarImport = stagingSrc.match(/import \{[^}]*\} from '\.\/avatar\.mjs\?v=28';/);
+  const avatarImport = stagingSrc.match(/import \{[^}]*\} from '\.\/avatar\.mjs\?v=29';/);
   assert.ok(avatarImport, 'staging.js must import from avatar.mjs');
   assert.ok(avatarImport[0].includes('  TOWN_LAYOUT,'));
   assert.ok(stagingSrc.includes([
