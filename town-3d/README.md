@@ -3,7 +3,7 @@
 Procedural WebGL 3D client for Ghostlight Town (`town.js` + `concept-*.js` +
 CC0 `.glb` props). The `staging-polyfork` bundle replaced `town-3d/` as the
 default live root at the 2026-11-14 adoption, but `town-3d/` remains the
-25-file fallback bundle (`town.js?v=17`) and supplies 12 shared files
+25-file fallback bundle (`town.js?v=18`) and supplies 12 shared files
 (Gazette, seed desk notes, inn, guestbook, and move-in pages) that ride inside
 the 201-file `staging-polyfork` bundle.
 
@@ -18,7 +18,7 @@ the 201-file `staging-polyfork` bundle.
 
 ### HTML, Gazette & models
 
-- **HTML pages:** `index.html` (loads `./town.js?v=17`), `move-in.html` (move-in
+- **HTML pages:** `index.html` (loads `./town.js?v=18`), `move-in.html` (move-in
   page), `inn/index.html` (inn page), `guestbook/index.html` (gate guestbook
   page), and `plots/{milo,wick,maren,tomas}/index.html` (static seed desk
   notes — byte-identical copies of `town-npc/plots/<handle>/desk-note.html`,
@@ -47,7 +47,7 @@ Test suites (7, all registered in [`../run-tests.mjs`](../run-tests.mjs)):
 
 ## Budgets & starter props
 
-- **Mesh budget:** the built town is 171 meshes, budget `< 180`
+- **Mesh budget:** the built town is 195 meshes, budget `< 205`
   (`test-3d.mjs`, "Draw-call budget" test).
 - **Starter props:** 10 kinds in `VALID_PROP_KINDS` (`town.js`): `desk`,
   `bookshelf`, `rug`, `tea_kettle`, `typewriter`, `cat`, `poster_frame`,
