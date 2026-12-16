@@ -1763,7 +1763,7 @@ test('Slice 439: createAvatarCapsule renders muse, npc, and guest badges with ro
     assert.equal(alice.userData.handle, 'alice');
     assert.equal(alice.userData.nametagLift, 0);
     assert.equal(alice.children[0].material.color, '#6cb4d8');
-    assert.equal(alice.children[1].material.color, '#f2dcc4');
+    assert.equal(alice.children[1].material.color, '#fbf3df');
     assert.equal(alice.userData.nametagSprite.scale.x, 1.5);
     assert.equal(alice.userData.nametagSprite.scale.y, 0.375);
     assert.equal(alice.userData.nametagSprite.position.y, 1.8);
@@ -1780,7 +1780,7 @@ test('Slice 439: createAvatarCapsule renders muse, npc, and guest badges with ro
     draws.length = 0;
     const rue = createAvatarCapsule(THREE, { handle: 'rue', role: 'guest' });
     assert.equal(rue.userData.role, 'guest');
-    assert.equal(rue.children[0].material.color, '#6cb4d8');
+    assert.equal(rue.children[0].material.color, '#f2e8d5');
     assert.deepEqual(draws.map((d) => d.text), ['[guest] rue']);
 
     draws.length = 0;
