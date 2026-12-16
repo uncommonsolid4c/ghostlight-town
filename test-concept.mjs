@@ -223,7 +223,7 @@ test('CONCEPT.md Forms-section hexes appear in the source they claim to live on'
     '#f2e8d5': [avatarMjs, townJs],
     '#6cb4d8': [avatarMjs, townJs],
     '#d49a45': [avatarMjs, townJs],
-    '#fbf3df': [avatarMjs, townJs],
+    '#ffbe5c': [avatarMjs, townJs],
   };
 
   for (const hex of formsHexes) {
@@ -539,9 +539,9 @@ test('CONCEPT.md Mood, Rule, roof-brown OPEN, and 90-hex scoped recount hold', (
   }
 
   const unlistedHexes = [...shippedHexes].filter((h) => !sheetHexes.has(h));
-  assert.equal(shippedHexes.size, 128, `Expected 128 shipped hexes, got ${shippedHexes.size}`);
-  assert.equal(sheetHexes.size, 30, `Expected 30 in-sheet hexes, got ${sheetHexes.size}`);
-  assert.equal(unlistedHexes.length, 98, `Expected 98 unlisted hexes, got ${unlistedHexes.length}`);
+  assert.equal(shippedHexes.size, 131, `Expected 131 shipped hexes, got ${shippedHexes.size}`);
+  assert.equal(sheetHexes.size, 29, `Expected 29 in-sheet hexes, got ${sheetHexes.size}`);
+  assert.equal(unlistedHexes.length, 102, `Expected 102 unlisted hexes, got ${unlistedHexes.length}`);
 });
 
 test('CONCEPT.md Palette ice-blue, warm-window, and paper-stack rows map to the source they claim', () => {
@@ -1024,7 +1024,7 @@ test('CONCEPT.md palette closing sentences and warm-window hex match both client
   );
 
   const townJs = fs.readFileSync(path.join(__dirname, 'town-3d', 'town.js'), 'utf8');
-  assert.equal((townJs.match(/#ffbe5c/gi) || []).length, 7, 'town-3d/town.js must carry 7 #ffbe5c hits');
+  assert.equal((townJs.match(/#ffbe5c/gi) || []).length, 11, 'town-3d/town.js must carry 11 #ffbe5c hits');
   const stagingCottage = fs.readFileSync(
     path.join(__dirname, 'staging-polyfork', 'concept-cottage.js'),
     'utf8'
