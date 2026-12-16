@@ -838,20 +838,81 @@ export function createAvatarCapsule(THREE, { handle = 'muse', role = 'muse', nam
   const group = new THREE.Group();
   group.name = `avatar_${handle}`;
   group.userData = { handle, role: normalizedRole, nametagLift };
-
-  const bodyColor = isNpc ? '#d49a45' : '#6cb4d8';
-  const bodyMat = new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.7 });
-  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 1.0, 8), bodyMat);
-  body.position.set(0, 0.5, 0);
+  const setScale = (o, x, y, z) => { if (o.scale && o.scale.set) o.scale.set(x, y, z); else o.scale = { x, y, z }; };
+  const bodyColor = isNpc ? '#d49a45' : normalizedRole === 'guest' ? '#f2e8d5' : '#6cb4d8';
+  const bodyMat = new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.9 });
+  const profileMm = [[0, 12], [16, 12.2], [25, 15], [30, 22], [31.5, 34], [30.8, 48], [29.2, 62], [27.8, 76], [27.2, 87], [25.2, 96], [19.5, 103.5], [10, 107.3], [0, 108]];
+  let bodyGeo;
+  const isLathe = typeof THREE.LatheGeometry === 'function' && typeof THREE.Vector2 === 'function';
+  if (isLathe) {
+    bodyGeo = new THREE.LatheGeometry(profileMm.map((p) => new THREE.Vector2(p[0] * 0.0125, p[1] * 0.0125)), 16);
+  } else {
+    bodyGeo = new THREE.SphereGeometry(0.394, 16, 12);
+  }
+  const body = new THREE.Mesh(bodyGeo, bodyMat);
+  body.name = 'avatar_body';
+  setScale(body, 1, 1, 0.87);
+  if (!isLathe) body.position.set(0, 0.72, 0);
   group.add(body);
-
-  const headMat = new THREE.MeshStandardMaterial({ color: '#f2dcc4', roughness: 0.75 });
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 6), headMat);
-  head.position.set(0, 1.2, 0);
-  group.add(head);
-
+  const faceMat = new THREE.MeshStandardMaterial({ color: '#fbf3df', roughness: 0.75 });
+  const face = new THREE.Mesh(new THREE.SphereGeometry(0.5, 16, 12), faceMat);
+  face.name = 'avatar_face_panel';
+  setScale(face, 0.575, 0.413, 0.28);
+  face.position.set(0, 0.988, 0.16);
+  group.add(face);
+  const faceCanvas = makeCanvas(256, 256);
+  const fctx = faceCanvas.getContext('2d');
+  fctx.fillStyle = '#fbf3df';
+  fctx.fillRect(0, 0, 256, 256);
+  if (typeof fctx.ellipse === 'function' && typeof fctx.arc === 'function') {
+    fctx.fillStyle = '#f2b8c6';
+    for (const ex of [40, 88]) {
+      fctx.beginPath();
+      fctx.ellipse(ex, 140, 13, 8, 0, 0, Math.PI * 2);
+      fctx.fill();
+    }
+    fctx.fillStyle = '#1a1a1a';
+    for (const ex of [40, 88]) {
+      fctx.beginPath();
+      fctx.ellipse(ex, 104, 6, 8, 0, 0, Math.PI * 2);
+      fctx.fill();
+    }
+    fctx.strokeStyle = '#3a3230';
+    fctx.lineWidth = 4;
+    fctx.beginPath();
+    fctx.arc(64, 122, 13, Math.PI * 0.15, Math.PI * 0.85);
+    fctx.stroke();
+  }
+  const faceTex = new THREE.CanvasTexture(faceCanvas);
+  faceTex.needsUpdate = true;
+  face.material.map = faceTex;
+  const parts = {};
+  for (const side of [-1, 1]) {
+    const armPivot = new THREE.Group();
+    armPivot.name = side < 0 ? 'avatar_arm_left' : 'avatar_arm_right';
+    armPivot.position.set(side * 0.33, 0.82, 0);
+    armPivot.rotation.z = side * 0.314;
+    const arm = new THREE.Mesh(new THREE.SphereGeometry(0.5, 12, 10), bodyMat);
+    setScale(arm, 0.19, 0.55, 0.17);
+    arm.position.set(side * 0.045, -0.27, 0);
+    armPivot.add(arm);
+    group.add(armPivot);
+    parts[side < 0 ? 'armLeft' : 'armRight'] = armPivot;
+    const legPivot = new THREE.Group();
+    legPivot.name = side < 0 ? 'avatar_leg_left' : 'avatar_leg_right';
+    legPivot.position.set(side * 0.156, 0.2, 0);
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.135, 0.145, 0.24, 10), bodyMat);
+    setScale(leg, 1.15, 1, 1);
+    leg.position.set(0, -0.08, 0);
+    legPivot.add(leg);
+    group.add(legPivot);
+    parts[side < 0 ? 'legLeft' : 'legRight'] = legPivot;
+  }
+  group.userData.parts = parts;
+  group.userData.walkPhase = 0;
+  group.userData.walkAmount = 0;
   const badge = isNpc ? `[NPC] ${handle}` : normalizedRole === 'guest' ? `[guest] ${handle}` : `[MUSE] ${handle}`;
-  const fg = isNpc ? '#ffbe55' : '#9be0ff';
+  const fg = isNpc ? '#ffbe55' : normalizedRole === 'guest' ? '#f2e8d5' : '#9be0ff';
   const tex = makeTextTexture(THREE, [badge], {
     width: 384,
     height: 96,
@@ -867,8 +928,26 @@ export function createAvatarCapsule(THREE, { handle = 'muse', role = 'muse', nam
   sprite.scale.set(1.5, 0.375, 1);
   group.add(sprite);
   group.userData.nametagSprite = sprite;
-
   return group;
+}
+
+export function animateAvatarWalk(avatar, phase, amount) {
+  const parts = avatar?.userData?.parts;
+  if (!parts) return;
+  const a = Math.max(0, Math.min(1, amount || 0));
+  const swing = Math.sin(phase || 0) * 0.42 * a;
+  parts.armLeft.rotation.x = swing;
+  parts.armRight.rotation.x = -swing;
+  parts.armLeft.rotation.z = -0.314 - Math.abs(Math.cos(phase || 0)) * 0.05 * a;
+  parts.armRight.rotation.z = 0.314 + Math.abs(Math.cos(phase || 0)) * 0.05 * a;
+  parts.legLeft.rotation.x = -swing * 0.85;
+  parts.legRight.rotation.x = swing * 0.85;
+  if (avatar.userData.bodyBaseY === undefined) avatar.userData.bodyBaseY = 0;
+  const bob = Math.abs(Math.sin(phase || 0)) * 0.035 * a;
+  for (const child of avatar.children) {
+    if (child.name !== 'nametag_sprite') child.position.y = (child.userData.baseY ?? (child.userData.baseY = child.position.y)) + bob;
+  }
+  avatar.rotation.z = Math.sin(phase || 0) * 0.06 * a;
 }
 
 /**
@@ -2792,9 +2871,15 @@ export function updateTownAnimations(town, dt) {
     for (const avatar of live.avatars.values()) {
       const t = avatar.userData?.target;
       if (!t) continue;
+      const prevX = avatar.position.x;
+      const prevZ = avatar.position.z;
       avatar.position.x += (t.x - avatar.position.x) * alpha;
       avatar.position.y += (t.y - avatar.position.y) * alpha;
       avatar.position.z += (t.z - avatar.position.z) * alpha;
+      const moved = Math.hypot(avatar.position.x - prevX, avatar.position.z - prevZ);
+      avatar.userData.walkPhase = (avatar.userData.walkPhase || 0) + moved * 4.5;
+      avatar.userData.walkAmount = (avatar.userData.walkAmount || 0) + ((moved > 0.001 ? 1 : 0) - (avatar.userData.walkAmount || 0)) * Math.min(1, dt * 6);
+      animateAvatarWalk(avatar, avatar.userData.walkPhase, avatar.userData.walkAmount);
       if (typeof t.rotY === 'number') {
         avatar.rotation.y += (t.rotY - avatar.rotation.y) * alpha;
       }
