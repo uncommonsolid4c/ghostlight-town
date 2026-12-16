@@ -958,15 +958,15 @@ test('staging.js setPromptBookVisible toggles hidden, aria-expanded, and button 
 
 test('prompt-book.mjs header line range matches town.js definitions and call site', async () => {
   const pbSrc = await fs.readFile(PROMPT_BOOK_PATH, 'utf8');
-  assert.equal(pbSrc.split('\n')[0], '// Copied verbatim from town-3d/town.js (formatPromptBookEntries + renderPromptBook, lines 1939-2015).');
+  assert.equal(pbSrc.split('\n')[0], '// Copied verbatim from town-3d/town.js (formatPromptBookEntries + renderPromptBook, lines 2003-2079).');
   const townSrc = await fs.readFile(TOWN_JS_PATH, 'utf8');
   const townLines = townSrc.split('\n');
-  assert.equal(townLines[1938], 'export function formatPromptBookEntries(promptBook) {');
-  assert.equal(townLines[1955], 'export function renderPromptBook(containerEl, promptBook, doc = globalThis.document) {');
-  assert.equal(townLines[2014], '}');
-  assert.equal(townLines[2015], '');
-  assert.ok(townLines[2016].startsWith('export const SEED_HOME_PADS'));
-  assert.equal(townLines[2779], '  live.promptBook = formatPromptBookEntries(state?.prompt_book);');
+  assert.equal(townLines[2002], 'export function formatPromptBookEntries(promptBook) {');
+  assert.equal(townLines[2019], 'export function renderPromptBook(containerEl, promptBook, doc = globalThis.document) {');
+  assert.equal(townLines[2078], '}');
+  assert.equal(townLines[2079], '');
+  assert.ok(townLines[2080].startsWith('export const SEED_HOME_PADS'));
+  assert.equal(townLines[2843], '  live.promptBook = formatPromptBookEntries(state?.prompt_book);');
 });
 
 test('formatPromptBookEntries returns new objects and never mutates its input array', () => {
@@ -1185,24 +1185,24 @@ test('renderPromptBook doc.created tag accounting for single-entry renders (P15)
 test('town.js internal line pins for formatPromptBookEntries and renderPromptBook (P16)', async () => {
   const townSrc = await fs.readFile(TOWN_JS_PATH, 'utf8');
   const L = townSrc.split('\n');
-  assert.equal(L[1939], '  if (!Array.isArray(promptBook)) return [];');
-  assert.equal(L[1940], '  const sliced = promptBook.length > 100 ? promptBook.slice(promptBook.length - 100) : promptBook;');
-  assert.equal(L[1941], '  return sliced.map((entry) => ({');
-  assert.equal(L[1942], '    id: entry?.id ?? null,');
-  assert.equal(L[1944], "    kind: entry?.kind === 'emote' || entry?.kind === 'system' ? entry.kind : 'say',");
-  assert.equal(L[1948], "    role: entry?.role === 'npc' ? 'npc' : entry?.role === 'guest' ? 'guest' : 'muse',");
-  assert.equal(L[1949], '  }));');
-  assert.equal(L[1956], '  if (!containerEl || !doc) return;');
-  assert.equal(L[1957], '  while (containerEl.firstChild) {');
-  assert.equal(L[1962], "    const empty = doc.createElement('p');");
-  assert.equal(L[1963], "    empty.className = 'pb-empty';");
-  assert.equal(L[1964], "    empty.textContent = 'No remarks yet in the last 24h.';");
-  assert.equal(L[1969], '  const handleById = new Map();');
-  assert.equal(L[1971], '    if (entry.id != null) {');
-  assert.equal(L[1972], '      handleById.set(entry.id, entry.handle);');
-  assert.equal(L[1993], "      const replyEl = doc.createElement('span');");
-  assert.equal(L[1994], "      replyEl.className = 'pb-reply-to';");
-  assert.equal(L[1995], '      const targetHandle = handleById.get(entry.reply_to);');
+  assert.equal(L[2003], '  if (!Array.isArray(promptBook)) return [];');
+  assert.equal(L[2004], '  const sliced = promptBook.length > 100 ? promptBook.slice(promptBook.length - 100) : promptBook;');
+  assert.equal(L[2005], '  return sliced.map((entry) => ({');
+  assert.equal(L[2006], '    id: entry?.id ?? null,');
+  assert.equal(L[2008], "    kind: entry?.kind === 'emote' || entry?.kind === 'system' ? entry.kind : 'say',");
+  assert.equal(L[2012], "    role: entry?.role === 'npc' ? 'npc' : entry?.role === 'guest' ? 'guest' : 'muse',");
+  assert.equal(L[2013], '  }));');
+  assert.equal(L[2020], '  if (!containerEl || !doc) return;');
+  assert.equal(L[2021], '  while (containerEl.firstChild) {');
+  assert.equal(L[2026], "    const empty = doc.createElement('p');");
+  assert.equal(L[2027], "    empty.className = 'pb-empty';");
+  assert.equal(L[2028], "    empty.textContent = 'No remarks yet in the last 24h.';");
+  assert.equal(L[2033], '  const handleById = new Map();');
+  assert.equal(L[2035], '    if (entry.id != null) {');
+  assert.equal(L[2036], '      handleById.set(entry.id, entry.handle);');
+  assert.equal(L[2057], "      const replyEl = doc.createElement('span');");
+  assert.equal(L[2058], "      replyEl.className = 'pb-reply-to';");
+  assert.equal(L[2059], '      const targetHandle = handleById.get(entry.reply_to);');
   assert.ok(townSrc.includes('        ? \`\\u21a9 #${entry.reply_to} @${targetHandle}\`\n        : \`\\u21a9 #${entry.reply_to}\`;'));
 });
 
@@ -1279,8 +1279,8 @@ test('staging.js applyStagingState call site and town.js ensureLiveStore init (P
 
   const townSrc = await fs.readFile(TOWN_JS_PATH, 'utf8');
   const T = townSrc.split('\n');
-  assert.equal(T[1921], 'function ensureLiveStore(town) {');
-  assert.equal(T[1927], '      promptBook: [],');
-  assert.equal(T[1928], '      nightlyCallTopic: null,');
+  assert.equal(T[1985], 'function ensureLiveStore(town) {');
+  assert.equal(T[1991], '      promptBook: [],');
+  assert.equal(T[1992], '      nightlyCallTopic: null,');
   assert.equal(T.filter((l) => l.includes('promptBook: []')).length, 1);
 });
