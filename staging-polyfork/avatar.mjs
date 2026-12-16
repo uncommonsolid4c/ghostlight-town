@@ -4,8 +4,8 @@
 //   - makeTextTexture (lines 235-265)
 //   - createAvatarCapsule + animateAvatarWalk (slice 617 Muse pear avatar)
 //   - SEED_HOME_PADS (line 1806)
-//   - getPlotTargetPosition (lines 2134-2146)
-//   - pickBandstandSpot (lines 2148-2174)
+//   - getPlotTargetPosition (lines 2140-2152)
+//   - pickBandstandSpot (lines 2154-2180)
 // Keep in step with town-3d/town.js; no THREE import (passed in), no top-level document access.
 
 export const TOWN_LAYOUT = {
@@ -139,8 +139,8 @@ export function attachAvatarNametag(THREE, group, { handle = 'muse', role = 'mus
   group.userData.nametagLift = nametagLift;
   if (group.userData.nametagSprite) return group.userData.nametagSprite;
 
-  const badge = isNpc ? `[NPC] ${handle}` : avatar.userData.role === 'guest' ? `[guest] ${handle}` : `[MUSE] ${handle}`;
-  const fg = isNpc ? '#ffbe55' : avatar.userData.role === 'guest' ? '#f2e8d5' : '#9be0ff';
+  const badge = isNpc ? `[NPC] ${handle}` : normalizedRole === 'guest' ? `[guest] ${handle}` : `[MUSE] ${handle}`;
+  const fg = isNpc ? '#ffbe55' : normalizedRole === 'guest' ? '#f2e8d5' : '#9be0ff';
   const tex = makeTextTexture(THREE, [badge], {
     width: 384,
     height: 96,
@@ -187,30 +187,36 @@ export function createAvatarCapsule(THREE, { handle = 'muse', role = 'muse', nam
   const faceMat = new THREE.MeshStandardMaterial({ color: '#fbf3df', roughness: 0.75 });
   const face = new THREE.Mesh(new THREE.SphereGeometry(0.5, 16, 12), faceMat);
   face.name = 'avatar_face_panel';
-  setScale(face, 0.575, 0.413, 0.28);
-  face.position.set(0, 0.988, 0.16);
+  // Slice 618: panel front must sit proud of the body front (z 0.345 vs
+  // body 0.300 at face height); slice 617 seated it flush (0.300), so the
+  // body buried the panel center and only two side lobes showed (split face).
+  setScale(face, 0.46, 0.38, 0.2);
+  face.position.set(0, 0.99, 0.245);
   group.add(face);
-  const faceCanvas = makeCanvas(256, 256);
+  const faceCanvas = makeCanvas(512, 512);
   const fctx = faceCanvas.getContext('2d');
   fctx.fillStyle = '#fbf3df';
-  fctx.fillRect(0, 0, 256, 256);
+  fctx.fillRect(0, 0, 512, 512);
   if (typeof fctx.ellipse === 'function' && typeof fctx.arc === 'function') {
+    // Sphere UV: front (+z) is u=0.25 (canvas x=128). Coordinates are the
+    // inverse UV of world targets: eyes (+/-0.086, 1.035), cheeks
+    // (+/-0.131, 0.960), mouth bottom (0, 0.956) on the panel ellipsoid.
     fctx.fillStyle = '#f2b8c6';
-    for (const ex of [40, 88]) {
+    for (const ex of [78, 178]) {
       fctx.beginPath();
-      fctx.ellipse(ex, 140, 13, 8, 0, 0, Math.PI * 2);
+      fctx.ellipse(ex, 282, 17, 11, 0, 0, Math.PI * 2);
       fctx.fill();
     }
     fctx.fillStyle = '#1a1a1a';
-    for (const ex of [40, 88]) {
+    for (const ex of [96, 160]) {
       fctx.beginPath();
-      fctx.ellipse(ex, 104, 6, 8, 0, 0, Math.PI * 2);
+      fctx.ellipse(ex, 217, 8, 10, 0, 0, Math.PI * 2);
       fctx.fill();
     }
     fctx.strokeStyle = '#3a3230';
-    fctx.lineWidth = 4;
+    fctx.lineWidth = 6;
     fctx.beginPath();
-    fctx.arc(64, 122, 13, Math.PI * 0.15, Math.PI * 0.85);
+    fctx.arc(128, 271, 14, Math.PI * 0.15, Math.PI * 0.85);
     fctx.stroke();
   }
   const faceTex = new THREE.CanvasTexture(faceCanvas);
