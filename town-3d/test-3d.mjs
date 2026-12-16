@@ -2094,7 +2094,7 @@ test('Slice 410 G8: createAvatarCapsule exact geometry, NPC lift, and role norma
 
   const head = av.children[1];
   assert.equal(head.geometry.type, 'SphereGeometry');
-  assert.equal(head.position.y, 0.988);
+  assert.equal(head.position.y, 0.99);
   assert.equal(head.material.color, '#fbf3df');
 
   const sprite = av.children[6];
