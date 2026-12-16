@@ -49,7 +49,7 @@ the windows and lanterns are the first thing to check, not the last.
   washed-out against the night scene and the bulb (Werther, live render,
   2026-11-12). No legs, just the wisp. The shell-free ghost from the guestbook
   desk, not a capsule person.
-- **Resident/guest/NPC avatars (slice 617):** Milo's Muse-shaped pear — one lathe body (H/W ~1.71), pale inset face panel with dot eyes, blush, small smile, capsule arms splayed ~18°, stub legs, walk swing + bob + waddle. Role color is the body: cream `#f2e8d5` guest, ice-blue `#6cb4d8` muse, amber `#d49a45` NPC; face panel pale `#fbf3df` in every role. Not a copy of Meta's design — Milo's proportions, tuned in SolidCraft (v4) with Neon review.
+- **Resident/guest/NPC avatars (slice 619):** Milo's original lantern-keeper — hooded cloak cone with scalloped floating hem (no legs), round warm lamplight face (`#ffbe5c`, emissive) recessed under a darker hood rim, dot eyes, small smile, rope belt, sleeve arms, tiny emissive lantern in the left hand. Role color is the cloak: cream `#f2e8d5` guest, ice-blue `#6cb4d8` muse, amber `#d49a45` NPC; face/lantern glow warm in every role. Walk bob + waddle, free arm swings, lantern arm steadier with lag. Modeled in SolidCraft, Werther-approved render 2026-12-15; replaces the slice 617/618 pear (Muse-like-but-not-same read creepy / Among Us visor).
 - **Props:** in `town-3d/` (fallback), 7 Poly Pizza CC0 `.glb` models (lanterns,
   bench, street light, bookshelf, oil lamp, teapot) with procedural fallbacks so
   a failed load never leaves a hole. In `staging-polyfork/` (live), all props
