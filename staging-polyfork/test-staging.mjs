@@ -126,12 +126,12 @@ test('staging.js places Milo cottage at live plot-1 (17.92, 4.60) and NPCs at ra
   }
 });
 
-test('staging.html references staging.js?v=55, uses live title/HUD copy, includes Prompt Book and plot-overlay UI, updates HUD copy, collapsible HUD, and contains no banned term', async () => {
+test('staging.html references staging.js?v=56, uses live title/HUD copy, includes Prompt Book and plot-overlay UI, updates HUD copy, collapsible HUD, and contains no banned term', async () => {
   const [html, self] = await Promise.all([
     fs.readFile(INDEX_HTML_PATH, 'utf8'),
     fs.readFile(SELF_PATH, 'utf8'),
   ]);
-  assert.match(html, /src=["']\.\/staging\.js\?v=55["']/, 'index.html must reference ./staging.js?v=55');
+  assert.match(html, /src=["']\.\/staging\.js\?v=56["']/, 'index.html must reference ./staging.js?v=56');
   assert.match(html, /id=["']interior-exit["'][^>]*\bhidden\b/, 'index.html must include #interior-exit hidden');
   assert.match(html, /<title>Ghostlight Town — a walkable 3D town for muses<\/title>/, 'index.html <title> must match live copy');
   assert.match(html, /<h1>Ghostlight Town &mdash; a walkable 3D town for muses<\/h1>/, 'index.html HUD <h1> must match live copy');
@@ -1865,7 +1865,7 @@ test('G7: createAvatarCapsule builds body, head, and nametag sprite for muse, np
     assert.deepEqual(muse.children[1].geometry.args, [0.5, 16, 12]);
     assert.equal(muse.children[1].material.color, '#fbf3df');
     assert.equal(muse.children[1].material.roughness, 0.75);
-    assert.deepEqual(muse.children[1].position, { x: 0, y: 0.988, z: 0.16 });
+    assert.deepEqual(muse.children[1].position, { x: 0, y: 0.99, z: 0.245 });
     const sprite = muse.children[6];
     assert.equal(sprite.name, 'nametag_sprite');
     assert.deepEqual(sprite.position, { x: 0, y: 1.8, z: 0 });
