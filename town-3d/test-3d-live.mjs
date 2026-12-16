@@ -1763,7 +1763,7 @@ test('Slice 439: createAvatarCapsule renders muse, npc, and guest badges with ro
     assert.equal(alice.userData.handle, 'alice');
     assert.equal(alice.userData.nametagLift, 0);
     assert.equal(alice.children[0].material.color, '#6cb4d8');
-    assert.equal(alice.children[1].material.color, '#fbf3df');
+    assert.equal(alice.children[3].material.color, '#ffbe5c');
     assert.equal(alice.userData.nametagSprite.scale.x, 1.5);
     assert.equal(alice.userData.nametagSprite.scale.y, 0.375);
     assert.equal(alice.userData.nametagSprite.position.y, 1.8);
