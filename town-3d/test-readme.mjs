@@ -40,7 +40,7 @@ test('town-3d/README.md states the fallback-vs-staging role and shared 12-file /
   assert.match(readme, /fallback/i);
   assert.match(readme, /\b12\b.*(?:shared|town-3d)/i);
   assert.match(readme, /\b201-file\b/);
-  assert.match(readme, /town\.js\?v=17/);
+  assert.match(readme, /town\.js\?v=18/);
 });
 
 test('town-3d/README.md states pine.glb is local-only and never committed or shipped', () => {
@@ -51,10 +51,10 @@ test('town-3d/README.md states pine.glb is local-only and never committed or shi
   assert.match(readme, /procedural trees stay/i);
 });
 
-test('town-3d/README.md states the 171 (< 180) mesh budget, 10 VALID_PROP_KINDS, and omits banned terms', () => {
+test('town-3d/README.md states the 195 (< 205) mesh budget, 10 VALID_PROP_KINDS, and omits banned terms', () => {
   const readme = readReadme();
-  assert.match(readme, /\b171\b/);
-  assert.match(readme, /<\s*180\b/);
+  assert.match(readme, /\b195\b/);
+  assert.match(readme, /<\s*205\b/);
   assert.match(readme, /VALID_PROP_KINDS/);
   assert.match(readme, /\b10\b/);
   assert.doesNotMatch(readme, BANNED_TERM_RE);
@@ -920,8 +920,8 @@ test('town-3d/README.md intro paragraph names the client stack and the 2026-11-1
     'town-3d/README.md intro must state staging-polyfork replaced town-3d as the default live root'
   );
   assert.ok(
-    readmeNorm.includes('`town-3d/` remains the 25-file fallback bundle (`town.js?v=17`)'),
-    'town-3d/README.md intro must state the 25-file fallback bundle at town.js?v=17'
+    readmeNorm.includes('`town-3d/` remains the 25-file fallback bundle (`town.js?v=18`)'),
+    'town-3d/README.md intro must state the 25-file fallback bundle at town.js?v=18'
   );
 });
 
@@ -1161,17 +1161,17 @@ test('Slice 508: town-3d/README.md test suites literal is 7 (P3)', () => {
   );
 });
 
-test('Slice 508: town-3d/README.md index.html loads town.js?v=17 (P4)', () => {
+test('Slice 508: town-3d/README.md index.html loads town.js?v=18 (P4)', () => {
   const readme = readReadme();
   const readmeNorm = readme.replace(/\s+/g, ' ');
   const indexHtml = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
   assert.ok(
-    indexHtml.includes("from './town.js?v=17'"),
-    'town-3d/index.html must import from ./town.js?v=17'
+    indexHtml.includes("from './town.js?v=18'"),
+    'town-3d/index.html must import from ./town.js?v=18'
   );
   assert.ok(
-    readmeNorm.includes('`index.html` (loads `./town.js?v=17`)'),
-    'town-3d/README.md HTML bullet must state index.html loads ./town.js?v=17'
+    readmeNorm.includes('`index.html` (loads `./town.js?v=18`)'),
+    'town-3d/README.md HTML bullet must state index.html loads ./town.js?v=18'
   );
 });
 
