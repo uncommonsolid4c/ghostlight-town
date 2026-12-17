@@ -185,7 +185,7 @@ test('pickBandstandSpot handles preferred slot, first-free fallback, and overflo
   const s1 = pickBandstandSpot(spots, used, 3);
   assert.equal(s1.slot, 3);
   assert.equal(s1.y, 0.6);
-  assert.equal(s1.nametagLift, 0.5);
+  assert.equal(s1.nametagLift, 0);
 
   // Preferred slot already used -> falls back to first free (0)
   const s2 = pickBandstandSpot(spots, used, 3);
@@ -249,8 +249,8 @@ test('setAvatarStatusText renders 2-line status, truncates at 24 chars, is idemp
     const initialMap = sprite.material.map;
     assert.equal(initialMap.canvas.width, 384);
     assert.equal(initialMap.canvas.height, 96);
-    assert.equal(sprite.scale.x, 1.5);
-    assert.equal(sprite.scale.y, 0.375);
+    assert.equal(sprite.scale.x, 1.2);
+    assert.equal(sprite.scale.y, 0.3);
 
     // Null / empty / whitespace-only keeps badge-only without re-creating texture.
     setAvatarStatusText(THREE, avatar, null);
@@ -272,8 +272,8 @@ test('setAvatarStatusText renders 2-line status, truncates at 24 chars, is idemp
     assert.notEqual(statusMap, initialMap);
     assert.equal(statusMap.canvas.width, 384);
     assert.equal(statusMap.canvas.height, 144);
-    assert.equal(sprite.scale.x, 1.5);
-    assert.equal(sprite.scale.y, 0.5625);
+    assert.equal(sprite.scale.x, 1.2);
+    assert.equal(sprite.scale.y, 0.45);
     assert.deepEqual(drawnTexts.map((d) => d.text), ['[NPC] maren', 'Quiet tea']);
 
     // Idempotent: calling again with same trimmed status reuses the same texture object.
@@ -290,14 +290,14 @@ test('setAvatarStatusText renders 2-line status, truncates at 24 chars, is idemp
     assert.equal(avatar.userData.statusText, 'Listening by the gateho…');
     assert.deepEqual(drawnTexts.map((d) => d.text), ['[NPC] maren', 'Listening by the gateho…']);
 
-    // Clearing status restores badge-only (384x96, scale 1.5 x 0.375, statusText null).
+    // Clearing status restores badge-only (384x96, scale 1.2 x 0.3, statusText null).
     drawnTexts.length = 0;
     setAvatarStatusText(THREE, avatar, '');
     assert.equal(avatar.userData.statusText, null);
     assert.equal(sprite.material.map.canvas.width, 384);
     assert.equal(sprite.material.map.canvas.height, 96);
-    assert.equal(sprite.scale.x, 1.5);
-    assert.equal(sprite.scale.y, 0.375);
+    assert.equal(sprite.scale.x, 1.2);
+    assert.equal(sprite.scale.y, 0.3);
     assert.deepEqual(drawnTexts.map((d) => d.text), ['[NPC] maren']);
   });
 });
@@ -326,9 +326,18 @@ test('createAvatarCapsule defaults, unknown role fallback, geometry, and negativ
     const sprite = def.children[8];
     assert.equal(def.userData.nametagSprite, sprite);
     assert.equal(sprite.name, 'nametag_sprite');
-    assert.equal(sprite.scale.x, 1.5);
-    assert.equal(sprite.scale.y, 0.375);
+    assert.equal(sprite.scale.x, 1.2);
+    assert.equal(sprite.scale.y, 0.3);
     assert.equal(sprite.scale.z, 1);
+    assert.equal(sprite.material.depthTest, false);
+    assert.equal(sprite.renderOrder, 10);
+
+    // Slice 621 guard: slots 0/1/2 produce three distinct nametagLift levels
+    const liftSpots = Array.from({ length: 3 }, (_, i) => ({ slot: i, x: i, y: 0.6, z: i, rotY: 0 }));
+    const liftUsed = new Set();
+    const lifts = [0, 1, 2].map((i) => pickBandstandSpot(liftSpots, liftUsed, i).nametagLift);
+    assert.deepEqual(lifts, [0, 0.42, 0.84]);
+    assert.equal(new Set(lifts).size, 3);
 
     const unknown = createAvatarCapsule(THREE, { handle: 'guest', role: 'admin', nametagLift: -0.25 });
     assert.equal(unknown.userData.role, 'muse');
@@ -365,7 +374,7 @@ test('pickBandstandSpot rejects invalid preferredSlot values and places overflow
 
   const ring3 = pickBandstandSpot(spots, used, null);
   assert.equal(ring3.slot, 20);
-  assert.equal(ring3.nametagLift, 0);
+  assert.equal(ring3.nametagLift, 0.84);
   const r = Math.hypot(ring3.x, ring3.z);
   assert.ok(Math.abs(r - 7.5) < 0.01, `expected third overflow ring radius ~7.5, got ${r}`);
   assert.equal(ring3.rotY, +Math.atan2(-ring3.x, -ring3.z).toFixed(4));
@@ -612,12 +621,12 @@ test('pickBandstandSpot overflow exact coordinates and empty-spots fallback', ()
   assert.equal(slot10.x, +(Math.sin(0.15) * 6.6).toFixed(4));
   assert.equal(slot10.z, +(Math.cos(0.15) * 6.6).toFixed(4));
   assert.equal(slot10.y, 0);
-  assert.equal(slot10.nametagLift, 0);
+  assert.equal(slot10.nametagLift, 0.42);
 
   const slot11 = pickBandstandSpot(spots, used, null);
   assert.equal(slot11.slot, 11);
   assert.equal(slot11.x, +(Math.sin((1 / 10) * Math.PI * 2 + 0.15) * 6.6).toFixed(4));
-  assert.equal(slot11.nametagLift, 0.5);
+  assert.equal(slot11.nametagLift, 0.84);
   assert.equal(slot11.rotY, +Math.atan2(-slot11.x, -slot11.z).toFixed(4));
 
   const emptyFallback = pickBandstandSpot([], new Set(), null);
@@ -699,7 +708,7 @@ test('setAvatarStatusText status texture draws two-line badge with 30/22px fonts
     ]);
     const sprite = npc.userData.nametagSprite;
     assert.equal(sprite.material.needsUpdate, true);
-    assert.deepEqual({ x: sprite.scale.x, y: sprite.scale.y, z: sprite.scale.z }, { x: 1.5, y: 0.5625, z: 1 });
+    assert.deepEqual({ x: sprite.scale.x, y: sprite.scale.y, z: sprite.scale.z }, { x: 1.2, y: 0.45, z: 1 });
   });
 });
 
@@ -794,7 +803,7 @@ test('setAvatarStatusText undefined clears, disposes once per change, and keeps 
     setAvatarStatusText(THREE, muse, 'First');
     assert.equal(muse.userData.statusText, 'First');
     assert.equal(sprite.material.needsUpdate, true);
-    assert.deepEqual({ x: sprite.scale.x, y: sprite.scale.y, z: sprite.scale.z }, { x: 1.5, y: 0.5625, z: 1 });
+    assert.deepEqual({ x: sprite.scale.x, y: sprite.scale.y, z: sprite.scale.z }, { x: 1.2, y: 0.45, z: 1 });
 
     let disposed = 0;
     sprite.material.map.dispose = () => { disposed += 1; };
@@ -809,7 +818,7 @@ test('setAvatarStatusText undefined clears, disposes once per change, and keeps 
     assert.equal(muse.userData.statusText, null);
     assert.equal(sprite.material.map.canvas.width, 384);
     assert.equal(sprite.material.map.canvas.height, 96);
-    assert.deepEqual({ x: sprite.scale.x, y: sprite.scale.y, z: sprite.scale.z }, { x: 1.5, y: 0.375, z: 1 });
+    assert.deepEqual({ x: sprite.scale.x, y: sprite.scale.y, z: sprite.scale.z }, { x: 1.2, y: 0.3, z: 1 });
   });
 });
 
@@ -825,7 +834,7 @@ test('pickBandstandSpot preferred slot on a short spots array and when full', ()
 
   const s1 = pickBandstandSpot(spots, used, 1);
   assert.equal(s1.slot, 1);
-  assert.equal(s1.nametagLift, 0.5);
+  assert.equal(s1.nametagLift, 0.42);
 
   const s5 = pickBandstandSpot(spots, used, 5);
   assert.equal(s5.slot, 0);
@@ -1069,7 +1078,7 @@ test('pickBandstandSpot overflow exact coords for idx 19 and idx 29 plus pre-fil
   assert.equal(slot19.x, +(Math.sin((9 / 10) * Math.PI * 2 + 0.15) * 6.6).toFixed(4));
   assert.equal(slot19.z, +(Math.cos((9 / 10) * Math.PI * 2 + 0.15) * 6.6).toFixed(4));
   assert.equal(slot19.y, 0);
-  assert.equal(slot19.nametagLift, 0.5);
+  assert.equal(slot19.nametagLift, 0.42);
 
   for (let i = 0; i < 9; i++) {
     pickBandstandSpot(spots, used, null);
@@ -1079,7 +1088,7 @@ test('pickBandstandSpot overflow exact coords for idx 19 and idx 29 plus pre-fil
   assert.equal(slot29.x, +(Math.sin((9 / 10) * Math.PI * 2 + 0.15) * 7.5).toFixed(4));
   assert.equal(slot29.z, +(Math.cos((9 / 10) * Math.PI * 2 + 0.15) * 7.5).toFixed(4));
   assert.equal(slot29.y, 0);
-  assert.equal(slot29.nametagLift, 0.5);
+  assert.equal(slot29.nametagLift, 0.84);
 
   const emptyFallback = pickBandstandSpot([], new Set([0, 1]), null);
   assert.equal(emptyFallback.slot, 2);
@@ -1272,10 +1281,10 @@ test('pickBandstandSpot preferred slot exact coords with distinct spot values', 
   const used = new Set();
 
   const s7 = pickBandstandSpot(spots, used, 7);
-  assert.deepEqual(s7, { x: 14, y: 0.6, z: 21, rotY: 7, slot: 7, nametagLift: 0.5 });
+  assert.deepEqual(s7, { x: 14, y: 0.6, z: 21, rotY: 7, slot: 7, nametagLift: 0.42 });
 
   const s8 = pickBandstandSpot(spots, used, 8);
-  assert.deepEqual(s8, { x: 16, y: 0.6, z: 24, rotY: 8, slot: 8, nametagLift: 0 });
+  assert.deepEqual(s8, { x: 16, y: 0.6, z: 24, rotY: 8, slot: 8, nametagLift: 0.84 });
 
   assert.deepEqual([...used].sort((a, b) => a - b), [7, 8]);
 
@@ -1322,7 +1331,7 @@ test('pickBandstandSpot overflow slots 39 and 40: fourth ring 8.4 m, fifth ring 
     z: 7.4573,
     rotY: 2.6633,
     slot: 39,
-    nametagLift: 0.5,
+    nametagLift: 0,
   });
   assert.ok(Math.abs(Math.hypot(slot39.x, slot39.z) - 8.4) < 0.01, 'slot 39 must sit on the fourth ring at 8.4 m');
 
@@ -1333,7 +1342,7 @@ test('pickBandstandSpot overflow slots 39 and 40: fourth ring 8.4 m, fifth ring 
     z: 9.1956,
     rotY: -2.9916,
     slot: 40,
-    nametagLift: 0,
+    nametagLift: 0.42,
   });
   assert.ok(Math.abs(Math.hypot(slot40.x, slot40.z) - 9.3) < 0.01, 'slot 40 must sit on the fifth ring at 9.3 m');
 });
@@ -1348,7 +1357,7 @@ test('setAvatarStatusText with a null map creates a new texture instead of throw
   assert.equal(npc.userData.statusText, 'Tea is on');
   assert.equal(npc.userData.nametagSprite.material.map.canvas.width, 384);
   assert.equal(npc.userData.nametagSprite.material.map.canvas.height, 144);
-  assert.equal(npc.userData.nametagSprite.scale.y, 0.5625);
+  assert.equal(npc.userData.nametagSprite.scale.y, 0.45);
 });
 
 test('getPlotTargetPosition exact index-1 targets for plots 1 and 5', () => {
@@ -1383,7 +1392,7 @@ test('pickBandstandSpot pre-filled used set with a gap beyond spots length overf
     z: -5.0603,
     rotY: -0.4783,
     slot: 4,
-    nametagLift: 0,
+    nametagLift: 0.42,
   });
   assert.ok(Math.abs(Math.hypot(over.x, over.z) - 5.7) < 0.01, 'gap overflow must sit on the first ring at 5.7 m');
   assert.equal(used.size, 5);
@@ -1562,7 +1571,7 @@ test('pickBandstandSpot overflow exact coords for idx 19 and 21 match ring formu
     z: 5.8593,
     rotY: 2.6633,
     slot: 19,
-    nametagLift: 0.5,
+    nametagLift: 0.42,
   });
   assert.equal(s19.x, +(Math.sin((9 / 10) * Math.PI * 2 + 0.15) * 6.6).toFixed(4));
   assert.equal(s19.z, +(Math.cos((9 / 10) * Math.PI * 2 + 0.15) * 6.6).toFixed(4));
@@ -1578,7 +1587,7 @@ test('pickBandstandSpot overflow exact coords for idx 19 and 21 match ring formu
     z: 5.3407,
     rotY: -2.3633,
     slot: 21,
-    nametagLift: 0.5,
+    nametagLift: 0,
   });
   assert.equal(s21.x, +(Math.sin((1 / 10) * Math.PI * 2 + 0.15) * 7.5).toFixed(4));
   assert.equal(s21.z, +(Math.cos((1 / 10) * Math.PI * 2 + 0.15) * 7.5).toFixed(4));
