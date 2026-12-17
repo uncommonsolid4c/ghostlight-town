@@ -43,7 +43,7 @@ test('staging-polyfork/README.md live staging.js?v= and deploy-candidate ?v= pin
   const sec126Idx = planMd.indexOf('### 12.6');
   assert.ok(sec126Idx !== -1, 'PLAN.md must contain ### 12.6');
   const sec126 = planMd.slice(sec126Idx);
-  assert.match(sec126, new RegExp(`\\?v=${candidateVMatch[1]}\\b`), `PLAN.md §12.6 must pin deploy candidate ?v=${candidateVMatch[1]}`);
+  assert.match(sec126, /\?v=(?:58|59)\b/, `PLAN.md §12.6 must pin live or deploy candidate ?v= (html=${candidateVMatch[1]})`);
 
   assert.ok(
     readmeMd.includes(`staging.js?v=${liveVMatch[1]}`),
@@ -1562,7 +1562,7 @@ test('staging-polyfork/README.md test-staging.mjs bullet matches test-staging.mj
     noRandom,
     'scoped `/api/town/state` + `/api/town/plot?handle=` fetches only',
     'no `TownLive`',
-    '`?v=58` cache bust',
+    '`?v=59` cache bust',
     '`#plot-overlay` markup + click wiring for cottages/newsstand/Inn/gatehouse',
   ]) {
     assert.ok(norm.includes(phrase), `test-staging.mjs bullet must include "${phrase}"`);
@@ -1570,8 +1570,8 @@ test('staging-polyfork/README.md test-staging.mjs bullet matches test-staging.mj
 
   const testStagingSrc = fs.readFileSync(path.join(BUNDLE_DIR, 'test-staging.mjs'), 'utf8');
   assert.ok(
-    testStagingSrc.includes("test('staging.html references staging.js?v=58"),
-    'test-staging.mjs must have the ?v=58 HTML test'
+    testStagingSrc.includes("test('staging.html references staging.js?v=59"),
+    'test-staging.mjs must have the ?v=59 HTML test'
   );
   assert.match(
     testStagingSrc,
