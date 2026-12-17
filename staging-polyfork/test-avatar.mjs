@@ -563,6 +563,10 @@ test('createAvatarCapsule structure, roughness, and texture flags', () => {
   assert.equal(capsule.children.length, 9);
   assert.equal(capsule.children[0].material.roughness, 0.95);
   assert.equal(capsule.children[3].material.roughness, 0.6);
+  // Slice 620: face glow follows the texture (emissiveMap) at gentler
+  // intensity so dark eyes/smile survive night lighting.
+  assert.equal(capsule.children[3].material.emissiveMap, capsule.children[3].material.map);
+  assert.equal(capsule.children[3].material.emissiveIntensity, 0.5);
   const spriteMat = capsule.children[8].material;
   assert.equal(spriteMat.transparent, true);
   assert.equal(spriteMat.map.needsUpdate, true);
@@ -575,7 +579,7 @@ test('createAvatarCapsule badge texture draws bg, border, and centered badge tex
   withRecordingDocument((calls) => {
     createAvatarCapsule(THREE, { handle: 'wick', role: 'npc' });
     assert.deepEqual(calls, [
-      ['fillRect', '#ffbe5c', 0, 0, 512, 512],
+      ['fillRect', '#ffd98a', 0, 0, 512, 512],
       ['fillRect', '#161b28', 0, 0, 384, 96],
       ['strokeRect', '#ffbe55', 8, 8, 8, 368, 80],
       ['fillText', 'bold 30px monospace', '#ffbe55', '[NPC] wick', 192, 48],
@@ -964,7 +968,7 @@ test('createAvatarCapsule muse badge texture draws bg, border, and centered badg
   withRecordingDocument((calls) => {
     createAvatarCapsule(THREE, { handle: 'sol' });
     assert.deepEqual(calls, [
-      ['fillRect', '#ffbe5c', 0, 0, 512, 512],
+      ['fillRect', '#ffd98a', 0, 0, 512, 512],
       ['fillRect', '#161b28', 0, 0, 384, 96],
       ['strokeRect', '#9be0ff', 8, 8, 8, 368, 80],
       ['fillText', 'bold 30px monospace', '#9be0ff', '[MUSE] sol', 192, 48],
@@ -1249,7 +1253,7 @@ test('avatar.mjs header comment lines are exact', () => {
     '//   - TOWN_LAYOUT (lines 10-54)',
     '//   - makeCanvas (lines 200-233)',
     '//   - makeTextTexture (lines 235-265)',
-    '//   - createAvatarCapsule + animateAvatarWalk (slice 619 lantern-keeper avatar)',
+    '//   - createAvatarCapsule + animateAvatarWalk (slice 620 lantern-keeper avatar)',
     '//   - SEED_HOME_PADS (line 1806)',
     '//   - getPlotTargetPosition (lines 2140-2152)',
     '//   - pickBandstandSpot (lines 2154-2180)',
