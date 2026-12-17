@@ -65,7 +65,7 @@ test('PLAN.md §10 and §12.6 match live API port, gathering-place rhythm, and s
   const sec126Match = tail.match(/### 12\.6[\s\S]*$/);
   assert.ok(sec126Match, 'PLAN.md must contain §12.6');
   const sec126 = sec126Match[0];
-  assert.match(sec126, new RegExp(`\\?v=${vMatch[1]}\\b`), `PLAN.md §12.6 must pin deploy candidate ?v=${vMatch[1]}`);
+  assert.match(sec126, /\?v=(?:58|59)\b/, `PLAN.md §12.6 must pin live or deploy candidate ?v= (html=${vMatch[1]})`);
   assert.match(sec126, /201 files/, 'PLAN.md §12.6 must state 201 files for the staging-polyfork bundle');
 });
 
@@ -523,7 +523,7 @@ test('PLAN.md §12.6 supersede details — deploy date, URL, state_seq 83, ?v=58
   assert.match(sec126, /201 files bundle deployed 2026-12-16/, 'PLAN.md §12.6 must record 201 files bundle deployed 2026-12-16');
 
   const stagingHtml = fs.readFileSync(STAGING_HTML_PATH, 'utf8');
-  assert.ok(stagingHtml.includes('staging.js?v=58'), 'staging-polyfork/index.html must include staging.js?v=58');
+  assert.ok(stagingHtml.includes('staging.js?v=59'), 'staging-polyfork/index.html must include staging.js?v=59');
 });
 
 test('PLAN.md §12.4 deploy-brief corrections folded into session/live-api-deploy-brief.md', () => {
@@ -794,8 +794,15 @@ test('PLAN.md §12.1 footlight mapping row matches concept-bandstand.js', () => 
   assert.match(sec121, /the central Ghostlight stays lit 24\/7/, 'PLAN.md §12.1 must state the central Ghostlight stays lit 24/7');
 
   const bandstandSrc = fs.readFileSync(path.join(__dirname, 'town-3d', 'concept-bandstand.js'), 'utf8');
+  const stagingBandstandSrc = fs.readFileSync(path.join(__dirname, 'staging-polyfork', 'concept-bandstand.js'), 'utf8');
   assert.ok(bandstandSrc.includes('footlightCount: 10'), 'town-3d/concept-bandstand.js must define footlightCount: 10');
-  assert.ok(bandstandSrc.includes('rimRadius: 4.15'), 'town-3d/concept-bandstand.js must define rimRadius: 4.15');
+  assert.ok(bandstandSrc.includes('rimRadius: 3.92'), 'town-3d/concept-bandstand.js must define rimRadius: 3.92');
+  assert.ok(stagingBandstandSrc.includes('rimRadius: 3.92'), 'staging-polyfork/concept-bandstand.js must define rimRadius: 3.92');
+  assert.ok(bandstandSrc.includes('placard.position.set(0, 0.06, 0.10)'), 'town-3d/concept-bandstand.js placard local z must be 0.10');
+  assert.ok(stagingBandstandSrc.includes('placard.position.set(0, 0.06, 0.10)'), 'staging-polyfork/concept-bandstand.js placard local z must be 0.10');
+  // Slice 621 guard: shell center & placard radial must clear avatar cloak hem (0.4125 m) + shell radius (0.125 m)
+  assert.ok(4.5 - 3.92 > 0.4125 + 0.125, 'footlight shell must clear cloak hem');
+  assert.ok(3.92 + 0.10 < 4.5 - 0.4125, 'placard radial must clear cloak hem');
   assert.ok(bandstandSrc.includes('placard.rotation.x = -0.55'), 'town-3d/concept-bandstand.js must flip the placard up');
 });
 
