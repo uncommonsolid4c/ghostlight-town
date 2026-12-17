@@ -65,7 +65,7 @@ test('PLAN.md §10 and §12.6 match live API port, gathering-place rhythm, and s
   const sec126Match = tail.match(/### 12\.6[\s\S]*$/);
   assert.ok(sec126Match, 'PLAN.md must contain §12.6');
   const sec126 = sec126Match[0];
-  assert.match(sec126, /\?v=(?:58|59)\b/, `PLAN.md §12.6 must pin live or deploy candidate ?v= (html=${vMatch[1]})`);
+  assert.match(sec126, /\?v=(?:58|60)\b/, `PLAN.md §12.6 must pin live or deploy candidate ?v= (html=${vMatch[1]})`);
   assert.match(sec126, /201 files/, 'PLAN.md §12.6 must state 201 files for the staging-polyfork bundle');
 });
 
@@ -523,7 +523,7 @@ test('PLAN.md §12.6 supersede details — deploy date, URL, state_seq 83, ?v=58
   assert.match(sec126, /201 files bundle deployed 2026-12-16/, 'PLAN.md §12.6 must record 201 files bundle deployed 2026-12-16');
 
   const stagingHtml = fs.readFileSync(STAGING_HTML_PATH, 'utf8');
-  assert.ok(stagingHtml.includes('staging.js?v=59'), 'staging-polyfork/index.html must include staging.js?v=59');
+  assert.ok(stagingHtml.includes('staging.js?v=60'), 'staging-polyfork/index.html must include staging.js?v=60');
 });
 
 test('PLAN.md §12.4 deploy-brief corrections folded into session/live-api-deploy-brief.md', () => {
