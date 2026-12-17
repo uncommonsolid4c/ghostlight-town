@@ -582,9 +582,11 @@ test('createAvatarCapsule builds [MUSE], [guest], and [NPC] capsules and preserv
 
   assert.equal(muse.userData.nametagLift, 0);
   assert.equal(muse.userData.nametagSprite, museSprites[0]);
-  assert.equal(museSprites[0].scale.x, 1.5);
-  assert.equal(museSprites[0].scale.y, 0.375);
+  assert.equal(museSprites[0].scale.x, 1.2);
+  assert.equal(museSprites[0].scale.y, 0.3);
   assert.equal(museSprites[0].position.y, 1.8);
+  assert.equal(museSprites[0].material.depthTest, false);
+  assert.equal(museSprites[0].renderOrder, 10);
 
   const lifted = createAvatarCapsule(THREE, { handle: 'wick', role: 'npc', nametagLift: 0.5 });
   assert.equal(lifted.userData.nametagLift, 0.5);
@@ -932,7 +934,8 @@ test('Slice 14: seed NPC wanderers and Milo ghost waypoints are layout-derived a
     assert.equal(group.userData.handle, handle, `${handle} wanderer must have handle ${handle}`);
     const nametag = group.children.find((c) => c.name === 'nametag_sprite');
     assert.ok(nametag && nametag.isSprite, `${handle} wanderer must have nametag_sprite`);
-    const expectedY = handle === 'maren' ? 1.8 : 2.3;
+    // Slice 621: 3-tier lift stagger (slots 1, 2, 3 -> 0.42, 0.84, 0)
+    const expectedY = handle === 'wick' ? 2.22 : handle === 'maren' ? 2.64 : 1.8;
     assert.equal(nametag.position.y, expectedY, `${handle} wanderer nametag y must be ${expectedY}`);
     assert.equal(town._live?.avatars?.has(handle) ?? false, false, `${handle} wanderer must not be in live.avatars`);
 
@@ -2103,7 +2106,7 @@ test('Slice 410 G8: createAvatarCapsule exact geometry, NPC lift, and role norma
   const sprite = av.children[8];
   assert.equal(sprite.name, 'nametag_sprite');
   assert.equal(sprite.position.y, 1.8);
-  assert.deepEqual([sprite.scale.x, sprite.scale.y, sprite.scale.z], [1.5, 0.375, 1]);
+  assert.deepEqual([sprite.scale.x, sprite.scale.y, sprite.scale.z], [1.2, 0.3, 1]);
 
   const npc = createAvatarCapsule(THREE, { handle: 'wick', role: 'npc', nametagLift: 0.5 });
   assert.equal(npc.children[0].material.color, '#d49a45');
@@ -2126,7 +2129,7 @@ test('Slice 410 G9: setAvatarStatusText truncation, scale, trimming, and clearin
 
   setAvatarStatusText(THREE, av, 'Sweeping the steps');
   assert.equal(av.userData.statusText, 'Sweeping the steps');
-  assert.equal(sprite.scale.y, 0.5625);
+  assert.equal(sprite.scale.y, 0.45);
   assert.equal(sprite.material.needsUpdate, true);
 
   setAvatarStatusText(THREE, av, 'a'.repeat(30));
@@ -2141,7 +2144,7 @@ test('Slice 410 G9: setAvatarStatusText truncation, scale, trimming, and clearin
 
   setAvatarStatusText(THREE, av, '');
   assert.equal(av.userData.statusText, null);
-  assert.equal(sprite.scale.y, 0.375);
+  assert.equal(sprite.scale.y, 0.3);
 
   setAvatarStatusText(THREE, av, 42);
   assert.equal(av.userData.statusText, null);
