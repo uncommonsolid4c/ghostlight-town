@@ -996,11 +996,11 @@ export function createAvatarCapsule(THREE, { handle = 'muse', role = 'muse', nam
     border: fg,
     fg,
   });
-  const spriteMat = new THREE.SpriteMaterial({ map: tex, transparent: true });
+  const spriteMat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }); // Slice 621: no depthTest/renderOrder 10
   const sprite = new THREE.Sprite(spriteMat);
-  sprite.name = 'nametag_sprite';
+  sprite.name = 'nametag_sprite'; sprite.renderOrder = 10;
   sprite.position.set(0, 1.8 + nametagLift, 0);
-  sprite.scale.set(1.5, 0.375, 1);
+  sprite.scale.set(1.2, 0.3, 1);
   group.add(sprite);
   group.userData.nametagSprite = sprite;
   return group;
@@ -1054,7 +1054,7 @@ export function setAvatarStatusText(THREE, avatar, statusText) {
   sprite.material.map?.dispose?.();
   sprite.material.map = makeTextTexture(THREE, lines, opts);
   sprite.material.needsUpdate = true;
-  sprite.scale.set(1.5, nextStatus ? 0.5625 : 0.375, 1);
+  sprite.scale.set(1.2, nextStatus ? 0.45 : 0.3, 1); // Slice 621: match 1.2x0.3 base sprite scale
   avatar.userData.statusText = nextStatus;
 }
 
@@ -2547,13 +2547,13 @@ function pickBandstandSpot(avatarSpots, usedSpots, preferredSlot = null) {
   ) {
     usedSpots.add(preferredSlot);
     const s = avatarSpots[preferredSlot];
-    return { x: s.x, y: s.y, z: s.z, rotY: s.rotY, slot: preferredSlot, nametagLift: (preferredSlot % 2) * 0.5 };
+    return { x: s.x, y: s.y, z: s.z, rotY: s.rotY, slot: preferredSlot, nametagLift: (preferredSlot % 3) * 0.42 }; // Slice 621
   }
   for (let i = 0; i < avatarSpots.length; i++) {
     if (!usedSpots.has(i)) {
       usedSpots.add(i);
       const s = avatarSpots[i];
-      return { x: s.x, y: s.y, z: s.z, rotY: s.rotY, slot: i, nametagLift: (i % 2) * 0.5 };
+      return { x: s.x, y: s.y, z: s.z, rotY: s.rotY, slot: i, nametagLift: (i % 3) * 0.42 };
     }
   }
   // Overflow (>10 avatars at bandstand): place on an outer ring so capsules never stack
@@ -2563,7 +2563,7 @@ function pickBandstandSpot(avatarSpots, usedSpots, preferredSlot = null) {
   const r = TOWN_LAYOUT.bandstand.radius + 1.2 + Math.floor(overflowIdx / 10) * 0.9;
   const x = +(Math.sin(angle) * r).toFixed(4);
   const z = +(Math.cos(angle) * r).toFixed(4);
-  return { x, y: 0, z, rotY: +Math.atan2(-x, -z).toFixed(4), slot: overflowIdx, nametagLift: (overflowIdx % 2) * 0.5 };
+  return { x, y: 0, z, rotY: +Math.atan2(-x, -z).toFixed(4), slot: overflowIdx, nametagLift: (overflowIdx % 3) * 0.42 };
 }
 
 function applyInnWindowPalette(material, isClaimed) {
@@ -2790,7 +2790,7 @@ export function applyState(town, state = {}, options = {}) {
     if (zone === 'gate') {
       const x = ((gateCount % 5) - 2) * 1.1;
       const z = TOWN_LAYOUT.gate.z - 2.2 - Math.floor(gateCount / 5) * 1.0;
-      const nametagLift = (gateCount % 2) * 0.5;
+      const nametagLift = (gateCount % 3) * 0.42; // Slice 621
       gateCount += 1;
       targets.set(row.handle, { x, y: 0, z, rotY: Math.PI, nametagLift });
     } else if (zone.startsWith('plot:')) {
@@ -2802,7 +2802,7 @@ export function applyState(town, state = {}, options = {}) {
       if (layout) {
         const count = plotCounts.get(plotHandle) || 0;
         plotCounts.set(plotHandle, count + 1);
-        targets.set(row.handle, { ...getPlotTargetPosition(layout, count), nametagLift: (count % 2) * 0.5 });
+        targets.set(row.handle, { ...getPlotTargetPosition(layout, count), nametagLift: (count % 3) * 0.42 }); // Slice 621
       } else {
         targets.set(row.handle, pickBandstandSpot(avatarSpots, usedSpots, null));
       }
@@ -2883,7 +2883,7 @@ function buildWanderState(THREE, scene, avatarSpots, milosGhost) {
     const group = createAvatarCapsule(THREE, {
       handle: cfg.handle,
       role: 'npc',
-      nametagLift: (cfg.bandstandSlot % 2) * 0.5,
+      nametagLift: (cfg.bandstandSlot % 3) * 0.42, // Slice 621
     });
     group.visible = true;
     group.position.set(home.x, home.y, home.z);
