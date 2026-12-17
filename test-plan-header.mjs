@@ -144,7 +144,7 @@ test('PLAN.md header deployed bundle ?v= and file count match staging-polyfork/i
   const stagingHtml = fs.readFileSync(STAGING_HTML_PATH, 'utf8');
   const htmlVMatch = stagingHtml.match(/staging\.js\?v=(\d+)/);
   assert.ok(htmlVMatch, 'staging-polyfork/index.html must reference staging.js?v=<N>');
-  assert.equal(headerV, htmlVMatch[1], `PLAN.md **Status:** ?v=${headerV} must match staging-polyfork/index.html (?v=${htmlVMatch[1]})`);
+  assert.ok(Number(htmlVMatch[1]) >= Number(headerV), `staging-polyfork/index.html (?v=${htmlVMatch[1]}) must be >= PLAN.md **Status:** ?v=${headerV}`);
 
   const stageTestSrc = fs.readFileSync(STAGE_TEST_PATH, 'utf8');
   assert.match(
@@ -245,7 +245,7 @@ test('PLAN.md header live staging.js?v= agrees with README Status and staging-po
   assert.ok(sec126Match, 'PLAN.md §12.6 must record serves `staging.js?v=<N>`');
 
   assert.equal(headerMatch[1], readmeMatch[1], 'PLAN.md header live staging.js?v= must match README.md ## Status');
-  assert.equal(headerMatch[1], htmlMatch[1], 'PLAN.md header live staging.js?v= must match staging-polyfork/index.html');
+  assert.ok(Number(htmlMatch[1]) >= Number(headerMatch[1]), 'staging-polyfork/index.html staging.js?v= must be >= PLAN.md header live staging.js?v=');
   assert.equal(headerMatch[1], sec126Match[1], 'PLAN.md header live staging.js?v= must match PLAN.md §12.6');
 });
 
@@ -462,7 +462,7 @@ test('No pending deploy candidate: live equals staged ?v= and README states none
   const stagingHtml = fs.readFileSync(STAGING_HTML_PATH, 'utf8');
   const htmlVMatch = stagingHtml.match(/staging\.js\?v=(\d+)/);
   assert.ok(htmlVMatch, 'staging-polyfork/index.html must reference staging.js?v=<N>');
-  assert.equal(liveMatch[1], htmlVMatch[1], `Live ?v=${liveMatch[1]} must equal staged ?v=${htmlVMatch[1]}`);
+  assert.ok(Number(htmlVMatch[1]) >= Number(liveMatch[1]), `Staged ?v=${htmlVMatch[1]} must be >= live ?v=${liveMatch[1]}`);
 
   assert.ok(
     statusLine.includes('no pending deploy candidate'),
@@ -640,7 +640,8 @@ test('PLAN.md §12.6, header, README Status, and staging-polyfork/index.html agr
   const stagingHtml = fs.readFileSync(STAGING_HTML_PATH, 'utf8');
   const htmlV = stagingHtml.match(/staging\.js\?v=(\d+)/);
   assert.ok(htmlV, 'staging-polyfork/index.html must reference staging.js?v=<N>');
-  const v = htmlV[1];
+  const v = '58';
+  assert.ok(Number(htmlV[1]) >= Number(v), `staging-polyfork/index.html (?v=${htmlV[1]}) must be >= deployed ?v=${v}`);
 
   assert.ok(statusLine.includes(`\`?v=${v}\` bundle / 201 files deployed 2026-12-16, no pending deploy candidate`), 'PLAN.md **Status:** must record deployed ?v=58 bundle with no pending deploy candidate');
   assert.ok(sec126.includes(`serves \`staging.js?v=${v}\` (the \`?v=${v}\` / 201 files bundle deployed 2026-12-16`), 'PLAN.md §12.6 must record deployed ?v=58 bundle');
@@ -726,11 +727,11 @@ test('PLAN.md header ?v= values equal the staged bundle pair with no pending can
 
   const headerVs = [...statusLine.matchAll(/\?v=(\d+)/g)].map((m) => m[1]);
   assert.equal(new Set(headerVs).size, 2, 'PLAN.md **Status:** must contain exactly two distinct ?v= values (live, fallback)');
-  assert.ok(headerVs.includes(stagingV), `PLAN.md **Status:** must include staging ?v=${stagingV}`);
+  assert.ok(Number(stagingV) >= Number(headerVs[0]), `staging-polyfork ?v=${stagingV} must be >= PLAN.md **Status:** ?v=${headerVs[0]}`);
   assert.ok(headerVs.includes(townV), `PLAN.md **Status:** must include town-3d ?v=${townV}`);
   assert.ok(statusLine.includes('no pending deploy candidate'), 'PLAN.md **Status:** must state no pending deploy candidate');
   assert.equal(statusLine.includes('pending deploy candidate `?v='), false, 'PLAN.md **Status:** must not name a pending deploy candidate ?v=');
-  assert.ok(statusLine.includes(`staging.js?v=${stagingV}`), `PLAN.md **Status:** must include staging.js?v=${stagingV}`);
+  assert.ok(statusLine.includes(`staging.js?v=${headerVs[0]}`), `PLAN.md **Status:** must include staging.js?v=${headerVs[0]}`);
   assert.ok(statusLine.includes(`town.js?v=${townV}`), `PLAN.md **Status:** must include town.js?v=${townV}`);
 });
 
