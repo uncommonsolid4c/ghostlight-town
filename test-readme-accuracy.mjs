@@ -61,7 +61,7 @@ test('README.md ## Status slice pin, live staging.js?v=, and deploy-candidate ?v
   const sec126Idx = planMd.indexOf('### 12.6');
   assert.ok(sec126Idx !== -1, 'PLAN.md must contain ### 12.6');
   const sec126 = planMd.slice(sec126Idx);
-  assert.match(sec126, /\?v=(?:58|59)\b/, `PLAN.md §12.6 must pin live or deploy candidate ?v= (html=${candidateVMatch[1]})`);
+  assert.match(sec126, /\?v=(?:58|60)\b/, `PLAN.md §12.6 must pin live or deploy candidate ?v= (html=${candidateVMatch[1]})`);
 
   const portMatch = serverSrc.match(/const\s+port\s*=\s*Number\(process\.env\.TOWN_PORT\)\s*\|\|\s*(\d+);/);
   assert.ok(portMatch, 'town-api/server.mjs must define default TOWN_PORT');
@@ -74,7 +74,7 @@ test('README.md ## Status slice pin, live staging.js?v=, and deploy-candidate ?v
   );
   assert.match(
     statusSec,
-    /`\?v=(?:58|59)`/,
+    /`\?v=(?:58|60)`/,
     `README.md ## Status must pin live or deploy-candidate ?v= (html=${candidateVMatch[1]})`
   );
   assert.ok(statusSec.includes('since 2026-11-13'), 'README.md ## Status must state Town API live since 2026-11-13');
