@@ -77,7 +77,7 @@ import {
   setAvatarStatusText,
   getPlotTargetPosition,
   pickBandstandSpot,
-} from './avatar.mjs?v=31';
+} from './avatar.mjs?v=32';
 import {
   openPlotOverlay,
   openGazetteOverlay,
