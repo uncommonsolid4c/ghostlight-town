@@ -855,7 +855,7 @@ export function createAvatarCapsule(THREE, { handle = 'muse', role = 'muse', nam
   const glassMat = new THREE.MeshStandardMaterial({ color: '#ffd98a', emissive: '#ffbe5c', emissiveIntensity: 1.2, roughness: 0.4 });
   const metalMat = new THREE.MeshStandardMaterial({ color: '#4a3a2c', roughness: 0.8 });
   const beltMat = new THREE.MeshStandardMaterial({ color: '#6b492b', roughness: 0.9 });
-  const profileMm = [[0, 6], [18, 6.2], [28, 7.5], [33, 11], [32.5, 20], [30, 36], [27.5, 52], [25.5, 66], [24.5, 76], [24, 86], [21.5, 96], [16, 104], [8, 109.5], [0, 111]];
+  const profileMm = [[0, 0], [18, 0.2], [28, 1.5], [33, 5], [32.5, 14], [30, 30], [27.5, 46], [25.5, 60], [24.5, 70], [24, 80], [21.5, 90], [16, 98], [8, 103.5], [0, 105]];
   let cloakGeo;
   const isLathe = typeof THREE.LatheGeometry === 'function' && typeof THREE.Vector2 === 'function';
   if (isLathe) {
@@ -2938,8 +2938,25 @@ function lerpAngle(current, target, alpha) {
  * Smoothly lerp live avatars toward their target positions (~0.5 s)
  * and advance idle wandering figures (yielding to live presence).
  */
-export function updateTownAnimations(town, dt) {
-  if (!town || !(dt > 0) || !Number.isFinite(dt)) return;
+export function updateTownAnimations(town, dt, cameraPos = null) {
+  if (!town) return;
+  const updateFade = () => {
+    if (!cameraPos) return;
+    if (town._live?.avatars) {
+      for (const avatar of town._live.avatars.values()) {
+        updateNametagFade(avatar, cameraPos);
+      }
+    }
+    if (town._wander?.figures) {
+      for (const w of town._wander.figures) {
+        if (w?.group) updateNametagFade(w.group, cameraPos);
+      }
+    }
+  };
+  if (!(dt > 0) || !Number.isFinite(dt)) {
+    updateFade();
+    return;
+  }
   const live = town._live;
   if (live) {
     const alpha = dt >= 0.5 ? 1 : 1 - Math.exp(-6 * dt);
@@ -3020,6 +3037,7 @@ export function updateTownAnimations(town, dt) {
       w.group.position.z += dz * ratio;
     }
   }
+  updateFade();
 }
 
 /**
@@ -3061,8 +3079,8 @@ export class TownLive {
     return applyState(this.town, state, options);
   }
 
-  update(dt) {
-    updateTownAnimations(this.town, dt);
+  update(dt, cameraPos = null) {
+    updateTownAnimations(this.town, dt, cameraPos);
   }
 
   _rescheduleIfNeeded() {
@@ -3313,3 +3331,42 @@ export function pinchFov(startFov, startDist, currentDist) {
 }
 
 export { buildProp };
+
+let _nametagWorldScratch = null;
+
+/**
+ * Distance-fade opacity for avatar nametag sprites:
+ * 1 at d <= 14 m, 0 at d >= 26 m, linear between.
+ */
+export function nametagOpacityForDistance(d) {
+  if (!Number.isFinite(d)) return 1;
+  if (d <= 14) return 1;
+  if (d >= 26) return 0;
+  return (26 - d) / 12;
+}
+
+/**
+ * Update an avatar's nametag sprite material opacity and visibility from camera distance.
+ */
+export function updateNametagFade(avatar, cameraPos) {
+  if (!avatar || !cameraPos) return 1;
+  const sprite =
+    avatar?.userData?.nametagSprite ||
+    avatar?.children?.find?.((c) => c?.name === 'nametag_sprite');
+  if (!sprite) return 1;
+  let wx = avatar.position?.x ?? 0;
+  let wy = avatar.position?.y ?? 0;
+  let wz = avatar.position?.z ?? 0;
+  if (typeof avatar.getWorldPosition === 'function' && typeof cameraPos.clone === 'function') {
+    if (!_nametagWorldScratch) _nametagWorldScratch = cameraPos.clone();
+    avatar.getWorldPosition(_nametagWorldScratch);
+    wx = _nametagWorldScratch.x;
+    wy = _nametagWorldScratch.y;
+    wz = _nametagWorldScratch.z;
+  }
+  const d = Math.hypot((cameraPos.x ?? 0) - wx, (cameraPos.y ?? 0) - wy, (cameraPos.z ?? 0) - wz);
+  const opacity = nametagOpacityForDistance(d);
+  if (sprite.material) sprite.material.opacity = opacity;
+  sprite.visible = opacity > 0.01;
+  return opacity;
+}
