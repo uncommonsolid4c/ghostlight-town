@@ -60,7 +60,7 @@ export const BANDSTAND_LAYOUT = {
   z: 0,
   radius: 4.5,
   height: 0.6,
-  rimRadius: 4.15,
+  rimRadius: 3.92, // Slice 621: 0.58 m from avatar center (clear of hem 0.4125 + shell 0.125 = 0.5375)
   footlightCount: 10,
   avatarSpotCount: 10,
   bulbY: 3.55,
@@ -584,7 +584,7 @@ export function buildBandstandGeometryData() {
 
   // ---------------------------------------------------------------------------
   // 5. OCTAGONAL PERIMETER RAILINGS (posts + two horizontal rails) & POST LANTERNS
-  // Placed at radius r_rail = 3.74 m so all 10 footlights at rimRadius = 4.15 m
+  // Placed at radius r_rail = 3.74 m so all 10 footlights at rimRadius = 3.92 m (Slice 621)
   // sit cleanly on the outer deck ledge in front of the railings (zero collisions),
   // while leaving the front (+Z, side k = 0) open for the steps and spot 0.
   // ---------------------------------------------------------------------------
@@ -723,7 +723,7 @@ export function buildBandstandGeometryData() {
   // 7. STEPPED BRASS FOOTLIGHT BASE RINGS & SHELL GEOMETRY (10 slots around rim)
   // Matches the sleek brass cap-stud footlights in concept/milos-ghost-bandstand.webp
   // ---------------------------------------------------------------------------
-  const rimRadius = BANDSTAND_LAYOUT.rimRadius; // 4.15 m
+  const rimRadius = BANDSTAND_LAYOUT.rimRadius; // 3.92 m (Slice 621)
   for (let i = 0; i < BANDSTAND_LAYOUT.footlightCount; i++) {
     const angle = (i / BANDSTAND_LAYOUT.footlightCount) * Math.PI * 2;
     const fx = Math.sin(angle) * rimRadius;
@@ -1122,7 +1122,7 @@ export function createConceptBandstand(THREE, options = {}) {
       placardMat
     );
     placard.name = 'footlight_placard';
-    placard.position.set(0, 0.06, 0.22);
+    placard.position.set(0, 0.06, 0.10); // Slice 621: radial 4.02, clear of hem
     flGroup.add(placard);
 
     flGroup.userData = {
