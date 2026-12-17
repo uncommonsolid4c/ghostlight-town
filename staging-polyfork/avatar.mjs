@@ -2,7 +2,7 @@
 //   - TOWN_LAYOUT (lines 10-54)
 //   - makeCanvas (lines 200-233)
 //   - makeTextTexture (lines 235-265)
-//   - createAvatarCapsule + animateAvatarWalk (slice 619 lantern-keeper avatar)
+//   - createAvatarCapsule + animateAvatarWalk (slice 620 lantern-keeper avatar)
 //   - SEED_HOME_PADS (line 1806)
 //   - getPlotTargetPosition (lines 2140-2152)
 //   - pickBandstandSpot (lines 2154-2180)
@@ -178,6 +178,10 @@ export function createAvatarCapsule(THREE, { handle = 'muse', role = 'muse', nam
   const cloakMat = new THREE.MeshStandardMaterial({ color: cloakColor, roughness: 0.95 });
   const darkMat = new THREE.MeshStandardMaterial({ color: darkColor, roughness: 0.9 });
   const warmMat = new THREE.MeshStandardMaterial({ color: '#ffbe5c', emissive: '#ffbe5c', emissiveIntensity: 0.85, roughness: 0.6 });
+  // Slice 620: face gets its own material — emissiveMap (below) makes the
+  // glow follow the face texture, so dark eyes/smile stay dark instead of
+  // being washed out by uniform emissive (the plain-light-bulb face).
+  const faceMat = new THREE.MeshStandardMaterial({ color: '#ffbe5c', emissive: '#ffbe5c', emissiveIntensity: 0.5, roughness: 0.6 });
   const glassMat = new THREE.MeshStandardMaterial({ color: '#ffd98a', emissive: '#ffbe5c', emissiveIntensity: 1.2, roughness: 0.4 });
   const metalMat = new THREE.MeshStandardMaterial({ color: '#4a3a2c', roughness: 0.8 });
   const beltMat = new THREE.MeshStandardMaterial({ color: '#6b492b', roughness: 0.9 });
@@ -214,7 +218,7 @@ export function createAvatarCapsule(THREE, { handle = 'muse', role = 'muse', nam
   setScale(rim, 0.46, 0.51, 0.16);
   rim.position.set(0, 1.0875, 0.185);
   group.add(rim);
-  const face = new THREE.Mesh(new THREE.SphereGeometry(0.5, 16, 12), warmMat);
+  const face = new THREE.Mesh(new THREE.SphereGeometry(0.5, 16, 12), faceMat);
   face.name = 'avatar_face_panel';
   // Round lamplight disc seated into the hood: front z 0.29 proud of the
   // cloak front (~0.263 at face height) so the whole face shows as one
@@ -224,33 +228,34 @@ export function createAvatarCapsule(THREE, { handle = 'muse', role = 'muse', nam
   group.add(face);
   const faceCanvas = makeCanvas(512, 512);
   const fctx = faceCanvas.getContext('2d');
-  fctx.fillStyle = '#ffbe5c';
+  fctx.fillStyle = '#ffd98a';
   fctx.fillRect(0, 0, 512, 512);
   if (typeof fctx.ellipse === 'function' && typeof fctx.arc === 'function') {
     // Sphere UV: front (+z) is u=0.25 (canvas x=128). Coordinates are the
     // inverse UV of world targets: eyes (+/-0.081, 1.13), cheeks
     // (+/-0.119, 1.044), mouth arc center (0, 1.056) on the face disc.
-    fctx.fillStyle = '#f29b4a';
+    fctx.fillStyle = '#e06a1e';
     for (const ex of [75, 181]) {
       fctx.beginPath();
-      fctx.ellipse(ex, 288, 18, 11, 0, 0, Math.PI * 2);
+      fctx.ellipse(ex, 288, 22, 13, 0, 0, Math.PI * 2);
       fctx.fill();
     }
-    fctx.fillStyle = '#3a2a1c';
+    fctx.fillStyle = '#1a0f08';
     for (const ex of [93, 163]) {
       fctx.beginPath();
-      fctx.ellipse(ex, 225, 10, 13, 0, 0, Math.PI * 2);
+      fctx.ellipse(ex, 225, 14, 18, 0, 0, Math.PI * 2);
       fctx.fill();
     }
-    fctx.strokeStyle = '#3a2a1c';
-    fctx.lineWidth = 7;
+    fctx.strokeStyle = '#1a0f08';
+    fctx.lineWidth = 11;
     fctx.beginPath();
-    fctx.arc(128, 268, 16, Math.PI * 0.15, Math.PI * 0.85);
+    fctx.arc(128, 268, 18, Math.PI * 0.15, Math.PI * 0.85);
     fctx.stroke();
   }
   const faceTex = new THREE.CanvasTexture(faceCanvas);
   faceTex.needsUpdate = true;
   face.material.map = faceTex;
+  face.material.emissiveMap = faceTex;
   const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.355, 0.365, 0.05, 20), beltMat);
   belt.name = 'avatar_belt';
   setScale(belt, 1, 1, 0.88);
