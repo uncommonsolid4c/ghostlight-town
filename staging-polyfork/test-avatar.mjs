@@ -7,8 +7,11 @@ import { fileURLToPath } from 'node:url';
 import {
   TOWN_LAYOUT,
   SEED_HOME_PADS,
+  attachAvatarNametag,
   createAvatarCapsule,
+  nametagOpacityForDistance,
   setAvatarStatusText,
+  updateNametagFade,
   getPlotTargetPosition,
   pickBandstandSpot,
 } from './avatar.mjs';
@@ -1213,8 +1216,10 @@ test('avatar.mjs source discipline, export surface, and test-avatar.mjs hygiene'
     'attachAvatarNametag',
     'createAvatarCapsule',
     'getPlotTargetPosition',
+    'nametagOpacityForDistance',
     'pickBandstandSpot',
     'setAvatarStatusText',
+    'updateNametagFade',
   ]);
   assert.equal(avatarSrc.startsWith('// Copied verbatim from town-3d/town.js:'), true);
 
@@ -1399,12 +1404,12 @@ test('pickBandstandSpot pre-filled used set with a gap beyond spots length overf
   assert.equal(used.has(4), true);
 });
 
-test('File hygiene for test-avatar.mjs at 63 tests', () => {
+test('File hygiene for test-avatar.mjs at 65 tests', () => {
   const selfPath = fileURLToPath(import.meta.url);
   const self = fs.readFileSync(selfPath, 'utf8');
   const names = [...self.matchAll(/^test\(['"]([^'"]+)['"]/gm)].map((m) => m[1]);
-  assert.equal(names.length, 63, 'test-avatar.mjs must have 63 top-level tests');
-  assert.equal(new Set(names).size, 63, 'test names must be unique');
+  assert.equal(names.length, 65, 'test-avatar.mjs must have 65 top-level tests');
+  assert.equal(new Set(names).size, 65, 'test names must be unique');
   const imports = [...self.matchAll(/^import .+$/gm)].map((m) => m[0]);
   assert.deepEqual(imports, [
     "import test from 'node:test';",
@@ -1612,4 +1617,95 @@ test('getPlotTargetPosition missing rotY yields NaN coords and string rotY coerc
   assert.equal(r.rotY, undefined);
   const strRot = { x: 0, y: 0, z: 27, rotY: '0' };
   assert.deepEqual(getPlotTargetPosition(strRot, 0), { x: 0, y: 0, z: 30.6, rotY: '0' });
+});
+
+test('Slice 622: cloak profile grounds hem at y=0 and LatheGeometry min y == 0', () => {
+  const src = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'avatar.mjs'), 'utf8');
+  const m = src.match(/const profileMm = \[\[([^\]]+)\]/);
+  assert.ok(m, 'avatar.mjs must define profileMm');
+  assert.equal(m[1].trim(), '0, 0', 'profileMm first point must have y == 0');
+
+  const THREE = createFakeTHREE();
+  THREE.Vector2 = class {
+    constructor(x, y) {
+      this.x = x;
+      this.y = y;
+    }
+  };
+  THREE.LatheGeometry = class {
+    constructor(points, segments = 20) {
+      this.type = 'LatheGeometry';
+      const verts = [];
+      for (let s = 0; s < segments; s++) {
+        const a = (s / segments) * Math.PI * 2;
+        for (const pt of points) {
+          verts.push({ x: Math.cos(a) * pt.x, y: pt.y, z: Math.sin(a) * pt.x });
+        }
+      }
+      this.attributes = {
+        position: {
+          count: verts.length,
+          getX: (i) => verts[i].x,
+          getY: (i) => verts[i].y,
+          getZ: (i) => verts[i].z,
+          setY: (i, v) => { verts[i].y = v; },
+        },
+      };
+      this.computeVertexNormals = () => {};
+    }
+  };
+
+  const av = createAvatarCapsule(THREE, { handle: 'lampmoth', role: 'muse' });
+  const cloak = av.children.find((c) => c.name === 'avatar_body');
+  const pos = cloak.geometry.attributes.position;
+  let minY = Infinity;
+  for (let i = 0; i < pos.count; i++) minY = Math.min(minY, pos.getY(i));
+  assert.ok(minY >= 0 && minY <= 0.0025 + 1e-6, `expected cloak min y grounded near 0, got ${minY}`);
+  assert.equal(av.userData.nametagSprite.position.y, 1.8);
+});
+
+test('Slice 622: nametagOpacityForDistance boundaries and updateNametagFade', () => {
+  assert.equal(nametagOpacityForDistance(10), 1);
+  assert.equal(nametagOpacityForDistance(14), 1);
+  assert.equal(nametagOpacityForDistance(20), 0.5);
+  assert.equal(nametagOpacityForDistance(26), 0);
+  assert.equal(nametagOpacityForDistance(30), 0);
+
+  const THREE = createFakeTHREE();
+  const av = createAvatarCapsule(THREE, { handle: 'lampmoth', role: 'muse' });
+  av.position.set(0, 0, 0);
+  const sprite = av.userData.nametagSprite;
+  assert.equal(sprite.material.depthTest, false);
+  assert.equal(sprite.renderOrder, 10);
+  assert.equal(sprite.scale.x, 1.2);
+  assert.equal(sprite.scale.y, 0.3);
+
+  updateNametagFade(av, { x: 0, y: 0, z: 10 });
+  assert.equal(sprite.material.opacity, 1);
+  assert.equal(sprite.visible, true);
+
+  updateNametagFade(av, { x: 0, y: 0, z: 20 });
+  assert.equal(sprite.material.opacity, 0.5);
+  assert.equal(sprite.visible, true);
+
+  updateNametagFade(av, { x: 0, y: 0, z: 30 });
+  assert.equal(sprite.material.opacity, 0);
+  assert.equal(sprite.visible, false);
+
+  // Status-text sprites follow the same fade.
+  setAvatarStatusText(THREE, av, 'trimming the lamps');
+  updateNametagFade(av, { x: 0, y: 0, z: 20 });
+  assert.equal(sprite.material.opacity, 0.5);
+  assert.equal(sprite.visible, true);
+  updateNametagFade(av, { x: 0, y: 0, z: 30 });
+  assert.equal(sprite.material.opacity, 0);
+  assert.equal(sprite.visible, false);
+
+  // attachAvatarNametag and nametag_sprite child (ghost) also fade.
+  const standIn = new THREE.Group();
+  standIn.position.set(0, 0, 0);
+  attachAvatarNametag(THREE, standIn, { handle: 'wick', role: 'npc', baseY: 2.1 });
+  updateNametagFade(standIn, { x: 0, y: 0, z: 20 });
+  assert.equal(standIn.userData.nametagSprite.material.opacity, 0.5);
+  assert.equal(standIn.userData.nametagSprite.visible, true);
 });
