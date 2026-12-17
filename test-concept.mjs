@@ -1024,7 +1024,7 @@ test('CONCEPT.md palette closing sentences and warm-window hex match both client
   );
 
   const townJs = fs.readFileSync(path.join(__dirname, 'town-3d', 'town.js'), 'utf8');
-  assert.equal((townJs.match(/#ffbe5c/gi) || []).length, 11, 'town-3d/town.js must carry 11 #ffbe5c hits');
+  assert.equal((townJs.match(/#ffbe5c/gi) || []).length, 12, 'town-3d/town.js must carry 12 #ffbe5c hits');
   const stagingCottage = fs.readFileSync(
     path.join(__dirname, 'staging-polyfork', 'concept-cottage.js'),
     'utf8'
