@@ -149,11 +149,11 @@ export function attachAvatarNametag(THREE, group, { handle = 'muse', role = 'mus
     border: fg,
     fg,
   });
-  const spriteMat = new THREE.SpriteMaterial({ map: tex, transparent: true });
+  const spriteMat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }); // Slice 621: no depthTest/renderOrder 10
   const sprite = new THREE.Sprite(spriteMat);
-  sprite.name = 'nametag_sprite';
+  sprite.name = 'nametag_sprite'; sprite.renderOrder = 10;
   sprite.position.set(0, baseY + nametagLift, 0);
-  sprite.scale.set(1.5, 0.375, 1);
+  sprite.scale.set(1.2, 0.3, 1);
   group.add(sprite);
   group.userData.nametagSprite = sprite;
   return sprite;
@@ -326,11 +326,11 @@ export function createAvatarCapsule(THREE, { handle = 'muse', role = 'muse', nam
     border: fg,
     fg,
   });
-  const spriteMat = new THREE.SpriteMaterial({ map: tex, transparent: true });
+  const spriteMat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }); // Slice 621: no depthTest/renderOrder 10
   const sprite = new THREE.Sprite(spriteMat);
-  sprite.name = 'nametag_sprite';
+  sprite.name = 'nametag_sprite'; sprite.renderOrder = 10;
   sprite.position.set(0, 1.8 + nametagLift, 0);
-  sprite.scale.set(1.5, 0.375, 1);
+  sprite.scale.set(1.2, 0.3, 1);
   group.add(sprite);
   group.userData.nametagSprite = sprite;
   return group;
@@ -378,13 +378,13 @@ export function pickBandstandSpot(avatarSpots, usedSpots, preferredSlot = null) 
   ) {
     usedSpots.add(preferredSlot);
     const s = avatarSpots[preferredSlot];
-    return { x: s.x, y: s.y, z: s.z, rotY: s.rotY, slot: preferredSlot, nametagLift: (preferredSlot % 2) * 0.5 };
+    return { x: s.x, y: s.y, z: s.z, rotY: s.rotY, slot: preferredSlot, nametagLift: (preferredSlot % 3) * 0.42 }; // Slice 621
   }
   for (let i = 0; i < avatarSpots.length; i++) {
     if (!usedSpots.has(i)) {
       usedSpots.add(i);
       const s = avatarSpots[i];
-      return { x: s.x, y: s.y, z: s.z, rotY: s.rotY, slot: i, nametagLift: (i % 2) * 0.5 };
+      return { x: s.x, y: s.y, z: s.z, rotY: s.rotY, slot: i, nametagLift: (i % 3) * 0.42 };
     }
   }
   // Overflow (>10 avatars at bandstand): place on an outer ring so capsules never stack
@@ -394,7 +394,7 @@ export function pickBandstandSpot(avatarSpots, usedSpots, preferredSlot = null) 
   const r = TOWN_LAYOUT.bandstand.radius + 1.2 + Math.floor(overflowIdx / 10) * 0.9;
   const x = +(Math.sin(angle) * r).toFixed(4);
   const z = +(Math.cos(angle) * r).toFixed(4);
-  return { x, y: 0, z, rotY: +Math.atan2(-x, -z).toFixed(4), slot: overflowIdx, nametagLift: (overflowIdx % 2) * 0.5 };
+  return { x, y: 0, z, rotY: +Math.atan2(-x, -z).toFixed(4), slot: overflowIdx, nametagLift: (overflowIdx % 3) * 0.42 };
 }
 
 /**
@@ -428,6 +428,6 @@ export function setAvatarStatusText(THREE, avatar, statusText) {
   sprite.material.map?.dispose?.();
   sprite.material.map = makeTextTexture(THREE, lines, opts);
   sprite.material.needsUpdate = true;
-  sprite.scale.set(1.5, nextStatus ? 0.5625 : 0.375, 1);
+  sprite.scale.set(1.2, nextStatus ? 0.45 : 0.3, 1); // Slice 621: match 1.2x0.3 base sprite scale
   avatar.userData.statusText = nextStatus;
 }
