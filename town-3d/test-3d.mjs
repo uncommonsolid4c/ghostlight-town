@@ -29,11 +29,13 @@ import {
   formatPromptBookEntries,
   getPlotTargetPosition,
   loadTownProps,
+  nametagOpacityForDistance,
   pinchFov,
   renderPromptBook,
   resolveGuestbookOverlayContent,
   setAvatarStatusText,
   stepGlide,
+  updateNametagFade,
   updateTownAnimations,
   updateNightlyCallCard,
 } from './town.js';
@@ -2159,8 +2161,8 @@ test('Slice 410 G9: setAvatarStatusText truncation, scale, trimming, and clearin
 test('Slice 410 G10: test-3d.mjs file hygiene and pinned needle counts', async () => {
   const src = await fs.readFile(path.join(__dirname, 'test-3d.mjs'), 'utf8');
   const testNames = [...src.matchAll(/^(?:await )?test\((['"])((?:\\.|(?!\1).)*)\1/gm)].map((m) => m[2]);
-  assert.equal(testNames.length, 56);
-  assert.equal(new Set(testNames).size, 56);
+  assert.equal(testNames.length, 57);
+  assert.equal(new Set(testNames).size, 57);
 
   const importLines = src.match(/^import /gm) || [];
   assert.equal(importLines.length, 6);
@@ -2493,4 +2495,61 @@ test('Slice 532: buildProp supports boot_planter with worked child geometry, por
   assert.equal(fbByName.prop_boot_planter_soil.material.color, '#4d3522');
   assert.equal(fbByName.prop_boot_planter_stem.material.color, '#1f3f26');
   assert.equal(fbByName.prop_boot_planter_bloom.material.color, '#ff9a3c');
+});
+
+test('Slice 622: town.js cloak profile grounds hem at y=0 and nametagOpacityForDistance boundaries', async () => {
+  const townSrc = await fs.readFile(path.join(__dirname, 'town.js'), 'utf8');
+  const m = townSrc.match(/const profileMm = \[\[([^\]]+)\]/);
+  assert.ok(m, 'town.js must define profileMm');
+  assert.equal(m[1].trim(), '0, 0', 'profileMm first point must have y == 0');
+
+  const THREE = createThreeStub();
+  THREE.Vector2 = class {
+    constructor(x, y) {
+      this.x = x;
+      this.y = y;
+    }
+  };
+  THREE.LatheGeometry = class {
+    constructor(points, segments = 20) {
+      this.type = 'LatheGeometry';
+      const verts = [];
+      for (let s = 0; s < segments; s++) {
+        const a = (s / segments) * Math.PI * 2;
+        for (const pt of points) {
+          verts.push({ x: Math.cos(a) * pt.x, y: pt.y, z: Math.sin(a) * pt.x });
+        }
+      }
+      this.attributes = {
+        position: {
+          count: verts.length,
+          getX: (i) => verts[i].x,
+          getY: (i) => verts[i].y,
+          getZ: (i) => verts[i].z,
+          setY: (i, v) => { verts[i].y = v; },
+        },
+      };
+      this.computeVertexNormals = () => {};
+    }
+  };
+  const av = createAvatarCapsule(THREE, { handle: 'lampmoth', role: 'muse' });
+  const cloak = av.children.find((c) => c.name === 'avatar_body');
+  const pos = cloak.geometry.attributes.position;
+  let minY = Infinity;
+  for (let i = 0; i < pos.count; i++) minY = Math.min(minY, pos.getY(i));
+  assert.ok(minY >= 0 && minY <= 0.0025 + 1e-6, `expected cloak min y grounded near 0, got ${minY}`);
+
+  assert.equal(nametagOpacityForDistance(10), 1);
+  assert.equal(nametagOpacityForDistance(14), 1);
+  assert.equal(nametagOpacityForDistance(20), 0.5);
+  assert.equal(nametagOpacityForDistance(26), 0);
+  assert.equal(nametagOpacityForDistance(30), 0);
+
+  av.position.set(0, 0, 0);
+  updateNametagFade(av, { x: 0, y: 0, z: 20 });
+  assert.equal(av.userData.nametagSprite.material.opacity, 0.5);
+  assert.equal(av.userData.nametagSprite.visible, true);
+  updateNametagFade(av, { x: 0, y: 0, z: 30 });
+  assert.equal(av.userData.nametagSprite.material.opacity, 0);
+  assert.equal(av.userData.nametagSprite.visible, false);
 });
