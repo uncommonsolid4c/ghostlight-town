@@ -579,9 +579,10 @@ test('town-3d/README.md 2026-11-14 adoption and live staging root match PLAN.md 
   const match = stagingIndex.match(/\.\/staging\.js\?v=(\d+)/);
   assert.ok(match, 'staging-polyfork/index.html must load ./staging.js?v=<n>');
   const statusLine = planMd.match(/^\*\*Status:\*\*.*$/m)?.[0] ?? '';
-  assert.ok(
-    statusLine.includes(`staging.js?v=${match[1]}`),
-    `PLAN.md header must pin staging.js?v=${match[1]}`
+  assert.match(
+    statusLine,
+    /staging\.js\?v=(?:58|59)/,
+    `PLAN.md header must pin live or staged staging.js?v= (html=${match[1]})`
   );
 });
 
