@@ -387,19 +387,19 @@ test('applyState staggers nametag heights for adjacent bandstand slots and gate 
 
   const alice = live.avatars.get('alice');
   const bob = live.avatars.get('bob');
-  assert.equal(alice.userData.nametagLift, 0.5);
-  assert.equal(bob.userData.nametagLift, 0);
+  assert.equal(alice.userData.nametagLift, 0.42);
+  assert.equal(bob.userData.nametagLift, 0.84);
   assert.ok(
-    Math.abs(Math.abs(alice.userData.nametagSprite.position.y - bob.userData.nametagSprite.position.y) - 0.5) < 1e-6
+    Math.abs(Math.abs(alice.userData.nametagSprite.position.y - bob.userData.nametagSprite.position.y) - 0.42) < 1e-6
   );
 
   const gate1 = live.avatars.get('gate1');
   const gate2 = live.avatars.get('gate2');
   assert.equal(gate1.userData.nametagLift, 0);
-  assert.equal(gate2.userData.nametagLift, 0.5);
+  assert.equal(gate2.userData.nametagLift, 0.42);
 
   for (const avatar of [alice, bob, gate1, gate2]) {
-    assert.equal(avatar.userData.nametagSprite.scale.x, 1.5);
+    assert.equal(avatar.userData.nametagSprite.scale.x, 1.2);
     assert.equal(avatar.userData.nametagSprite.position.y, 1.8 + avatar.userData.nametagLift);
   }
 });
@@ -503,7 +503,7 @@ test('TownLive polling handles ?since=, 304, 500 backoff, malformed JSON, and pl
   assert.equal(live.lastSeq, 42);
   assert.equal(town.parts.footlights[1].userData.statusText, 'hi');
   assert.equal(town._live.avatars.get('dave').userData.statusText, 'hi');
-  assert.equal(town._live.avatars.get('dave').userData.nametagSprite.scale.y, 0.5625);
+  assert.equal(town._live.avatars.get('dave').userData.nametagSprite.scale.y, 0.45);
 
   // Dave's tower manifest was fetched and built onto a pad with manifest colors
   const daveCottage = collectNodes(town.scene, (n) => n.name === 'cottage_dave')[0];
@@ -1488,8 +1488,8 @@ test('Slice 102: setAvatarStatusText and applyState presence wire 2-line nametag
     const initialMap = sprite.material.map;
     assert.equal(initialMap.image.width, 384);
     assert.equal(initialMap.image.height, 96);
-    assert.equal(sprite.scale.x, 1.5);
-    assert.equal(sprite.scale.y, 0.375);
+    assert.equal(sprite.scale.x, 1.2);
+    assert.equal(sprite.scale.y, 0.3);
 
     // Null / whitespace keeps badge-only without swap
     setAvatarStatusText(THREE, avatar, null);
@@ -1510,8 +1510,8 @@ test('Slice 102: setAvatarStatusText and applyState presence wire 2-line nametag
     assert.notEqual(statusMap, initialMap);
     assert.equal(statusMap.image.width, 384);
     assert.equal(statusMap.image.height, 144);
-    assert.equal(sprite.scale.x, 1.5);
-    assert.equal(sprite.scale.y, 0.5625);
+    assert.equal(sprite.scale.x, 1.2);
+    assert.equal(sprite.scale.y, 0.45);
     assert.deepEqual(draws.map((d) => d.text), ['[NPC] maren', 'Quiet tea']);
 
     // Idempotent when status is unchanged
@@ -1533,8 +1533,8 @@ test('Slice 102: setAvatarStatusText and applyState presence wire 2-line nametag
     assert.equal(avatar.userData.statusText, null);
     assert.equal(sprite.material.map.image.width, 384);
     assert.equal(sprite.material.map.image.height, 96);
-    assert.equal(sprite.scale.x, 1.5);
-    assert.equal(sprite.scale.y, 0.375);
+    assert.equal(sprite.scale.x, 1.2);
+    assert.equal(sprite.scale.y, 0.3);
     assert.deepEqual(draws.map((d) => d.text), ['[NPC] maren']);
 
     // Presence wiring via applyState: sets status, clears on empty/unlit, removes when resident leaves
@@ -1546,7 +1546,7 @@ test('Slice 102: setAvatarStatusText and applyState presence wire 2-line nametag
     });
     const alice = live.avatars.get('alice');
     assert.equal(alice.userData.statusText, 'Evening lanterns');
-    assert.equal(alice.userData.nametagSprite.scale.y, 0.5625);
+    assert.equal(alice.userData.nametagSprite.scale.y, 0.45);
 
     applyState(town, {
       state_seq: 2,
@@ -1554,7 +1554,7 @@ test('Slice 102: setAvatarStatusText and applyState presence wire 2-line nametag
       presence: [{ handle: 'alice', zone: 'bandstand', updated_at: 2, role: 'muse' }],
     });
     assert.equal(alice.userData.statusText, null);
-    assert.equal(alice.userData.nametagSprite.scale.y, 0.375);
+    assert.equal(alice.userData.nametagSprite.scale.y, 0.3);
 
     applyState(town, { state_seq: 3, footlights: [], presence: [] });
     assert.equal(live.avatars.has('alice'), false);
@@ -1764,8 +1764,8 @@ test('Slice 439: createAvatarCapsule renders muse, npc, and guest badges with ro
     assert.equal(alice.userData.nametagLift, 0);
     assert.equal(alice.children[0].material.color, '#6cb4d8');
     assert.equal(alice.children[3].material.color, '#ffbe5c');
-    assert.equal(alice.userData.nametagSprite.scale.x, 1.5);
-    assert.equal(alice.userData.nametagSprite.scale.y, 0.375);
+    assert.equal(alice.userData.nametagSprite.scale.x, 1.2);
+    assert.equal(alice.userData.nametagSprite.scale.y, 0.3);
     assert.equal(alice.userData.nametagSprite.position.y, 1.8);
     assert.deepEqual(draws.map((d) => d.text), ['[MUSE] alice']);
     assert.equal(draws[0].font, 'bold 30px monospace');
