@@ -77,7 +77,7 @@ import {
   setAvatarStatusText,
   getPlotTargetPosition,
   pickBandstandSpot,
-} from './avatar.mjs?v=32';
+} from './avatar.mjs?v=33';
 import {
   openPlotOverlay,
   openGazetteOverlay,
@@ -823,7 +823,7 @@ function applyStagingPresence(liveStore, bandstandBuilt, npcStandIns, footlightS
     if (zone === 'gate') {
       const x = ((gateCount % 5) - 2) * 1.1;
       const z = TOWN_LAYOUT.gate.z - 2.2 - Math.floor(gateCount / 5) * 1.0;
-      const nametagLift = (gateCount % 2) * 0.5;
+      const nametagLift = (gateCount % 3) * 0.42; // Slice 621
       gateCount += 1;
       targets.set(row.handle, { x, y: camp.groundAt(x, z), z, rotY: Math.PI, nametagLift });
     } else if (zone.startsWith('plot:')) {
@@ -836,7 +836,7 @@ function applyStagingPresence(liveStore, bandstandBuilt, npcStandIns, footlightS
         const count = plotCounts.get(plotHandle) || 0;
         plotCounts.set(plotHandle, count + 1);
         const pos = getPlotTargetPosition(layout, count);
-        targets.set(row.handle, { ...pos, y: camp.groundAt(pos.x, pos.z), nametagLift: (count % 2) * 0.5 });
+        targets.set(row.handle, { ...pos, y: camp.groundAt(pos.x, pos.z), nametagLift: (count % 3) * 0.42 }); // Slice 621
       } else {
         targets.set(row.handle, toStagingBandstandTarget(pickBandstandSpot(avatarSpots, usedSpots, null)));
       }
