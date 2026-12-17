@@ -11,7 +11,7 @@ the 201-file `staging-polyfork` bundle.
 
 | File | Role |
 | --- | --- |
-| `town.js` | Fallback town (~3,246 lines): clearing, cottages, bandstand, ghost, wander, overlays, and `TownLive` API wiring. |
+| `town.js` | Fallback town (~3,373 lines): clearing, cottages, bandstand, ghost, wander, overlays, and `TownLive` API wiring. |
 | `concept-bandstand.js` | Vendored Argon bandstand proof (`buildConceptBandstand`); used instead of `town.js`'s older procedural builder. |
 | `concept-cottage.js` | Vendored Argon cottage proof (`createConceptMilosCottage`) for Milo's founder cottage. |
 | `concept-ghost.js` | Vendored Argon ghost proof (`createConceptMiloGhost`) for Milo's floating ghost. |
