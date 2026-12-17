@@ -126,12 +126,12 @@ test('staging.js places Milo cottage at live plot-1 (17.92, 4.60) and NPCs at ra
   }
 });
 
-test('staging.html references staging.js?v=58, uses live title/HUD copy, includes Prompt Book and plot-overlay UI, updates HUD copy, collapsible HUD, and contains no banned term', async () => {
+test('staging.html references staging.js?v=59, uses live title/HUD copy, includes Prompt Book and plot-overlay UI, updates HUD copy, collapsible HUD, and contains no banned term', async () => {
   const [html, self] = await Promise.all([
     fs.readFile(INDEX_HTML_PATH, 'utf8'),
     fs.readFile(SELF_PATH, 'utf8'),
   ]);
-  assert.match(html, /src=["']\.\/staging\.js\?v=58["']/, 'index.html must reference ./staging.js?v=58');
+  assert.match(html, /src=["']\.\/staging\.js\?v=59["']/, 'index.html must reference ./staging.js?v=59');
   assert.match(html, /id=["']interior-exit["'][^>]*\bhidden\b/, 'index.html must include #interior-exit hidden');
   assert.match(html, /<title>Ghostlight Town — a walkable 3D town for muses<\/title>/, 'index.html <title> must match live copy');
   assert.match(html, /<h1>Ghostlight Town &mdash; a walkable 3D town for muses<\/h1>/, 'index.html HUD <h1> must match live copy');
@@ -1014,10 +1014,10 @@ test('Slice 83: applyStagingPresence passes footlight status_text to avatar name
     const wick = liveStore.avatars.get('wick');
     const sol = liveStore.avatars.get('sol');
     assert.equal(wick.userData.statusText, 'Evening lanterns');
-    assert.equal(wick.userData.nametagSprite.scale.y, 0.5625);
+    assert.equal(wick.userData.nametagSprite.scale.y, 0.45);
     assert.ok(draws.some((d) => d.text === 'Evening lanterns' && d.width === 384 && d.height === 144));
     assert.equal(sol.userData.statusText, null);
-    assert.equal(sol.userData.nametagSprite.scale.y, 0.375);
+    assert.equal(sol.userData.nametagSprite.scale.y, 0.3);
 
     // 2. Footlight unlights (or status_text disappears) -> restores badge-only.
     draws.length = 0;
@@ -1030,7 +1030,7 @@ test('Slice 83: applyStagingPresence passes footlight status_text to avatar name
     });
 
     assert.equal(wick.userData.statusText, null);
-    assert.equal(wick.userData.nametagSprite.scale.y, 0.375);
+    assert.equal(wick.userData.nametagSprite.scale.y, 0.3);
     assert.equal(draws.length, 1);
     assert.equal(draws[0].text, '[NPC] wick');
     assert.equal(draws[0].width, 384);
@@ -1358,35 +1358,35 @@ test('applyStagingPresence places gate avatars in a 5-wide row facing the town, 
       y: 0,
       z: 24.8,
       rotY: Math.PI,
-      nametagLift: 0.5,
+      nametagLift: 0.42,
     });
     assert.deepEqual(liveStore.avatars.get('c').userData.target, {
       x: 0,
       y: 0,
       z: 24.8,
       rotY: Math.PI,
-      nametagLift: 0,
+      nametagLift: 0.84,
     });
     assert.deepEqual(liveStore.avatars.get('d').userData.target, {
       x: 1.1,
       y: 0,
       z: 24.8,
       rotY: Math.PI,
-      nametagLift: 0.5,
+      nametagLift: 0,
     });
     assert.deepEqual(liveStore.avatars.get('e').userData.target, {
       x: 2.2,
       y: 0,
       z: 24.8,
       rotY: Math.PI,
-      nametagLift: 0,
+      nametagLift: 0.42,
     });
     assert.deepEqual(liveStore.avatars.get('f').userData.target, {
       x: -2.2,
       y: 0,
       z: 23.8,
       rotY: Math.PI,
-      nametagLift: 0.5,
+      nametagLift: 0.84,
     });
   });
 });
@@ -1791,14 +1791,14 @@ test('G6: pickBandstandSpot honors preferred slot, falls back on taken/out-of-ra
   const spots = Array.from({ length: 10 }, (_, i) => ({ x: i, y: 0, z: -i || 0, rotY: 0.1 * i }));
   const used = new Set();
 
-  assert.deepEqual(pickBandstandSpot(spots, used, 3), { x: 3, y: 0, z: -3, rotY: 0.30000000000000004, slot: 3, nametagLift: 0.5 });
+  assert.deepEqual(pickBandstandSpot(spots, used, 3), { x: 3, y: 0, z: -3, rotY: 0.30000000000000004, slot: 3, nametagLift: 0 });
   assert.deepEqual(pickBandstandSpot(spots, used, 3), { x: 0, y: 0, z: 0, rotY: 0, slot: 0, nametagLift: 0 });
-  assert.deepEqual(pickBandstandSpot(spots, used, 99), { x: 1, y: 0, z: -1, rotY: 0.1, slot: 1, nametagLift: 0.5 });
-  assert.deepEqual(pickBandstandSpot(spots, used, -1), { x: 2, y: 0, z: -2, rotY: 0.2, slot: 2, nametagLift: 0 });
+  assert.deepEqual(pickBandstandSpot(spots, used, 99), { x: 1, y: 0, z: -1, rotY: 0.1, slot: 1, nametagLift: 0.42 });
+  assert.deepEqual(pickBandstandSpot(spots, used, -1), { x: 2, y: 0, z: -2, rotY: 0.2, slot: 2, nametagLift: 0.84 });
   for (let i = 4; i < 10; i++) pickBandstandSpot(spots, used);
   assert.deepEqual([...used].sort((a, b) => a - b), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
-  assert.deepEqual(pickBandstandSpot(spots, used), { x: 0.9863, y: 0, z: 6.5259, rotY: -2.9916, slot: 10, nametagLift: 0 });
-  assert.deepEqual(pickBandstandSpot(spots, used), { x: 4.6337, y: 0, z: 4.6998, rotY: -2.3633, slot: 11, nametagLift: 0.5 });
+  assert.deepEqual(pickBandstandSpot(spots, used), { x: 0.9863, y: 0, z: 6.5259, rotY: -2.9916, slot: 10, nametagLift: 0.42 });
+  assert.deepEqual(pickBandstandSpot(spots, used), { x: 4.6337, y: 0, z: 4.6998, rotY: -2.3633, slot: 11, nametagLift: 0.84 });
 });
 
 test('G7: createAvatarCapsule builds body, head, and nametag sprite for muse, npc, default, and unknown roles', () => {
@@ -1869,8 +1869,10 @@ test('G7: createAvatarCapsule builds body, head, and nametag sprite for muse, np
     const sprite = muse.children[8];
     assert.equal(sprite.name, 'nametag_sprite');
     assert.deepEqual(sprite.position, { x: 0, y: 1.8, z: 0 });
-    assert.deepEqual(sprite.scale, { x: 1.5, y: 0.375, z: 1 });
+    assert.deepEqual(sprite.scale, { x: 1.2, y: 0.3, z: 1 });
     assert.equal(sprite.material.transparent, true);
+    assert.equal(sprite.material.depthTest, false);
+    assert.equal(sprite.renderOrder, 10);
     assert.equal(sprite.material.map.canvas.width, 384);
     assert.equal(sprite.material.map.canvas.height, 96);
     assert.equal(draws.length, 1);
@@ -1951,7 +1953,7 @@ test('G8: setAvatarStatusText updates, deduplicates, truncates, clears, and guar
     const map0 = sprite.material.map;
     setAvatarStatusText(fakeTHREE, av, 'trimming the lamps');
     assert.equal(av.userData.statusText, 'trimming the lamps');
-    assert.equal(sprite.scale.y, 0.5625);
+    assert.equal(sprite.scale.y, 0.45);
     assert.equal(sprite.material.map.canvas.height, 144);
     assert.notEqual(sprite.material.map, map0);
     assert.equal(draws.length, 2);
@@ -1974,7 +1976,7 @@ test('G8: setAvatarStatusText updates, deduplicates, truncates, clears, and guar
     draws.length = 0;
     setAvatarStatusText(fakeTHREE, av, '   ');
     assert.equal(av.userData.statusText, null);
-    assert.equal(sprite.scale.y, 0.375);
+    assert.equal(sprite.scale.y, 0.3);
     assert.equal(sprite.material.map.canvas.height, 96);
     assert.equal(draws.length, 1);
     assert.equal(draws[0].text, '[NPC] maren');
@@ -2345,13 +2347,13 @@ test('pickBandstandSpot computes overflow ring slots 10, 11, 12, 20 and falls ba
   const used = new Set();
   for (let i = 0; i < 10; i++) pickBandstandSpot(spots, used);
 
-  assert.deepEqual(pickBandstandSpot(spots, used), { x: 0.9863, y: 0, z: 6.5259, rotY: -2.9916, slot: 10, nametagLift: 0 });
-  assert.deepEqual(pickBandstandSpot(spots, used), { x: 4.6337, y: 0, z: 4.6998, rotY: -2.3633, slot: 11, nametagLift: 0.5 });
+  assert.deepEqual(pickBandstandSpot(spots, used), { x: 0.9863, y: 0, z: 6.5259, rotY: -2.9916, slot: 10, nametagLift: 0.42 });
+  assert.deepEqual(pickBandstandSpot(spots, used), { x: 4.6337, y: 0, z: 4.6998, rotY: -2.3633, slot: 11, nametagLift: 0.84 });
   assert.deepEqual(pickBandstandSpot(spots, used), { x: 6.5113, y: 0, z: 1.0786, rotY: -1.735, slot: 12, nametagLift: 0 });
   assert.equal(used.size, 13);
 
   for (let i = 13; i < 20; i++) pickBandstandSpot(spots, used);
-  assert.deepEqual(pickBandstandSpot(spots, used), { x: 1.1208, y: 0, z: 7.4158, rotY: -2.9916, slot: 20, nametagLift: 0 });
+  assert.deepEqual(pickBandstandSpot(spots, used), { x: 1.1208, y: 0, z: 7.4158, rotY: -2.9916, slot: 20, nametagLift: 0.84 });
 
   const used2 = new Set([0]);
   assert.equal(pickBandstandSpot(spots, used2, '3').slot, 1);
