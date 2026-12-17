@@ -1,5 +1,5 @@
 // Orbit tap-to-glide + multi-pointer suppression helpers for staging-polyfork.
-// stepGlide is vendored verbatim from town-3d/town.js (lines 3249-3296).
+// stepGlide is vendored verbatim from town-3d/town.js (lines 3267-3314).
 // Pure JS (no THREE import, no top-level document/window access) so Node tests
 // can exercise every function directly.
 
