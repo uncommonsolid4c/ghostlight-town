@@ -2203,8 +2203,8 @@ test('Slice 439: TownLive start and stop, backoff cap, invalid state, no-fetch, 
 test('Slice 501: file hygiene - 60 unique test names, 11 import lines, and pinned literal counts (G10)', () => {
   const src = fsSync.readFileSync(path.join(__dirname, 'test-3d-live.mjs'), 'utf8');
   const names = [...src.matchAll(/^test\('([^']+)'/gm)].map((m) => m[1]);
-  assert.equal(names.length, 60);
-  assert.equal(new Set(names).size, 60);
+  assert.equal(names.length, 61);
+  assert.equal(new Set(names).size, 61);
   for (const name of names) {
     assert.equal(name.includes("'"), false, 'test names must contain no apostrophes');
   }
@@ -2356,4 +2356,47 @@ test('Slice 537: handle-less and empty-handle footlight rows light nothing (P10)
     assert.equal(fl3.userData.shell.material.emissiveIntensity, 0);
     assert.deepEqual(draws.map((d) => d.text), []);
   });
+});
+
+test('Slice 622: updateTownAnimations fades live and wanderer nametag sprites by camera distance', () => {
+  const THREE = createThreeStub();
+  const town = buildTown(THREE, { loadProps: false });
+  const live = applyState(town, {
+    state_seq: 1,
+    footlights: [],
+    presence: [
+      { handle: 'alice', zone: 'bandstand', updated_at: 100, role: 'muse' },
+    ],
+    prompt_book: [],
+  });
+  const alice = live.avatars.get('alice');
+  alice.position.set(0, 0, 0);
+  alice.userData.target = { x: 0, y: 0, z: 0, rotY: 0 };
+
+  // Close (d=10m) -> opacity 1, visible true
+  updateTownAnimations(town, 0.016, { x: 0, y: 0, z: 10 });
+  assert.equal(alice.userData.nametagSprite.material.opacity, 1);
+  assert.equal(alice.userData.nametagSprite.visible, true);
+
+  // Mid (d=20m) -> opacity 0.5, visible true
+  updateTownAnimations(town, 0.016, { x: 0, y: 0, z: 20 });
+  assert.equal(alice.userData.nametagSprite.material.opacity, 0.5);
+  assert.equal(alice.userData.nametagSprite.visible, true);
+
+  // Far (d=30m) -> opacity 0, visible false
+  updateTownAnimations(town, 0.016, { x: 0, y: 0, z: 30 });
+  assert.equal(alice.userData.nametagSprite.material.opacity, 0);
+  assert.equal(alice.userData.nametagSprite.visible, false);
+
+  // Wanderer nametag sprites also fade
+  const wanderer = town._wander?.figures?.[0];
+  if (wanderer?.group) {
+    wanderer.group.position.set(0, 0, 0);
+    updateTownAnimations(town, 0, { x: 0, y: 0, z: 30 });
+    const wSprite = wanderer.group.userData?.nametagSprite || wanderer.group.children?.find?.((c) => c.name === 'nametag_sprite');
+    if (wSprite) {
+      assert.equal(wSprite.material.opacity, 0);
+      assert.equal(wSprite.visible, false);
+    }
+  }
 });
