@@ -581,7 +581,7 @@ test('town-3d/README.md 2026-11-14 adoption and live staging root match PLAN.md 
   const statusLine = planMd.match(/^\*\*Status:\*\*.*$/m)?.[0] ?? '';
   assert.match(
     statusLine,
-    /staging\.js\?v=(?:58|59)/,
+    /staging\.js\?v=(?:58|60)/,
     `PLAN.md header must pin live or staged staging.js?v= (html=${match[1]})`
   );
 });
