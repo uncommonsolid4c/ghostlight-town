@@ -1099,7 +1099,7 @@ test('staging.js notice board layout, terrain pad, and pine keepClear entry agre
     '    z: 14,',
     '  },',
   ].join('\n')));
-  const avatarImport = stagingSrc.match(/import \{[^}]*\} from '\.\/avatar\.mjs\?v=31';/);
+  const avatarImport = stagingSrc.match(/import \{[^}]*\} from '\.\/avatar\.mjs\?v=32';/);
   assert.ok(avatarImport, 'staging.js must import from avatar.mjs');
   assert.ok(avatarImport[0].includes('  TOWN_LAYOUT,'));
   assert.ok(stagingSrc.includes([
