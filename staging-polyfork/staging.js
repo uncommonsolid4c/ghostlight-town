@@ -75,9 +75,9 @@ import {
   createAvatarCapsule,
   animateAvatarWalk,
   setAvatarStatusText,
-  getPlotTargetPosition,
+  getPlotTargetPosition, nametagOpacityForDistance, updateNametagFade,
   pickBandstandSpot,
-} from './avatar.mjs?v=33';
+} from './avatar.mjs?v=34';
 import {
   openPlotOverlay,
   openGazetteOverlay,
@@ -2108,6 +2108,15 @@ async function init() {
     // Inn dimming whenever a quantized night step triggers lamps().
     if (look.night !== prevNight && liveStore.lastState?.inn) {
       updateStagingInnOccupancy(tavernGroup, liveStore.lastState.inn);
+    }
+    for (const avatar of liveStore.avatars.values()) {
+      updateNametagFade(avatar, camera.position);
+    }
+    for (const standIn of npcStandIns.values()) {
+      if (standIn?.group) updateNametagFade(standIn.group, camera.position);
+    }
+    for (const w of wanderFigures) {
+      if (w?.group) updateNametagFade(w.group, camera.position);
     }
     renderer.render(scene, camera);
   })();
