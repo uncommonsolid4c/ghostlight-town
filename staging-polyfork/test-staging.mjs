@@ -126,12 +126,12 @@ test('staging.js places Milo cottage at live plot-1 (17.92, 4.60) and NPCs at ra
   }
 });
 
-test('staging.html references staging.js?v=60, uses live title/HUD copy, includes Prompt Book and plot-overlay UI, updates HUD copy, collapsible HUD, and contains no banned term', async () => {
+test('staging.html references staging.js?v=61, uses live title/HUD copy, includes Prompt Book and plot-overlay UI, updates HUD copy, collapsible HUD, and contains no banned term', async () => {
   const [html, self] = await Promise.all([
     fs.readFile(INDEX_HTML_PATH, 'utf8'),
     fs.readFile(SELF_PATH, 'utf8'),
   ]);
-  assert.match(html, /src=["']\.\/staging\.js\?v=60["']/, 'index.html must reference ./staging.js?v=60');
+  assert.match(html, /src=["']\.\/staging\.js\?v=61["']/, 'index.html must reference ./staging.js?v=61');
   assert.match(html, /id=["']interior-exit["'][^>]*\bhidden\b/, 'index.html must include #interior-exit hidden');
   assert.match(html, /<title>Ghostlight Town — a walkable 3D town for muses<\/title>/, 'index.html <title> must match live copy');
   assert.match(html, /<h1>Ghostlight Town &mdash; a walkable 3D town for muses<\/h1>/, 'index.html HUD <h1> must match live copy');
@@ -745,6 +745,22 @@ test('Slice 79: staging.js makes town notice board clickable and wires openNotic
     /group\.userData\s*=\s*\{\s*clickable:\s*true\s*,\s*kind:\s*['"]notice_board['"]\s*,\s*label:\s*['"]Notice Board['"]\s*\}/,
     'buildNoticeBoard in staging.js must set clickable notice_board userData'
   );
+});
+
+test('Slice 623: staging.js builds the Christmas tree at (-6, 8) in CONCEPT palette', async () => {
+  const stagingSrc = await fs.readFile(STAGING_JS_PATH, 'utf8');
+  assert.match(stagingSrc, /function\s+buildChristmasTree\s*\(\s*THREE\s*\)/, 'staging.js must define buildChristmasTree(THREE)');
+  assert.match(stagingSrc, /CHRISTMAS_TREE_POS\s*=\s*\{\s*x:\s*-6\s*,\s*z:\s*8\s*\}/, 'tree must stand at (-6, 8)');
+  assert.match(stagingSrc, /\{\s*x:\s*-198\s*,\s*z:\s*392\s*,\s*w:\s*4\s*,\s*d:\s*4\s*\}/, 'pads must include christmas tree pad');
+  const fnStart = stagingSrc.indexOf('function buildChristmasTree(');
+  const fnBody = stagingSrc.slice(fnStart, stagingSrc.indexOf('\n// --- live state layer', fnStart));
+  for (const hex of ['#1f3f26', '#6b492b', '#ffbe5c', '#a8d8ea', '#f5efe0']) {
+    assert.ok(fnBody.includes(hex), `buildChristmasTree must use CONCEPT palette ${hex}`);
+  }
+  assert.match(fnBody, /christmas_tree_star/, 'tree must carry the lantern-star');
+  assert.match(fnBody, /christmas_tree_light/, 'tree must carry warm string lights');
+  assert.match(stagingSrc, /buildChristmasTree\(THREE\)/, 'tree builder must be called');
+  assert.match(stagingSrc, /scene\.add\(christmasTree\)/, 'tree must be added to the scene');
 });
 
 test('Slice 80: staging.js wires event banner, index.html has #prompt-book-event, and concept-bandstand.js builds hidden event_banner', async () => {
@@ -2030,12 +2046,12 @@ test('G9: updateStagingNightlyCallCard guards malformed args and updates via dir
   assert.equal(card.material.map, calls[0]);
 });
 
-test('G10: test-staging.mjs hygiene — 63 unique names, 8 imports, pinned as-true counts', async () => {
+test('G10: test-staging.mjs hygiene — 64 unique names, 8 imports, pinned as-true counts', async () => {
   const self = await fs.readFile(SELF_PATH, 'utf8');
   const lines = self.split('\n');
   const names = [...self.matchAll(/^(?:await )?test\('([^']+)'/gm)].map((m) => m[1]);
-  assert.equal(names.length, 63);
-  assert.equal(new Set(names).size, 63);
+  assert.equal(names.length, 64);
+  assert.equal(new Set(names).size, 64);
   assert.deepEqual(lines.filter((l) => l.startsWith('import ')), [
     "import test from 'node:test';",
     "import assert from 'node:assert/strict';",
