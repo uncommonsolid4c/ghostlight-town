@@ -204,7 +204,7 @@ test('CONCEPT.md Forms-section hexes appear in the source they claim to live on'
     '#b59449': [stagingBandstand, eventBanner, townJs],
     '#f4ead5': [stagingBandstand, stagingJs, townJs],
     '#4d3522': [cottageProps, townJs],
-    '#1f3f26': [cottageProps, townJs],
+    '#1f3f26': [cottageProps, stagingJs, townJs],
     '#9a7b3e': [interiorRoom, townJs],
     '#fff1c9': [interiorRoom, townJs],
     '#ffcf70': [interiorRoom, townJs],
@@ -223,7 +223,8 @@ test('CONCEPT.md Forms-section hexes appear in the source they claim to live on'
     '#f2e8d5': [avatarMjs, townJs],
     '#6cb4d8': [avatarMjs, townJs],
     '#d49a45': [avatarMjs, townJs],
-    '#ffbe5c': [avatarMjs, townJs],
+    '#ffbe5c': [avatarMjs, stagingJs, townJs],
+    '#a8d8ea': [stagingJs],
   };
 
   for (const hex of formsHexes) {
