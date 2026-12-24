@@ -1106,7 +1106,7 @@ test('staging.js notice board layout, terrain pad, and pine keepClear entry agre
     '    { x: -186, z: 398, w: 4, d: 4 },   // newsstand (6, 14)',
     '    { x: -198, z: 398, w: 4, d: 4 },   // notice board (-6, 14)',
   ].join('\n')));
-  assert.ok(stagingSrc.includes('    [0, 27, 8], [6, 8, 7], [TOWN_LAYOUT.newsstand.x, TOWN_LAYOUT.newsstand.z, 5], [-6, 14, 5], [-22, -20, 11],'));
+  assert.ok(stagingSrc.includes('    [0, 27, 8], [6, 8, 7], [TOWN_LAYOUT.newsstand.x, TOWN_LAYOUT.newsstand.z, 5], [-6, 14, 5], [-6, 8, 4], [-22, -20, 11],'));
   assert.equal((stagingSrc.match(/\[-6, 14, 5\]/g) || []).length, 1);
 });
 
