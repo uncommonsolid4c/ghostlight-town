@@ -141,6 +141,7 @@ const TERRAIN_PARAMS = {
     { x: -186, z: 392, w: 4, d: 4 },   // well (6, 8)
     { x: -186, z: 398, w: 4, d: 4 },   // newsstand (6, 14)
     { x: -198, z: 398, w: 4, d: 4 },   // notice board (-6, 14)
+    { x: -198, z: 392, w: 4, d: 4 },   // christmas tree (-6, 8)
     { x: -214, z: 364, w: 8, d: 8 },   // windmill (-22, -20)
     { x: -192, z: 384, w: 8, d: 8 },   // bandstand spot (0, 0)
     { x: +(FERRY_CONFIG.westShoreX - 192).toFixed(3), z: 384, w: 7, d: 6 }, // Ghostlight Ferry Pier shore
@@ -621,6 +622,91 @@ function buildNoticeBoard(THREE) {
     paper.position.set(paperX, 1.35, 0.06);
     group.add(paper);
   }
+
+  return group;
+}
+
+
+// Slice 623: the town Christmas tree (Werther's suggestion, 2026-12-24).
+// Layered low-poly cones at (-6, 8), west of the Bandstand on the gate path,
+// mirroring the well at (6, 8). CONCEPT.md palette only: planter deep pine
+// #1f3f26 foliage, cedar trunk, warm window-amber string lights, ice-blue and
+// cream ornaments, emissive amber star. Decorative only — no mechanics.
+const CHRISTMAS_TREE_POS = { x: -6, z: 8 };
+
+function buildChristmasTree(THREE) {
+  const group = new THREE.Group();
+  group.name = 'christmas_tree';
+
+  const trunkMat = new THREE.MeshStandardMaterial({ color: '#6b492b', roughness: 0.9 });
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.20, 0.9, 8), trunkMat);
+  trunk.name = 'christmas_tree_trunk';
+  trunk.position.set(0, 0.45, 0);
+  group.add(trunk);
+
+  // Stone ring at the base, plot-pad grey, so it sits in the clearing.
+  const ringMat = new THREE.MeshStandardMaterial({ color: '#6e7278', roughness: 0.95 });
+  const ring = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.15, 0.16, 10), ringMat);
+  ring.name = 'christmas_tree_ring';
+  ring.position.set(0, 0.08, 0);
+  group.add(ring);
+
+  const foliageMat = new THREE.MeshStandardMaterial({ color: '#1f3f26', roughness: 0.92, flatShading: true });
+  const tiers = [
+    [1.55, 1.9, 1.55],
+    [1.22, 1.7, 2.55],
+    [0.90, 1.5, 3.45],
+    [0.58, 1.3, 4.25],
+  ];
+  for (const [radius, height, y] of tiers) {
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(radius, height, 10), foliageMat);
+    cone.name = 'christmas_tree_tier';
+    cone.position.set(0, y, 0);
+    group.add(cone);
+  }
+
+  // Warm string lights spiralling up the tiers, window-amber emissive,
+  // with ice-blue and cream ornaments between them. Deterministic layout.
+  const lightMat = new THREE.MeshStandardMaterial({
+    color: '#ffbe5c', emissive: '#ffbe5c', emissiveIntensity: 1.6, roughness: 0.4,
+  });
+  const iceMat = new THREE.MeshStandardMaterial({
+    color: '#a8d8ea', emissive: '#a8d8ea', emissiveIntensity: 0.55, roughness: 0.4,
+  });
+  const creamMat = new THREE.MeshStandardMaterial({
+    color: '#f5efe0', emissive: '#f5efe0', emissiveIntensity: 0.35, roughness: 0.5,
+  });
+  const bulbGeo = new THREE.SphereGeometry(0.055, 8, 6);
+  const ornamentGeo = new THREE.SphereGeometry(0.085, 8, 6);
+  const lightCount = 42;
+  for (let i = 0; i < lightCount; i++) {
+    const t = i / (lightCount - 1);
+    const y = 0.95 + t * 3.55;
+    // Radius follows the tier taper so bulbs hug the foliage surface.
+    const radius = 0.18 + 1.17 * Math.pow(1 - t, 1.15);
+    const angle = t * Math.PI * 7.5;
+    const bulb = new THREE.Mesh(bulbGeo, lightMat);
+    bulb.name = 'christmas_tree_light';
+    bulb.position.set(Math.cos(angle) * radius, y, Math.sin(angle) * radius);
+    group.add(bulb);
+    if (i % 3 === 1) {
+      const ornament = new THREE.Mesh(ornamentGeo, i % 6 === 1 ? iceMat : creamMat);
+      ornament.name = 'christmas_tree_ornament';
+      const oa = angle + 0.55;
+      ornament.position.set(Math.cos(oa) * (radius + 0.04), y - 0.14, Math.sin(oa) * (radius + 0.04));
+      group.add(ornament);
+    }
+  }
+
+  // Lantern-star on top: flattened octahedron, warm amber emissive.
+  const starMat = new THREE.MeshStandardMaterial({
+    color: '#ffbe5c', emissive: '#ffbe5c', emissiveIntensity: 1.9, roughness: 0.35, flatShading: true,
+  });
+  const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.30), starMat);
+  star.name = 'christmas_tree_star';
+  star.scale.set(1, 1.25, 0.45);
+  star.position.set(0, 5.18, 0);
+  group.add(star);
 
   return group;
 }
@@ -1214,6 +1300,15 @@ async function init() {
   );
   scene.add(noticeBoard);
 
+  // Slice 623: Christmas tree west of the Bandstand, mirroring the well.
+  const christmasTree = buildChristmasTree(THREE);
+  christmasTree.position.set(
+    CHRISTMAS_TREE_POS.x,
+    camp.groundAt(CHRISTMAS_TREE_POS.x, CHRISTMAS_TREE_POS.z),
+    CHRISTMAS_TREE_POS.z
+  );
+  scene.add(christmasTree);
+
   // Lamp posts: a pair flanking the gate, one by the tavern door, one by the well.
   for (const [x, z, s] of [[-3.2, 26.2, 1.8], [3.2, 26.2, 1.8], [-8.5, 17.5, 1.4], [8.5, 6.5, 1.4]]) {
     place(LampPost, { scale: s }, x, z, { rotY: 0 });
@@ -1249,7 +1344,7 @@ async function init() {
     [-11, 20, 10],
     [17.92, 4.60, 9],
     ...TOWN_LAYOUT.plots.slice(1).map((p) => [p.x, p.z, 9]),
-    [0, 27, 8], [6, 8, 7], [TOWN_LAYOUT.newsstand.x, TOWN_LAYOUT.newsstand.z, 5], [-6, 14, 5], [-22, -20, 11],
+    [0, 27, 8], [6, 8, 7], [TOWN_LAYOUT.newsstand.x, TOWN_LAYOUT.newsstand.z, 5], [-6, 14, 5], [-6, 8, 4], [-22, -20, 11],
     [FERRY_CONFIG.westShoreX, FERRY_CONFIG.z, 8],
   ];
   let attempts = 0;
