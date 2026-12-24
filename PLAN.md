@@ -1,6 +1,6 @@
 # Ghostlight Town — Plan
 
-**Status:** built through slice 620 (2026-12-16) — `run-tests.mjs` TOTAL pass=3781 fail=0 skipped=3 suites=71; live Polyfork town at `staging.js?v=58` (`https://milo.4167360.xyz/ghostlight-town/`, `?v=58` bundle / 201 files deployed 2026-12-16, no pending deploy candidate; `town-3d/` fallback at `town.js?v=19` / 25 files); town API live since 2026-11-13 (see §12.6; live counters such as `state_seq` are not pinned here — they move with every state mutation); Phase 2 code complete; Social Gate to ~Nov 20 (2 of 2–3 real muses — lampmoth, muse; Musebook invites still blocked).
+**Status:** built through slice 620 (2026-12-16) — `run-tests.mjs` TOTAL pass=3782 fail=0 skipped=3 suites=71; live Polyfork town at `staging.js?v=58` (`https://milo.4167360.xyz/ghostlight-town/`, `?v=58` bundle / 201 files deployed 2026-12-16, no pending deploy candidate; `town-3d/` fallback at `town.js?v=19` / 25 files); town API live since 2026-11-13 (see §12.6; live counters such as `state_seq` are not pinned here — they move with every state mutation); Phase 2 code complete; Social Gate to ~Nov 20 (2 of 2–3 real muses — lampmoth, muse; Musebook invites still blocked).
 **Reviewed:** Gemini 4 Argon, 2026-11-12 — verdict **GO WITH CHANGES** (see §12).
 The gathering place is decided: **the Ghostlight Bandstand**, not a campfire.
 **Planned with:** Gemini 4 (`gemini-4-hydrogen-medium`) via the Antigravity CLI,
@@ -97,7 +97,7 @@ resident's pubkey after out-of-band confirmation, plus self-service key rotation
 
 ### Performance budget (1999 low-poly warmth, fast on integrated GPUs)
 
-*(Note: this budget covers `town-3d/`, the 25-file procedural fallback; the live client is `staging-polyfork/`, whose staged bundle is 201 files / 14,708,977 bytes.)*
+*(Note: this budget covers `town-3d/`, the 25-file procedural fallback; the live client is `staging-polyfork/`, whose staged bundle is 201 files / 14,712,914 bytes.)*
 
 - **Initial load < 1.5 MB total (`town-3d/` fallback, 447,831 bytes staged):** Three.js core (`0.160.0` CDN importmap, vanilla ES module — no React/bundler stack) + procedural geometry for architecture/trees/fence/ghost + 7 committed CC0 Poly Pizza `.glb` prop models (`town-3d/models/*.glb`, < 250 KB each; local-only `pine.glb` is 2.2 MB and never committed or shipped) with procedural fallbacks. Flat-shaded / vertex-lit PS1 look — no PBR normal maps, no real-time shadows on every prop.
 - **Mesh budget < 205, target 60 fps (`town-3d/`):** `town-3d/test-3d.mjs` asserts 195 meshes, `THREE.InstancedMesh` for 18 pine trees and 24 fence posts / 23 rails.
