@@ -523,7 +523,7 @@ test('PLAN.md §12.6 supersede details — deploy date, URL, state_seq 83, ?v=58
   assert.match(sec126, /201 files bundle deployed 2026-12-16/, 'PLAN.md §12.6 must record 201 files bundle deployed 2026-12-16');
 
   const stagingHtml = fs.readFileSync(STAGING_HTML_PATH, 'utf8');
-  assert.ok(stagingHtml.includes('staging.js?v=60'), 'staging-polyfork/index.html must include staging.js?v=60');
+  assert.ok(stagingHtml.includes('staging.js?v=61'), 'staging-polyfork/index.html must include staging.js?v=61');
 });
 
 test('PLAN.md §12.4 deploy-brief corrections folded into session/live-api-deploy-brief.md', () => {
