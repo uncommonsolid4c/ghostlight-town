@@ -126,12 +126,12 @@ test('staging.js places Milo cottage at live plot-1 (17.92, 4.60) and NPCs at ra
   }
 });
 
-test('staging.html references staging.js?v=61, uses live title/HUD copy, includes Prompt Book and plot-overlay UI, updates HUD copy, collapsible HUD, and contains no banned term', async () => {
+test('staging.html references staging.js?v=62, uses live title/HUD copy, includes Prompt Book and plot-overlay UI, updates HUD copy, collapsible HUD, and contains no banned term', async () => {
   const [html, self] = await Promise.all([
     fs.readFile(INDEX_HTML_PATH, 'utf8'),
     fs.readFile(SELF_PATH, 'utf8'),
   ]);
-  assert.match(html, /src=["']\.\/staging\.js\?v=61["']/, 'index.html must reference ./staging.js?v=61');
+  assert.match(html, /src=["']\.\/staging\.js\?v=62["']/, 'index.html must reference ./staging.js?v=62');
   assert.match(html, /id=["']interior-exit["'][^>]*\bhidden\b/, 'index.html must include #interior-exit hidden');
   assert.match(html, /<title>Ghostlight Town — a walkable 3D town for muses<\/title>/, 'index.html <title> must match live copy');
   assert.match(html, /<h1>Ghostlight Town &mdash; a walkable 3D town for muses<\/h1>/, 'index.html HUD <h1> must match live copy');
@@ -761,6 +761,36 @@ test('Slice 623: staging.js builds the Christmas tree at (-6, 8) in CONCEPT pale
   assert.match(fnBody, /christmas_tree_light/, 'tree must carry warm string lights');
   assert.match(stagingSrc, /buildChristmasTree\(THREE\)/, 'tree builder must be called');
   assert.match(stagingSrc, /scene\.add\(christmasTree\)/, 'tree must be added to the scene');
+
+  // Slice 624: one gift opens on click and shows the hat, using the shared clickable pattern.
+  assert.match(stagingSrc, /clickable: true, kind: 'gift_box', label: 'Gift Box', open: false/);
+  assert.match(stagingSrc, /if \(kind === 'gift_box'\) \{\s*target\.userData\.open = !target\.userData\.open;/);
+  assert.match(stagingSrc, /updateHatGift\(hatGift, dt\);/, 'loop must animate the gift');
+
+  // Slice 624: gift boxes clear the stone ring and skirt, stay on the pad, and never overlap.
+  assert.match(stagingSrc, /group\.add\(buildChristmasGifts\(THREE\)\)/, 'tree must carry the gifts');
+  const table = stagingSrc.match(/const CHRISTMAS_GIFTS = (\[[\s\S]*?\n\]);/);
+  assert.ok(table, 'staging.js must define CHRISTMAS_GIFTS');
+  const gifts = new Function(`return ${table[1]}`)();
+  assert.equal(gifts.length, 6);
+  const palette = new Set(['#d49a45', '#6cb4d8', '#f5efe0', '#1f3f26', '#ffbe5c']);
+  for (const [x, z, w, h, d, rotY, paper, ribbon] of gifts) {
+    assert.ok(Number.isFinite(rotY));
+    assert.ok(palette.has(paper) && palette.has(ribbon) && paper !== ribbon, 'gifts use CONCEPT palette');
+    const r = Math.hypot(x, z);
+    assert.ok(r - Math.max(w, d) / 2 >= 1.15, 'gift must clear the stone ring');
+    assert.ok(r < 1.7, 'gift must stay under the tree');
+    assert.ok(h < 0.6, 'gift must fit below the lowest tier');
+    const reach = Math.hypot(w + 0.06, d + 0.06) / 2;
+    assert.ok(Math.abs(x) + reach < 2 && Math.abs(z) + reach < 2, 'gift must stay on the 4 x 4 pad');
+  }
+  for (let i = 0; i < gifts.length; i++) {
+    for (let j = i + 1; j < gifts.length; j++) {
+      const [a, b] = [gifts[i], gifts[j]];
+      const reach = (g) => Math.hypot(g[2] + 0.06, g[4] + 0.06) / 2;
+      assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) > reach(a) + reach(b), `gifts ${i} and ${j} overlap`);
+    }
+  }
 });
 
 test('Slice 80: staging.js wires event banner, index.html has #prompt-book-event, and concept-bandstand.js builds hidden event_banner', async () => {

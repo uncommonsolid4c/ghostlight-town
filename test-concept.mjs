@@ -225,6 +225,7 @@ test('CONCEPT.md Forms-section hexes appear in the source they claim to live on'
     '#d49a45': [avatarMjs, townJs],
     '#ffbe5c': [avatarMjs, stagingJs, townJs],
     '#a8d8ea': [stagingJs],
+    '#a8322a': [stagingJs],
   };
 
   for (const hex of formsHexes) {
@@ -540,8 +541,8 @@ test('CONCEPT.md Mood, Rule, roof-brown OPEN, and 90-hex scoped recount hold', (
   }
 
   const unlistedHexes = [...shippedHexes].filter((h) => !sheetHexes.has(h));
-  assert.equal(shippedHexes.size, 131, `Expected 131 shipped hexes, got ${shippedHexes.size}`);
-  assert.equal(sheetHexes.size, 29, `Expected 29 in-sheet hexes, got ${sheetHexes.size}`);
+  assert.equal(shippedHexes.size, 132, `Expected 132 shipped hexes, got ${shippedHexes.size}`);
+  assert.equal(sheetHexes.size, 30, `Expected 30 in-sheet hexes, got ${sheetHexes.size}`);
   assert.equal(unlistedHexes.length, 102, `Expected 102 unlisted hexes, got ${unlistedHexes.length}`);
 });
 

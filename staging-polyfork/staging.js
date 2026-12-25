@@ -708,7 +708,151 @@ function buildChristmasTree(THREE) {
   star.position.set(0, 5.18, 0);
   group.add(star);
 
+  group.add(buildChristmasGifts(THREE));
+
   return group;
+}
+
+// Slice 624: wrapped gift boxes under the tree (Werther's request, 2026-12-25).
+// They sit on the ground just outside the stone ring, tucked below the lowest
+// tier (its skirt is at y 0.6), inside the tree's 4 x 4 m terrain pad. Most
+// face the gate path (+x / +z). CONCEPT.md palette only. The first box opens on
+// click and a Christmas hat pops up; nothing is claimed, stored, or sent.
+// [x, z, width, height, depth, rotY, paper, ribbon]
+const CHRISTMAS_GIFTS = [
+  [0.10, 1.58, 0.52, 0.42, 0.52, 0.06, '#d49a45', '#f5efe0'], // opens: buildHatGift
+  [-1.60, 0.05, 0.44, 0.30, 0.36, 1.45, '#6cb4d8', '#f5efe0'],
+  [1.36, 0.00, 0.38, 0.46, 0.38, 0.15, '#f5efe0', '#d49a45'],
+  [-1.25, 0.98, 0.36, 0.36, 0.36, 0.60, '#1f3f26', '#ffbe5c'],
+  [0.95, -1.30, 0.46, 0.26, 0.34, -0.45, '#6cb4d8', '#ffbe5c'],
+  [-1.32, -0.86, 0.48, 0.36, 0.40, 0.80, '#d49a45', '#f5efe0'],
+];
+
+function buildChristmasGifts(THREE) {
+  const gifts = new THREE.Group();
+  gifts.name = 'christmas_gifts';
+
+  const mats = new Map();
+  const matFor = (color) => {
+    if (!mats.has(color)) mats.set(color, new THREE.MeshStandardMaterial({ color, roughness: 0.75 }));
+    return mats.get(color);
+  };
+  const loopGeo = new THREE.TorusGeometry(0.07, 0.022, 6, 12);
+  const knotGeo = new THREE.SphereGeometry(0.035, 8, 6);
+
+  for (const [index, [x, z, w, h, d, rotY, paper, ribbon]] of CHRISTMAS_GIFTS.entries()) {
+    if (index === 0) {
+      const hatGift = buildHatGift(THREE, { w, h, d, paper: matFor(paper), ribbon: matFor(ribbon), loopGeo, knotGeo });
+      hatGift.position.set(x, 0, z);
+      hatGift.rotation.y = rotY;
+      gifts.add(hatGift);
+      continue;
+    }
+    const gift = new THREE.Group();
+    gift.name = 'christmas_gift';
+    gift.position.set(x, 0, z);
+    gift.rotation.y = rotY;
+
+    const add = (name, geo, color, px, py, pz) => {
+      const mesh = new THREE.Mesh(geo, matFor(color));
+      mesh.name = name;
+      mesh.position.set(px, py, pz);
+      gift.add(mesh);
+      return mesh;
+    };
+
+    const lidH = 0.08;
+    add('christmas_gift_box', new THREE.BoxGeometry(w, h - lidH, d), paper, 0, (h - lidH) / 2, 0);
+    add('christmas_gift_lid', new THREE.BoxGeometry(w + 0.04, lidH, d + 0.04), paper, 0, h - lidH / 2, 0);
+    // Ribbon bands wrap both ways, standing slightly proud of the lid.
+    add('christmas_gift_ribbon', new THREE.BoxGeometry(0.07, h + 0.01, d + 0.06), ribbon, 0, (h + 0.01) / 2, 0);
+    add('christmas_gift_ribbon', new THREE.BoxGeometry(w + 0.06, h + 0.01, 0.07), ribbon, 0, (h + 0.01) / 2, 0);
+    // Bow: two leaning loops and a knot.
+    for (const side of [-1, 1]) {
+      const loop = add('christmas_gift_bow', loopGeo, ribbon, side * 0.065, h + 0.055, 0);
+      loop.rotation.z = side * -0.5;
+      loop.scale.set(1, 0.7, 1);
+    }
+    add('christmas_gift_bow', knotGeo, ribbon, 0, h + 0.035, 0);
+
+    gifts.add(gift);
+  }
+
+  return gifts;
+}
+
+// The openable gift: a hollow box, a lid hinged on its -x edge (it swings along
+// the tree's skirt, not into it), and a hat that waits inside.
+function buildHatGift(THREE, { w, h, d, paper, ribbon, loopGeo, knotGeo }) {
+  const gift = new THREE.Group();
+  gift.name = 'christmas_gift_hat_box';
+
+  const add = (parent, name, geo, mat, px, py, pz) => {
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.name = name;
+    mesh.position.set(px, py, pz);
+    parent.add(mesh);
+    return mesh;
+  };
+
+  const lidH = 0.08;
+  const bodyH = h - lidH;
+  const wall = 0.03;
+  add(gift, 'christmas_gift_box', new THREE.BoxGeometry(w, wall, d), paper, 0, wall / 2, 0);
+  for (const side of [-1, 1]) {
+    add(gift, 'christmas_gift_box', new THREE.BoxGeometry(wall, bodyH, d), paper, side * (w - wall) / 2, bodyH / 2, 0);
+    add(gift, 'christmas_gift_box', new THREE.BoxGeometry(w - wall * 2, bodyH, wall), paper, 0, bodyH / 2, side * (d - wall) / 2);
+    add(gift, 'christmas_gift_ribbon', new THREE.BoxGeometry(0.02, bodyH, 0.07), ribbon, side * (w / 2 + 0.01), bodyH / 2, 0);
+    add(gift, 'christmas_gift_ribbon', new THREE.BoxGeometry(0.07, bodyH, 0.02), ribbon, 0, bodyH / 2, side * (d / 2 + 0.01));
+  }
+
+  const lid = new THREE.Group();
+  lid.name = 'christmas_gift_lid_hinge';
+  lid.position.set(-w / 2, bodyH, 0);
+  gift.add(lid);
+  add(lid, 'christmas_gift_lid', new THREE.BoxGeometry(w + 0.04, lidH, d + 0.04), paper, w / 2, lidH / 2, 0);
+  add(lid, 'christmas_gift_ribbon', new THREE.BoxGeometry(0.07, lidH + 0.01, d + 0.06), ribbon, w / 2, lidH / 2, 0);
+  add(lid, 'christmas_gift_ribbon', new THREE.BoxGeometry(w + 0.06, lidH + 0.01, 0.07), ribbon, w / 2, lidH / 2, 0);
+  for (const side of [-1, 1]) {
+    const loop = add(lid, 'christmas_gift_bow', loopGeo, ribbon, w / 2 + side * 0.065, lidH + 0.055, 0);
+    loop.rotation.z = side * -0.5;
+    loop.scale.set(1, 0.7, 1);
+  }
+  add(lid, 'christmas_gift_bow', knotGeo, ribbon, w / 2, lidH + 0.035, 0);
+
+  // Christmas hat: red felt with a folded tip, cream trim and pompom.
+  const hat = new THREE.Group();
+  hat.name = 'christmas_hat';
+  const feltMat = new THREE.MeshStandardMaterial({ color: '#a8322a', roughness: 0.9 });
+  const trimMat = new THREE.MeshStandardMaterial({ color: '#f5efe0', roughness: 0.95 });
+  const brim = add(hat, 'christmas_hat_brim', new THREE.TorusGeometry(0.15, 0.04, 8, 18), trimMat, 0, 0.04, 0);
+  brim.rotation.x = Math.PI / 2;
+  add(hat, 'christmas_hat_felt', new THREE.CylinderGeometry(0.085, 0.155, 0.17, 14), feltMat, 0, 0.125, 0);
+  add(hat, 'christmas_hat_felt', new THREE.SphereGeometry(0.086, 12, 8), feltMat, 0, 0.21, 0);
+  const tip = add(hat, 'christmas_hat_felt', new THREE.ConeGeometry(0.082, 0.22, 12), feltMat, 0.085, 0.265, 0);
+  tip.rotation.z = -1.0;
+  add(hat, 'christmas_hat_pompom', new THREE.SphereGeometry(0.045, 10, 8), trimMat, 0.185, 0.32, 0);
+  hat.visible = false;
+  gift.add(hat);
+
+  gift.userData = { clickable: true, kind: 'gift_box', label: 'Gift Box', open: false, openT: 0, bobPhase: 0, lid, hat };
+  return gift;
+}
+
+// Ease the gift toward open or closed; the lid leads and the hat follows.
+function updateHatGift(gift, dt) {
+  const u = gift?.userData;
+  if (!u || (!u.open && u.openT === 0)) return;
+  u.openT = Math.min(1, Math.max(0, u.openT + (u.open ? dt : -dt) / 0.9));
+  const ease = (t) => t * t * (3 - 2 * t);
+  const lidT = ease(Math.min(1, u.openT / 0.6));
+  const hatT = ease(Math.max(0, (u.openT - 0.35) / 0.65));
+  u.bobPhase = u.openT === 1 ? u.bobPhase + dt : 0;
+  u.lid.rotation.z = lidT * 1.95;
+  u.hat.visible = hatT > 0;
+  u.hat.position.y = 0.05 + hatT * 0.45 + Math.sin(u.bobPhase * 2) * 0.02;
+  u.hat.rotation.y = hatT * Math.PI * 2 + Math.sin(u.bobPhase) * 0.25;
+  u.hat.scale.setScalar(0.6 + hatT * 0.4);
 }
 
 // --- live state layer (footlights + Prompt Book + presence avatars + plots) ---
@@ -1308,6 +1452,7 @@ async function init() {
     CHRISTMAS_TREE_POS.z
   );
   scene.add(christmasTree);
+  const hatGift = christmasTree.getObjectByName('christmas_gift_hat_box');
 
   // Lamp posts: a pair flanking the gate, one by the tavern door, one by the well.
   for (const [x, z, s] of [[-3.2, 26.2, 1.8], [3.2, 26.2, 1.8], [-8.5, 17.5, 1.4], [8.5, 6.5, 1.4]]) {
@@ -1922,6 +2067,14 @@ async function init() {
           }
           return true;
         }
+        if (kind === 'gift_box') {
+          target.userData.open = !target.userData.open;
+          if (infoStripEl) {
+            infoStripEl.textContent = 'A Christmas hat! Merry Christmas';
+            infoStripEl.hidden = !target.userData.open;
+          }
+          return true;
+        }
         if (kind === 'ferry') {
           if (infoStripEl) infoStripEl.hidden = true;
           boardFerry();
@@ -2128,6 +2281,7 @@ async function init() {
       }
     }
     if (sails) sails.rotation.z -= dt * 0.12; // slow windmill turn
+    updateHatGift(hatGift, dt);
     if (sisterTown) sisterTown.update(dt);
     if (ferrySystem) {
       const wasRiding = ferrySystem.controller.riding;
