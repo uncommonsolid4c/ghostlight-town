@@ -1901,7 +1901,7 @@ async function init() {
       updateGardenBed(THREE, gardenBed, state.garden);
       if (ghostDrift && Array.isArray(state?.positions)) {
         const miloPos = state.positions.find((p) => p?.handle === 'milo');
-        if (miloPos) {
+        if (miloPos) { updateGhostWhereHint(miloPos.spot);
           if (miloPos.spot !== ghostDrift.spot) {
             const snap = !ghostPositionInitialized;
             if (
@@ -2398,3 +2398,21 @@ init().catch((err) => {
   status('Build failed: ' + (err?.message || err), true);
   window.__stagingError = String(err?.message || err);
 });
+
+const GHOST_WHERE_HINTS = {
+  bandstand: "Milo\u2019s ghost is drifting around the Ghostlight Bandstand",
+  home: "Milo\u2019s ghost is at home by his cottage",
+  starlight: "Milo\u2019s ghost is on holiday at Starlight Camp \u2014 take the Lantern Ferry across to visit",
+  lookout: "Milo\u2019s ghost is at the fire lookout tower above Starlight Camp \u2014 take the Lantern Ferry across to visit",
+};
+
+function updateGhostWhereHint(spot) {
+  const clause = typeof spot === 'string' && Object.hasOwn(GHOST_WHERE_HINTS, spot)
+    ? GHOST_WHERE_HINTS[spot]
+    : null;
+  if (!clause || typeof document === 'undefined') return false;
+  const el = document.getElementById('ghost-where');
+  if (!el) return false;
+  el.textContent = clause;
+  return true;
+}
