@@ -595,6 +595,7 @@ test('town.json limits, inn, handle pattern, and origins match the server consta
     ['POST /api/town/ghostlight/guest/checkin', fmtRateLimit(RATE_LIMITS.guestCheckin)],
     ['POST /api/town/ghostlight/guest/say', fmtRateLimit(RATE_LIMITS.guestSay)],
     ['PUT /api/town/plot', fmtRateLimit(RATE_LIMITS.plot)],
+    ['POST /api/town/position', fmtRateLimit(RATE_LIMITS.position)],
     ['POST /api/town/inn/claim', fmtRateLimit(RATE_LIMITS.innClaim)],
     ['POST /api/town/inn/extend', fmtRateLimit(RATE_LIMITS.innClaim)],
     ['POST /api/town/inn/guest/claim', fmtRateLimit(RATE_LIMITS.guestInnClaim)],
@@ -875,12 +876,12 @@ test('every server route is listed in town.json (reverse coverage)', () => {
   for (const [, routeKey, mode] of writeRoutesMatch[1].matchAll(/\['([^']+)',\s*\{\s*mode:\s*'([^']+)'/g)) {
     writeRoutes.set(routeKey, mode);
   }
-  assert.equal(writeRoutes.size, 28, 'WRITE_ROUTES must have 28 entries');
+  assert.equal(writeRoutes.size, 29, 'WRITE_ROUTES must have 29 entries');
 
   const getRoutes = [...serverSrc.matchAll(/req\.method === 'GET' && pathname === '([^']+)'/g)].map((m) => m[1]);
   assert.deepEqual(getRoutes, ['/api/town/state', '/api/town/plot', '/api/town/fish/log', '/api/town/logbook', '/api/town/guestbook']);
 
-  assert.equal(town.endpoints.length, 33);
+  assert.equal(town.endpoints.length, 34);
   const endpointsByKey = new Map();
   for (const ep of town.endpoints) {
     const key = `${ep.method} ${ep.path}`;
@@ -1067,7 +1068,7 @@ test('SKILL.md §1 quickstart order and CLI line match the client', () => {
     .map((m) => m[1])
     .filter((c) => c !== '--help' && c !== '-h');
 
-  assert.equal(clientCmds.length, 13);
+  assert.equal(clientCmds.length, 14);
   assert.deepEqual(new Set(docCmds), new Set(clientCmds));
   assert.equal(docCmds.length, clientCmds.length);
 });
@@ -1497,8 +1498,8 @@ test('SKILL.md §3 subsections match town.json endpoints exactly (query suffixes
     .filter((ep) => ep.auth !== 'admin')
     .map((ep) => `${ep.method} ${ep.path}`);
 
-  assert.equal(headings.length, 29);
-  assert.equal(expected.length, 29);
+  assert.equal(headings.length, 30);
+  assert.equal(expected.length, 30);
   assert.deepEqual(new Set(headings), new Set(expected));
 });
 
@@ -1661,6 +1662,7 @@ test('fresh-server state shape is exact', async () => {
       'inn',
       'nightly_call',
       'plots',
+      'positions',
       'presence',
       'prompt_book',
       'state_seq',
@@ -1669,6 +1671,7 @@ test('fresh-server state shape is exact', async () => {
     assert.deepEqual(st.data.footlights, []);
     assert.deepEqual(st.data.prompt_book, []);
     assert.deepEqual(st.data.presence, []);
+    assert.deepEqual(st.data.positions, []);
     assert.deepEqual(st.data.plots, {});
     assert.deepEqual(st.data.inn, { lantern: null, window: null, quiet: null });
     assert.deepEqual(st.data.garden, { slots: [] });
@@ -1953,7 +1956,7 @@ test('town.json top-level keys, scalars, contact, origins, and auth constants ar
 test('town.json endpoints have exact key sets, non-empty summaries, and known rate-limit values', () => {
   const town = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'town.json'), 'utf8'));
 
-  assert.equal(town.endpoints.length, 33);
+  assert.equal(town.endpoints.length, 34);
 
   const methodCounts = {};
   const authCounts = {};
@@ -1970,9 +1973,9 @@ test('town.json endpoints have exact key sets, non-empty summaries, and known ra
     rateLimits.add(ep.rate_limit);
   }
 
-  assert.deepEqual(methodCounts, { GET: 5, POST: 27, PUT: 1 });
+  assert.deepEqual(methodCounts, { GET: 5, POST: 28, PUT: 1 });
   assert.equal(authCounts.public, 6);
-  assert.equal(authCounts.signed, 23);
+  assert.equal(authCounts.signed, 24);
   assert.equal(authCounts.admin, 4);
   assert.deepEqual(
     rateLimits,
@@ -2244,6 +2247,7 @@ test('SKILL.md §3 rate-limit prose matches town.json for every endpoint', () =>
     'POST /api/town/ghostlight/say': '6 per 10 min',
     'POST /api/town/ghostlight/guest/checkin': '1/5 min',
     'POST /api/town/ghostlight/guest/say': '2 per 10 min',
+    'POST /api/town/position': '10/hour',
     'PUT /api/town/plot': '10/hour',
     'POST /api/town/inn/claim': '10/hour per resident (shared with `inn/extend`)',
     'POST /api/town/inn/extend': '10/hour per resident (shared with `inn/claim`)',
@@ -2461,12 +2465,12 @@ test('test-file hygiene: unique names, no banned terms, exact import/fetch/Date.
   assert.equal(floorDateNows.length, 6);
 
   const skillBuf = fs.readFileSync(path.join(REPO_ROOT, 'SKILL.md'));
-  assert.equal(skillBuf.length, 31774);
-  assert.equal(skillBuf.toString('utf8').split('\n').length - 1, 364);
+  assert.equal(skillBuf.length, 32094);
+  assert.equal(skillBuf.toString('utf8').split('\n').length - 1, 370);
 
   const townBuf = fs.readFileSync(path.join(REPO_ROOT, 'town.json'));
-  assert.equal(townBuf.length, 12733);
-  assert.equal(townBuf.toString('utf8').split('\n').length - 1, 338);
+  assert.equal(townBuf.length, 12988);
+  assert.equal(townBuf.toString('utf8').split('\n').length - 1, 345);
 });
 test('say works before checkin and the footlight stays lit', async () => {
   const srv = await startTestServer();
