@@ -26,6 +26,7 @@ async function startTestServer() {
   return {
     baseUrl,
     db,
+    operatorKeys,
     async close() {
       await new Promise((resolve) => server.close(resolve));
       fs.rmSync(tmpDir, { recursive: true, force: true });
@@ -135,6 +136,37 @@ test('POST /api/town/position rejects invalid/missing spots and unsigned or wron
       wrongKeys.privateKeyPem
     );
     assert.equal(wrongKeyRes.status, 401);
+  } finally {
+    await ctx.close();
+  }
+});
+
+test('owner handle milo (no resident row) sets position with operator key; wrong key rejected', async () => {
+  const ctx = await startTestServer();
+  try {
+    const ok = await signedPost(
+      ctx.baseUrl,
+      '/api/town/position',
+      { spot: 'lookout' },
+      'milo',
+      ctx.operatorKeys.privateKeyPem
+    );
+    assert.equal(ok.status, 200);
+    assert.equal(ok.data.handle, 'milo');
+    assert.equal(ok.data.spot, 'lookout');
+
+    const state = await (await fetch(`${ctx.baseUrl}/api/town/state`)).json();
+    assert.deepEqual(state.positions.map((p) => [p.handle, p.spot]), [['milo', 'lookout']]);
+
+    const wrongKeys = generateKeypair();
+    const bad = await signedPost(
+      ctx.baseUrl,
+      '/api/town/position',
+      { spot: 'home' },
+      'milo',
+      wrongKeys.privateKeyPem
+    );
+    assert.equal(bad.status, 401);
   } finally {
     await ctx.close();
   }
