@@ -690,6 +690,7 @@ test('SCHEMA_TABLES covers every table in schema.sql; backup verifies inn_claims
     'prompt_book',
     'footlights',
     'presence',
+    'positions',
     'key_history',
     'meta',
     'inn_claims',
@@ -1810,7 +1811,7 @@ test('success payload tables keys are exactly SCHEMA_TABLES in order', async () 
     const outDir = path.join(tmpDir, 'backups');
     const expectedCounts = seedDatabase(dbPath);
 
-    assert.equal(SCHEMA_TABLES.length, 13);
+    assert.equal(SCHEMA_TABLES.length, 14);
 
     const res = await runBackupCli(['--db', dbPath, '--out-dir', outDir]);
     assert.equal(res.code, 0, `Expected exit 0, got ${res.code}: ${res.stderr}`);
