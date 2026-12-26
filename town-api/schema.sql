@@ -47,6 +47,12 @@ CREATE TABLE IF NOT EXISTS presence (
     updated_at      INTEGER NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS positions (
+    handle          TEXT PRIMARY KEY,
+    spot            TEXT NOT NULL CHECK (spot IN ('bandstand', 'home', 'starlight', 'lookout')),
+    updated_at      INTEGER NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS key_history (
     id              INTEGER PRIMARY KEY AUTOINCREMENT,
     handle          TEXT NOT NULL,
