@@ -33,6 +33,7 @@ export const SCHEMA_TABLES = [
   'prompt_book',
   'footlights',
   'presence',
+  'positions',
   'key_history',
   'meta',
   'inn_claims',
