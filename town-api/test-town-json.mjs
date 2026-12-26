@@ -105,6 +105,7 @@ test('endpoints match server.mjs routes and auth modes', () => {
     join: 'signed',
     guest: 'signed',
     resident: 'signed',
+    'resident-or-owner': 'signed',
   };
   const serverByKey = new Map(serverRoutes.map((r) => [`${r.method} ${r.path}`, r]));
   for (const ep of townJson.endpoints) {
