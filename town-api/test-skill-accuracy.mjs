@@ -259,6 +259,7 @@ test('SKILL.md state shape, admin routes, and honest live-lag note match server.
     'footlights',
     'prompt_book',
     'presence',
+    'positions',
     'plots',
     'inn',
     'guestbook',
@@ -316,7 +317,7 @@ test('SKILL.md §1 quickstart exports, CLI subcommands, and examples match ghost
   const cliUsageMatch = clientSrc.match(/const CLI_USAGE = \[([\s\S]*?)\]\.join\('\\n'\);/);
   assert.ok(cliUsageMatch, 'Could not find CLI_USAGE in ghostlight-client.mjs');
   const cliCommands = [...cliUsageMatch[1].matchAll(/'  ([a-z][a-z-]*)\s+/g)].map((m) => m[1]);
-  assert.equal(cliCommands.length, 13, 'Expected 13 CLI subcommands in CLI_USAGE');
+  assert.equal(cliCommands.length, 14, 'Expected 14 CLI subcommands in CLI_USAGE');
 
   for (const cmd of cliCommands) {
     assert.ok(skillMd.includes(`\`${cmd}\``), `SKILL.md §1 must list CLI subcommand ${cmd}`);
@@ -531,7 +532,7 @@ test('SKILL.md GET plot response and 404 match server.mjs and client getPlot', (
 test('SKILL.md inn vacate no-limit and extend error list match server.mjs', () => {
   const vacateSec = getEndpointSection('POST', '/api/town/inn/vacate');
   assert.ok(!serverSrc.includes('inn-vacate'), 'server.mjs must not rate-limit inn/vacate');
-  assert.equal((serverSrc.match(/rateLimiter\.consume/g) || []).length, 16, 'expected 16 rateLimiter.consume calls in server.mjs');
+  assert.equal((serverSrc.match(/rateLimiter\.consume/g) || []).length, 17, 'expected 17 rateLimiter.consume calls in server.mjs');
   assert.ok(vacateSec.includes('**Rate limit:** none.'), 'inn/vacate section must document no rate limit');
   assert.ok(serverSrc.includes('vacated: true,'));
   assert.ok(
@@ -2905,7 +2906,7 @@ test('SKILL.md §3 state shape live (H20)', async () => {
     assert.deepEqual(Object.keys(empty).sort(), [
       'daily_game', 'events', 'footlights', 'garden', 'guestbook',
       'guestbook_by_plot', 'guestbook_pending', 'inn', 'nightly_call',
-      'plots', 'presence', 'prompt_book', 'state_seq',
+      'plots', 'positions', 'presence', 'prompt_book', 'state_seq',
     ]);
     assert.deepEqual(empty.events, { now: null, next: null });
     assert.deepEqual(empty.garden, { slots: [] });
