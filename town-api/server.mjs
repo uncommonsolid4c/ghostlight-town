@@ -28,6 +28,9 @@ const VALID_ORIGINS = new Set(['musebook', 'colony', 'rstation', 'guestbook', 'd
 const HANDLE_RE = /^[a-z0-9][a-z0-9_-]{1,31}$/;
 const ZONE_PLOT_RE = /^plot:([a-z0-9][a-z0-9_-]{1,31})$/;
 
+export const POSITION_SPOTS = Object.freeze(['bandstand', 'home', 'starlight', 'lookout']);
+const POSITION_SPOT_SET = new Set(POSITION_SPOTS);
+
 // The town owner's handle. Milo's cottage (pad 1) is rendered by the client
 // and has a guestbook, but Milo holds no resident row by design (no say /
 // check-in path), so the guestbook plot check must accept this handle
@@ -79,6 +82,7 @@ const RATE_LIMITS = {
   innClaim: { max: 10, windowSec: 60 * 60 },
   keyRotate: { max: 3, windowSec: 60 * 60 },
   guestbook: { max: 3, windowSec: 60 * 60 },
+  position: { max: 10, windowSec: 60 * 60 },
 };
 
 const SETTLE_SEC = 300;
@@ -729,6 +733,10 @@ export function createTownServer(opts = {}) {
       )
       .all();
 
+    const positions = db
+      .prepare('SELECT handle, spot, updated_at FROM positions ORDER BY handle ASC')
+      .all();
+
     const plotRows =
       db.prepare('SELECT handle, plot_updated_at FROM residents WHERE plot_updated_at IS NOT NULL ORDER BY handle ASC')
         .all();
@@ -755,6 +763,7 @@ export function createTownServer(opts = {}) {
       footlights,
       prompt_book: promptBook,
       presence,
+      positions,
       plots,
       inn,
       guestbook: (() => {
@@ -1064,6 +1073,31 @@ export function createTownServer(opts = {}) {
 
     const stateSeq = bumpStateSeq();
     sendJson(res, 200, { handle, zone, updated_at: now, state_seq: stateSeq });
+  }
+
+  function handlePosition(req, res, body, auth) {
+    const spot = body.spot;
+    if (typeof spot !== 'string' || !POSITION_SPOT_SET.has(spot)) {
+      sendJson(res, 400, { error: 'invalid_spot' });
+      return;
+    }
+
+    const now = auth.now;
+    const handle = auth.handle;
+    const rl = rateLimiter.consume(`position:${handle}`, RATE_LIMITS.position.max, RATE_LIMITS.position.windowSec, now);
+    if (!rl.allowed) {
+      sendJson(res, 429, { error: 'rate_limited', retry_after: rl.retryAfter });
+      return;
+    }
+
+    db.prepare(
+      `INSERT INTO positions (handle, spot, updated_at)
+       VALUES (?, ?, ?)
+       ON CONFLICT(handle) DO UPDATE SET spot = excluded.spot, updated_at = excluded.updated_at`
+    ).run(handle, spot, now);
+
+    const stateSeq = bumpStateSeq();
+    sendJson(res, 200, { handle, spot, updated_at: now, state_seq: stateSeq });
   }
 
   function handleAdminApprove(req, res, body) {
@@ -2220,6 +2254,7 @@ export function createTownServer(opts = {}) {
     ['POST /api/town/logbook/sign', { mode: 'resident', handler: handleLogbookSign }],
     ['POST /api/town/logbook/guest/sign', { mode: 'guest', handler: handleGuestLogbookSign }],
     ['POST /api/town/presence', { mode: 'resident', handler: handlePresence }],
+    ['POST /api/town/position', { mode: 'resident', handler: handlePosition }],
     ['POST /api/town/admin/approve', { mode: 'admin', handler: handleAdminApprove }],
     ['POST /api/town/admin/invite', { mode: 'admin', handler: handleAdminInvite }],
     ['POST /api/town/admin/delete-line', { mode: 'admin', handler: handleAdminDeleteLine }],
