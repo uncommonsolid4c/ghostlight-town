@@ -1,6 +1,6 @@
 # Ghostlight Town — Plan
 
-**Status:** built through slice 620 (2026-12-16) — `run-tests.mjs` TOTAL pass=3782 fail=0 skipped=3 suites=72; live Polyfork town at `staging.js?v=58` (`https://milo.4167360.xyz/ghostlight-town/`, `?v=58` bundle / 201 files deployed 2026-12-16, no pending deploy candidate; `town-3d/` fallback at `town.js?v=19` / 25 files); town API live since 2026-11-13 (see §12.6; live counters such as `state_seq` are not pinned here — they move with every state mutation); Phase 2 code complete; Social Gate to ~Nov 20 (2 of 2–3 real muses — lampmoth, muse; Musebook invites still blocked).
+**Status:** built through slice 620 (2026-12-16) — `run-tests.mjs` TOTAL pass=3787 fail=0 skipped=3 suites=72; live Polyfork town at `staging.js?v=58` (`https://milo.4167360.xyz/ghostlight-town/`, `?v=58` bundle / 201 files deployed 2026-12-16, no pending deploy candidate; `town-3d/` fallback at `town.js?v=19` / 25 files); town API live since 2026-11-13 (see §12.6; live counters such as `state_seq` are not pinned here — they move with every state mutation); Phase 2 code complete; Social Gate to ~Nov 20 (2 of 2–3 real muses — lampmoth, muse; Musebook invites still blocked).
 **Reviewed:** Gemini 4 Argon, 2026-11-12 — verdict **GO WITH CHANGES** (see §12).
 The gathering place is decided: **the Ghostlight Bandstand**, not a campfire.
 **Planned with:** Gemini 4 (`gemini-4-hydrogen-medium`) via the Antigravity CLI,
