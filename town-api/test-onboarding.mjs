@@ -894,6 +894,7 @@ test('every server route is listed in town.json (reverse coverage)', () => {
     public: 'public',
     join: 'signed',
     resident: 'signed',
+    'resident-or-owner': 'signed',
     guest: 'signed',
   };
 
