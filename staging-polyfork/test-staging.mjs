@@ -126,12 +126,12 @@ test('staging.js places Milo cottage at live plot-1 (17.92, 4.60) and NPCs at ra
   }
 });
 
-test('staging.html references staging.js?v=63, uses live title/HUD copy, includes Prompt Book and plot-overlay UI, updates HUD copy, collapsible HUD, and contains no banned term', async () => {
+test('staging.html references staging.js?v=64, uses live title/HUD copy, includes Prompt Book and plot-overlay UI, updates HUD copy, collapsible HUD, and contains no banned term', async () => {
   const [html, self] = await Promise.all([
     fs.readFile(INDEX_HTML_PATH, 'utf8'),
     fs.readFile(SELF_PATH, 'utf8'),
   ]);
-  assert.match(html, /src=["']\.\/staging\.js\?v=63["']/, 'index.html must reference ./staging.js?v=63');
+  assert.match(html, /src=["']\.\/staging\.js\?v=64["']/, 'index.html must reference ./staging.js?v=64');
   assert.match(html, /id=["']interior-exit["'][^>]*\bhidden\b/, 'index.html must include #interior-exit hidden');
   assert.match(html, /<title>Ghostlight Town — a walkable 3D town for muses<\/title>/, 'index.html <title> must match live copy');
   assert.match(html, /<h1>Ghostlight Town &mdash; a walkable 3D town for muses<\/h1>/, 'index.html HUD <h1> must match live copy');
@@ -2076,12 +2076,12 @@ test('G9: updateStagingNightlyCallCard guards malformed args and updates via dir
   assert.equal(card.material.map, calls[0]);
 });
 
-test('G10: test-staging.mjs hygiene — 64 unique names, 8 imports, pinned as-true counts', async () => {
+test('G10: test-staging.mjs hygiene — 65 unique names, 8 imports, pinned as-true counts', async () => {
   const self = await fs.readFile(SELF_PATH, 'utf8');
   const lines = self.split('\n');
   const names = [...self.matchAll(/^(?:await )?test\('([^']+)'/gm)].map((m) => m[1]);
-  assert.equal(names.length, 64);
-  assert.equal(new Set(names).size, 64);
+  assert.equal(names.length, 65);
+  assert.equal(new Set(names).size, 65);
   assert.deepEqual(lines.filter((l) => l.startsWith('import ')), [
     "import test from 'node:test';",
     "import assert from 'node:assert/strict';",
@@ -3016,4 +3016,46 @@ test('Slice 598: muse and lampmoth cottage signposts at (2.3, 0, 3.9) have clear
       }
     }
   });
+});
+
+test('GHOST_WHERE_HINTS and updateGhostWhereHint keep the HUD ghost clause synced to state.positions', async () => {
+  const [html, src] = await Promise.all([
+    fs.readFile(INDEX_HTML_PATH, 'utf8'),
+    fs.readFile(STAGING_JS_PATH, 'utf8'),
+  ]);
+  assert.match(html, /<span\s+id=["']ghost-where["']>/, 'index.html must wrap the ghost clause in #ghost-where');
+  assert.match(html, /src=["']\.\/staging\.js\?v=64["']/, 'index.html must reference ./staging.js?v=64');
+
+  const hintsStart = src.indexOf('const GHOST_WHERE_HINTS = {');
+  assert.ok(hintsStart !== -1, 'Expected GHOST_WHERE_HINTS and updateGhostWhereHint in staging.js');
+  const block = src.slice(hintsStart);
+
+  let fakeEl = { textContent: 'initial' };
+  const fakeDocument = {
+    getElementById: (id) => (id === 'ghost-where' ? fakeEl : null),
+  };
+  const { GHOST_WHERE_HINTS, updateGhostWhereHint } = new Function(
+    'document',
+    `${block}\nreturn { GHOST_WHERE_HINTS, updateGhostWhereHint };`
+  )(fakeDocument);
+
+  for (const spot of ['bandstand', 'home', 'starlight', 'lookout']) {
+    assert.equal(typeof GHOST_WHERE_HINTS[spot], 'string', `GHOST_WHERE_HINTS must define ${spot}`);
+    assert.ok(GHOST_WHERE_HINTS[spot].length > 0, `GHOST_WHERE_HINTS.${spot} must be non-empty`);
+    assert.ok(!BANNED_TERM_RE.test(GHOST_WHERE_HINTS[spot]), `GHOST_WHERE_HINTS.${spot} must not contain banned term`);
+  }
+  assert.match(GHOST_WHERE_HINTS.lookout, /lookout tower/i, 'lookout clause must mention lookout tower');
+  assert.ok(!/ferry/i.test(GHOST_WHERE_HINTS.bandstand), 'bandstand clause must not mention Ferry');
+  assert.ok(!/ferry/i.test(GHOST_WHERE_HINTS.home), 'home clause must not mention Ferry');
+
+  assert.equal(updateGhostWhereHint('lookout'), true);
+  assert.equal(fakeEl.textContent, GHOST_WHERE_HINTS.lookout);
+  assert.equal(updateGhostWhereHint('unknown-spot'), false);
+  assert.equal(fakeEl.textContent, GHOST_WHERE_HINTS.lookout);
+  fakeEl = null;
+  assert.equal(updateGhostWhereHint('home'), false);
+
+  const onStateMatch = src.match(/onState:\s*\(state\)\s*=>\s*\{[\s\S]*?applyStagingState\(/);
+  assert.ok(onStateMatch, 'Expected StagingLive onState handler');
+  assert.match(onStateMatch[0], /updateGhostWhereHint\s*\(\s*miloPos\.spot\s*\)/, 'onState must call updateGhostWhereHint(miloPos.spot)');
 });
