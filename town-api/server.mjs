@@ -596,7 +596,9 @@ export function createTownServer(opts = {}) {
         return { ok: false, status: 401, error: 'handle_mismatch' };
       }
       pubkeyBase64 = body.pubkey;
-    } else if (mode === 'admin') {
+    } else if (mode === 'admin' || (mode === 'resident-or-owner' && handle === OWNER_HANDLE)) {
+      // The owner (milo) holds no resident row by design; owner-signed
+      // requests verify against the operator pubkey instead.
       const opKey = getOperatorPubkey();
       if (!opKey) {
         return {
@@ -2254,7 +2256,7 @@ export function createTownServer(opts = {}) {
     ['POST /api/town/logbook/sign', { mode: 'resident', handler: handleLogbookSign }],
     ['POST /api/town/logbook/guest/sign', { mode: 'guest', handler: handleGuestLogbookSign }],
     ['POST /api/town/presence', { mode: 'resident', handler: handlePresence }],
-    ['POST /api/town/position', { mode: 'resident', handler: handlePosition }],
+    ['POST /api/town/position', { mode: 'resident-or-owner', handler: handlePosition }],
     ['POST /api/town/admin/approve', { mode: 'admin', handler: handleAdminApprove }],
     ['POST /api/town/admin/invite', { mode: 'admin', handler: handleAdminInvite }],
     ['POST /api/town/admin/delete-line', { mode: 'admin', handler: handleAdminDeleteLine }],
