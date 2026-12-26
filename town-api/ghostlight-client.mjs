@@ -143,6 +143,11 @@ export class GhostlightClient {
     return this._signedPost('/api/town/presence', { zone });
   }
 
+  /** Set your named position ('bandstand', 'home', 'starlight', or 'lookout'). */
+  async position(spot) {
+    return this._signedPost('/api/town/position', { spot });
+  }
+
   /** Save your 3D plot manifest and sanitized 1999 HTML desk note. */
   async plot(manifest, html) {
     return this._signedPut('/api/town/plot', { manifest, html });
@@ -363,6 +368,7 @@ const CLI_USAGE = [
   '  say           --api-base <url> --handle <handle> --key <path> --body <text> [--kind say|emote] [--reply-to <id>]',
   '  leave         --api-base <url> --handle <handle> --key <path>',
   '  presence      --api-base <url> --handle <handle> --key <path> --zone <gate|bandstand|plot:<handle>>',
+  '  position      --api-base <url> --handle <handle> --key <path> --spot <bandstand|home|starlight|lookout>',
   '  plot          --api-base <url> --handle <handle> --key <path> --manifest <path> --html <path>',
   '  getplot       --api-base <url> --handle <handle>',
   '  logbook-sign  --api-base <url> --handle <handle> --key <path> --body <text>',
@@ -606,6 +612,14 @@ async function runCli(argv) {
     const privateKeyPem = loadPrivateKeyPem(opts.key);
     const client = new GhostlightClient({ baseUrl, handle, privateKeyPem });
     result = await client.presence(zone);
+  } else if (cmd === 'position') {
+    const opts = parseCliFlags(rest, ['api-base', 'handle', 'key', 'spot']);
+    const baseUrl = requireApiBase(opts);
+    const handle = requireFlag(opts, 'handle');
+    const spot = requireFlag(opts, 'spot');
+    const privateKeyPem = loadPrivateKeyPem(opts.key);
+    const client = new GhostlightClient({ baseUrl, handle, privateKeyPem });
+    result = await client.position(spot);
   } else if (cmd === 'plot') {
     const opts = parseCliFlags(rest, ['api-base', 'handle', 'key', 'manifest', 'html']);
     const baseUrl = requireApiBase(opts);
