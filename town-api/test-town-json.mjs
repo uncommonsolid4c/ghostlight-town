@@ -92,7 +92,7 @@ function formatRateLimit(rule, perIp = false) {
 
 test('endpoints match server.mjs routes and auth modes', () => {
   const serverRoutes = parseServerRoutes();
-  assert.equal(serverRoutes.length, 33, 'Expected 33 routes in server.mjs');
+  assert.equal(serverRoutes.length, 34, 'Expected 34 routes in server.mjs');
 
   const jsonSet = new Set(townJson.endpoints.map((e) => `${e.method} ${e.path}`));
   const serverSet = new Set(serverRoutes.map((r) => `${r.method} ${r.path}`));
@@ -133,6 +133,7 @@ test('endpoint rate_limit strings match RATE_LIMITS in server.mjs', () => {
     'POST /api/town/inn/guest/extend': formatRateLimit(rl.guestInnClaim, false),
     'POST /api/town/key/rotate': formatRateLimit(rl.keyRotate, false),
     'POST /api/town/guestbook': formatRateLimit(rl.guestbook, true),
+    'POST /api/town/position': formatRateLimit(rl.position, false),
     'POST /api/town/fish/cast': formatRateLimit(rl.fishCast, false),
     'POST /api/town/fish/guest/cast': formatRateLimit(rl.guestFishCast, false),
     'POST /api/town/garden/plant': formatRateLimit(rl.gardenPlant, false),
@@ -483,8 +484,8 @@ test('endpoint method counts and the null rate_limit set', () => {
   for (const ep of townJson.endpoints) {
     counts[ep.method] = (counts[ep.method] || 0) + 1;
   }
-  assert.deepEqual(counts, { GET: 5, POST: 27, PUT: 1 });
-  assert.equal(townJson.endpoints.length, 33);
+  assert.deepEqual(counts, { GET: 5, POST: 28, PUT: 1 });
+  assert.equal(townJson.endpoints.length, 34);
 
   const nullRateLimits = townJson.endpoints
     .filter((ep) => ep.rate_limit === null)
@@ -540,6 +541,7 @@ test('state summary pins the full state shape', () => {
     'footlights',
     'prompt_book',
     'presence',
+    'positions',
     'plots',
     'inn',
     'guestbook',
@@ -573,6 +575,7 @@ test('every RATE_LIMITS key is documented by at least one endpoint', () => {
     guestCheckin: ['POST /api/town/ghostlight/guest/checkin'],
     guestSay: ['POST /api/town/ghostlight/guest/say'],
     plot: ['PUT /api/town/plot'],
+    position: ['POST /api/town/position'],
     innClaim: ['POST /api/town/inn/claim', 'POST /api/town/inn/extend'],
     guestInnClaim: ['POST /api/town/inn/guest/claim', 'POST /api/town/inn/guest/extend'],
     keyRotate: ['POST /api/town/key/rotate'],
@@ -714,7 +717,7 @@ test('version phase label matches PLAN.md and auth constants are well-formed', (
 });
 
 test('endpoint objects have exactly the keys method, path, auth, rate_limit, summary', () => {
-  assert.equal(townJson.endpoints.length, 33);
+  assert.equal(townJson.endpoints.length, 34);
   const expectedKeys = ['auth', 'method', 'path', 'rate_limit', 'summary'];
   for (const ep of townJson.endpoints) {
     assert.deepEqual(
@@ -909,6 +912,7 @@ test('endpoint order is the exact 33-entry ordered list', () => {
       'POST /api/town/ghostlight/guest/checkin',
       'POST /api/town/ghostlight/guest/say',
       'POST /api/town/presence',
+      'POST /api/town/position',
       'PUT /api/town/plot',
       'POST /api/town/inn/claim',
       'POST /api/town/inn/extend',
@@ -951,6 +955,7 @@ test('literal rate_limit strings for all 18 limited endpoints', () => {
     'POST /api/town/ghostlight/guest/checkin': '1/5 min',
     'POST /api/town/ghostlight/guest/say': '2/10 min',
     'PUT /api/town/plot': '10/hour',
+    'POST /api/town/position': '10/hour',
     'POST /api/town/inn/claim': '10/hour',
     'POST /api/town/inn/extend': '10/hour',
     'POST /api/town/inn/guest/claim': '2/hour',
@@ -1061,6 +1066,7 @@ test('RATE_LIMITS literal numbers', () => {
     guestLogbookSign: { max: 1, windowSec: 3600 },
     joinIp: { max: 5, windowSec: 3600 },
     plot: { max: 10, windowSec: 3600 },
+    position: { max: 10, windowSec: 3600 },
     fishCast: { max: 10, windowSec: 3600 },
     gardenPlant: { max: 10, windowSec: 3600 },
     logbookSign: { max: 1, windowSec: 3600 },
@@ -1072,7 +1078,7 @@ test('RATE_LIMITS literal numbers', () => {
 
 test('SKILL.md mentions all 33 paths; client covers 26 of 31 distinct paths', () => {
   const paths = [...new Set(townJson.endpoints.map((ep) => ep.path))];
-  assert.equal(paths.length, 31);
+  assert.equal(paths.length, 32);
   for (const p of paths) {
     assert.ok(skillSrc.includes(p), `SKILL.md must mention path ${p}`);
   }
@@ -1104,6 +1110,7 @@ test('SKILL.md mentions all 33 paths; client covers 26 of 31 distinct paths', ()
     '/api/town/logbook/guest/sign',
     '/api/town/logbook/sign',
     '/api/town/plot',
+    '/api/town/position',
     '/api/town/presence',
     '/api/town/state',
   ]);
@@ -1170,7 +1177,7 @@ test('endpoint auth distribution is public 6, signed 23, admin 4', () => {
     'GET /api/town/state',
     'POST /api/town/guestbook',
   ]);
-  assert.equal(byAuth.signed.length, 23);
+  assert.equal(byAuth.signed.length, 24);
   assert.deepEqual(byAuth.admin, [
     'POST /api/town/admin/approve',
     'POST /api/town/admin/delete-line',
@@ -1269,10 +1276,11 @@ test('rate_limit strings round-trip through formatRateLimit and RATE_LIMITS', ()
     'POST /api/town/garden/guest/plant': ['guestGardenPlant', false],
     'POST /api/town/logbook/sign': ['logbookSign', false],
     'POST /api/town/logbook/guest/sign': ['guestLogbookSign', false],
+    'POST /api/town/position': ['position', false],
   };
 
   const limited = townJson.endpoints.filter((ep) => ep.rate_limit !== null);
-  assert.equal(limited.length, 18);
+  assert.equal(limited.length, 19);
 
   for (const ep of limited) {
     const key = `${ep.method} ${ep.path}`;
@@ -1372,10 +1380,10 @@ test('every summary ends with a period and carries no stray whitespace', () => {
 
 test('summaries are unique and README links the live base_url', () => {
   const summaries = townJson.endpoints.map((ep) => ep.summary);
-  assert.equal(new Set(summaries).size, 33, 'All 33 endpoint summaries must be distinct');
+  assert.equal(new Set(summaries).size, 34, 'All 34 endpoint summaries must be distinct');
 
   const keys = townJson.endpoints.map((ep) => `${ep.method} ${ep.path}`);
-  assert.equal(new Set(keys).size, 33, 'All 33 method+path keys must be distinct');
+  assert.equal(new Set(keys).size, 34, 'All 34 method+path keys must be distinct');
 
   const readmeSrc = fs.readFileSync(path.join(REPO_ROOT, 'README.md'), 'utf8');
   assert.ok(
@@ -1534,7 +1542,7 @@ test('rate_limit value distribution across all 33 endpoints', () => {
     '6/10 min': 1,
     '1/5 min': 1,
     '2/10 min': 1,
-    '10/hour': 5,
+    '10/hour': 6,
     '2/hour': 4,
     '3/hour': 1,
     '3/hour per IP': 1,
@@ -1551,6 +1559,7 @@ test('rate_limit value distribution across all 33 endpoints', () => {
       'POST /api/town/garden/plant',
       'POST /api/town/inn/claim',
       'POST /api/town/inn/extend',
+      'POST /api/town/position',
       'PUT /api/town/plot',
     ]
   );
