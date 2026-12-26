@@ -1373,6 +1373,7 @@ test('G4: fresh server state returns exact 13 top-level keys and matching UTC da
       'inn',
       'nightly_call',
       'plots',
+      'positions',
       'presence',
       'prompt_book',
       'state_seq',
