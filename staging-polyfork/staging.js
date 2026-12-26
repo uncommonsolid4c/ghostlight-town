@@ -101,9 +101,10 @@ import { attachNpcAnimation, updateNpcAnimations } from './npc-animation.mjs';
 import {
   buildStagingWanderFigures,
   buildStagingGhostDrift,
+  retargetGhostDrift,
   updateStagingWander,
   getStagingNewsstandFrontPosition,
-} from './npc-wander.mjs?v=2';
+} from './npc-wander.mjs?v=3';
 import { attachPorchDeck, attachPorchTrim, attachPlotProps, MILO_PLOT_PROPS } from './cottage-props.mjs?v=41';
 import { buildInteriorRoom, setInteriorVisible, setInteriorPalette, setInteriorDressing } from './interior-room.mjs?v=34';
 import { isDoorHit, rayHitsInteriorDoor, createInteriorVisit } from './interior-visit.mjs?v=34';
@@ -1581,6 +1582,7 @@ async function init() {
   bandstandBuilt.group.remove(ghost);
   scene.add(ghost);
   const ghostDrift = buildStagingGhostDrift({ ghost, groundAt: sisterTown.groundAt });
+  let ghostPositionInitialized = false;
   if (ghostDrift) {
     ghost.position.set(ghostDrift.waypoints[0].x, ghostDrift.waypoints[0].y, ghostDrift.waypoints[0].z);
     wanderFigures.push(ghostDrift);
@@ -1897,6 +1899,26 @@ async function init() {
       // from live garden state on every state arrival (Nov 23 hotfix — the
       // moonflower never rendered because this call didn't exist).
       updateGardenBed(THREE, gardenBed, state.garden);
+      if (ghostDrift && Array.isArray(state?.positions)) {
+        const miloPos = state.positions.find((p) => p?.handle === 'milo');
+        if (miloPos) {
+          if (miloPos.spot !== ghostDrift.spot) {
+            const snap = !ghostPositionInitialized;
+            if (
+              retargetGhostDrift(
+                ghostDrift,
+                miloPos.spot,
+                { westGroundAt: camp.groundAt, eastGroundAt: sisterTown.groundAt },
+                { snap }
+              )
+            ) {
+              ghostPositionInitialized = true;
+            }
+          } else {
+            ghostPositionInitialized = true;
+          }
+        }
+      }
       const footlightSlotByHandle = applyStagingState(
         liveStore,
         bandstandBuilt,
