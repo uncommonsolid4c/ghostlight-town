@@ -14,9 +14,12 @@ import { TOWN_LAYOUT, SEED_HOME_PADS, getPlotTargetPosition } from './avatar.mjs
 import {
   SEED_WANDER_CONFIG,
   GHOST_DRIFT_CONFIG,
+  GHOST_SPOTS,
   getStagingNewsstandFrontPosition,
   buildStagingWanderFigures,
   buildStagingGhostDrift,
+  buildGhostSpotWaypoints,
+  retargetGhostDrift,
   updateStagingWander,
 } from './npc-wander.mjs';
 
@@ -1404,10 +1407,13 @@ test('npc-wander.mjs export surface and extra source discipline', () => {
     .sort();
   assert.deepEqual(exportsList, [
     'GHOST_DRIFT_CONFIG',
+    'GHOST_SPOTS',
     'SEED_WANDER_CONFIG',
+    'buildGhostSpotWaypoints',
     'buildStagingGhostDrift',
     'buildStagingWanderFigures',
     'getStagingNewsstandFrontPosition',
+    'retargetGhostDrift',
     'updateStagingWander',
   ]);
   for (const needle of [
@@ -1481,8 +1487,8 @@ test('exact multi-step walk: straight and diagonal, arrival on the third call', 
 test('test-file hygiene: unique names, import list, needle counts as-true', () => {
   const src = fs.readFileSync(fileURLToPath(import.meta.url), 'utf8');
   const names = [...src.matchAll(/^test\('([^']+)'/gm)].map((m) => m[1]);
-  assert.equal(names.length, 54);
-  assert.equal(new Set(names).size, 54);
+  assert.equal(names.length, 56);
+  assert.equal(new Set(names).size, 56);
 
   const imports = [...src.matchAll(/^import[\s\S]*?from '([^']+)';/gm)].map((m) => m[1]);
   assert.deepEqual(imports, [
@@ -1781,4 +1787,88 @@ test('NPC yield restore sets rotation to the home waypoint rotY for all three se
     assert.equal(fig.targetIndex, 1);
     assert.equal(fig.lingerRemaining, 0);
   }
+});
+
+test('GHOST_SPOTS and buildGhostSpotWaypoints produce expected geometry for all named spots', () => {
+  assert.deepEqual(GHOST_SPOTS, ['bandstand', 'home', 'starlight', 'lookout']);
+  assert.ok(Object.isFrozen(GHOST_SPOTS));
+
+  const westGroundAt = (x, z) => +(1.0 + x * 0.01 - z * 0.02).toFixed(4);
+  const eastGroundAt = (x, z) => +(3.0 + (x - 136) * 0.02 + z * 0.01).toFixed(4);
+  const grounds = { westGroundAt, eastGroundAt };
+
+  assert.equal(buildGhostSpotWaypoints('unknown', grounds), null);
+  assert.equal(buildGhostSpotWaypoints('starlight', {}), null);
+
+  const starlight = buildGhostSpotWaypoints('starlight', grounds);
+  assert.equal(starlight.length, 8);
+  starlight.forEach((wp, i) => {
+    const cfgPt = GHOST_DRIFT_CONFIG.ringPoints[i];
+    assert.equal(wp.x, cfgPt.x);
+    assert.equal(wp.z, cfgPt.z);
+    assert.equal(wp.y, eastGroundAt(cfgPt.x, cfgPt.z));
+    assert.equal(wp.label, cfgPt.label);
+    assert.equal(wp.linger, GHOST_DRIFT_CONFIG.lingers[cfgPt.label]);
+  });
+
+  const lookout = buildGhostSpotWaypoints('lookout', grounds);
+  assert.equal(lookout.length, 8);
+  const lookoutY = eastGroundAt(152, 10) + 6.0;
+  for (const wp of lookout) {
+    assert.equal(wp.y, lookoutY);
+    const r = Math.hypot(wp.x - 152, wp.z - 10);
+    assert.ok(Math.abs(r - 2.6) < 0.02, `lookout radius ${r} should be ~2.6`);
+  }
+
+  const bandstand = buildGhostSpotWaypoints('bandstand', grounds);
+  assert.equal(bandstand.length, 8);
+  const bandstandY = westGroundAt(0, 0) + 0.6;
+  for (const wp of bandstand) {
+    assert.equal(wp.y, bandstandY);
+    const r = Math.hypot(wp.x, wp.z);
+    assert.ok(Math.abs(r - 2.6) < 0.02, `bandstand radius ${r} should be ~2.6`);
+  }
+
+  const home = buildGhostSpotWaypoints('home', grounds);
+  assert.equal(home.length, 8);
+  for (const wp of home) {
+    assert.equal(wp.y, westGroundAt(wp.x, wp.z));
+    const r = Math.hypot(wp.x - 14.72, wp.z - 3.78);
+    assert.ok(Math.abs(r - 1.8) < 0.02, `home radius ${r} should be ~1.8`);
+  }
+});
+
+test('retargetGhostDrift handles walk vs snap and no-ops on same or invalid spot', () => {
+  const westGroundAt = (x, z) => 0.5 + x * 0.01 + z * 0.01;
+  const eastGroundAt = (x, z) => 2.0 + (x - 136) * 0.01;
+  const grounds = { westGroundAt, eastGroundAt };
+
+  const ghost = makeFakeGroup(141.0, eastGroundAt(141.0, 0), 0);
+  const drift = buildStagingGhostDrift({ ghost, groundAt: eastGroundAt });
+  assert.equal(drift.spot, 'starlight');
+
+  const origWaypoints = drift.waypoints;
+  assert.equal(retargetGhostDrift(drift, 'starlight', grounds), false);
+  assert.equal(drift.waypoints, origWaypoints);
+  assert.equal(retargetGhostDrift(drift, 'invalid', grounds), false);
+  assert.equal(drift.waypoints, origWaypoints);
+
+  // Walk (no snap): updates waypoints/spot/state without teleporting group.position
+  drift.state = 'lingering';
+  drift.lingerRemaining = 12;
+  drift.targetIndex = 4;
+  assert.equal(retargetGhostDrift(drift, 'lookout', grounds), true);
+  assert.equal(drift.spot, 'lookout');
+  assert.equal(drift.targetIndex, 1);
+  assert.equal(drift.state, 'walking');
+  assert.equal(drift.lingerRemaining, 0);
+  assert.equal(ghost.position.x, 141.0);
+  assert.equal(ghost.position.z, 0);
+
+  // Snap: teleports group.position to waypoint0
+  assert.equal(retargetGhostDrift(drift, 'bandstand', grounds, { snap: true }), true);
+  assert.equal(drift.spot, 'bandstand');
+  assert.equal(ghost.position.x, drift.waypoints[0].x);
+  assert.equal(ghost.position.y, drift.waypoints[0].y);
+  assert.equal(ghost.position.z, drift.waypoints[0].z);
 });
