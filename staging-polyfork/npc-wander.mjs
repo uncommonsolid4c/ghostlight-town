@@ -26,10 +26,90 @@ export const GHOST_DRIFT_CONFIG = {
   ],
 };
 
+export const GHOST_SPOTS = Object.freeze(['bandstand', 'home', 'starlight', 'lookout']);
+
+function buildRingPoints(cx, cz, radius) {
+  const points = [];
+  for (let i = 0; i < 8; i += 1) {
+    const angle = (i * Math.PI) / 4;
+    points.push({
+      x: +(cx + radius * Math.cos(angle)).toFixed(2),
+      z: +(cz + radius * Math.sin(angle)).toFixed(2),
+      label: `ring${i}`,
+    });
+  }
+  return points;
+}
+
+export function buildGhostSpotWaypoints(spot, grounds) {
+  if (!grounds || typeof grounds.westGroundAt !== 'function' || typeof grounds.eastGroundAt !== 'function') {
+    return null;
+  }
+  if (!GHOST_SPOTS.includes(spot)) return null;
+
+  if (spot === 'starlight') {
+    return GHOST_DRIFT_CONFIG.ringPoints.map((pt) => ({
+      x: pt.x,
+      y: grounds.eastGroundAt(pt.x, pt.z),
+      z: pt.z,
+      linger: GHOST_DRIFT_CONFIG.lingers[pt.label],
+      label: pt.label,
+    }));
+  }
+
+  if (spot === 'lookout') {
+    const y = grounds.eastGroundAt(152, 10) + 6.0;
+    return buildRingPoints(152, 10, 2.6).map((pt) => ({
+      x: pt.x,
+      y,
+      z: pt.z,
+      linger: GHOST_DRIFT_CONFIG.lingers[pt.label],
+      label: pt.label,
+    }));
+  }
+
+  if (spot === 'bandstand') {
+    const y = grounds.westGroundAt(0, 0) + 0.6;
+    return buildRingPoints(0, 0, 2.6).map((pt) => ({
+      x: pt.x,
+      y,
+      z: pt.z,
+      linger: GHOST_DRIFT_CONFIG.lingers[pt.label],
+      label: pt.label,
+    }));
+  }
+
+  // 'home' — in front of Milo's plot-1 cottage (17.92, 4.60) toward town centre
+  return buildRingPoints(14.72, 3.78, 1.8).map((pt) => ({
+    x: pt.x,
+    y: grounds.westGroundAt(pt.x, pt.z),
+    z: pt.z,
+    linger: GHOST_DRIFT_CONFIG.lingers[pt.label],
+    label: pt.label,
+  }));
+}
+
+export function retargetGhostDrift(drift, spot, grounds, { snap = false } = {}) {
+  if (!drift || !GHOST_SPOTS.includes(spot) || drift.spot === spot) return false;
+  const waypoints = buildGhostSpotWaypoints(spot, grounds);
+  if (!waypoints) return false;
+
+  drift.waypoints = waypoints;
+  drift.spot = spot;
+  drift.targetIndex = 1;
+  drift.state = 'walking';
+  drift.lingerRemaining = 0;
+  if (snap && drift.group?.position?.set) {
+    drift.group.position.set(waypoints[0].x, waypoints[0].y, waypoints[0].z);
+  }
+  return true;
+}
+
 export function buildStagingGhostDrift({ ghost, groundAt } = {}) {
   if (!ghost || typeof groundAt !== 'function') return null;
   return {
     handle: GHOST_DRIFT_CONFIG.handle,
+    spot: 'starlight',
     group: ghost,
     speed: GHOST_DRIFT_CONFIG.speed,
     waypoints: GHOST_DRIFT_CONFIG.ringPoints.map((pt) => ({
