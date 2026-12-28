@@ -46,6 +46,13 @@ function readSection126(planText) {
   return endIdx === -1 ? planText.slice(startIdx) : planText.slice(startIdx, endIdx);
 }
 
+function readStagedStagingV() {
+  const stagingHtml = fs.readFileSync(STAGING_HTML_PATH, 'utf8');
+  const htmlVMatch = stagingHtml.match(/staging\.js\?v=(\d+)/);
+  assert.ok(htmlVMatch, 'staging-polyfork/index.html must reference staging.js?v=<N>');
+  return htmlVMatch[1];
+}
+
 function readReadmeStatusSection() {
   const readme = fs.readFileSync(README_PATH, 'utf8');
   const start = readme.indexOf('## Status');
@@ -137,14 +144,12 @@ test('PLAN.md header town-3d/ fallback town.js?v= matches town-3d/index.html', (
 
 test('PLAN.md header deployed bundle ?v= and file count match staging-polyfork/index.html and test-stage-deploy.mjs', () => {
   const { statusLine } = readPlanHeader();
-  const depMatch = statusLine.match(/`\?v=(\d+)` bundle \/ (\d+) files deployed 2026-12-16, no pending deploy candidate/);
-  assert.ok(depMatch, 'PLAN.md **Status:** must state `?v=<N>` bundle / <count> files deployed 2026-12-16, no pending deploy candidate');
+  const depMatch = statusLine.match(/`\?v=(\d+)` bundle \/ (\d+) files deployed (\d{4}-\d{2}-\d{2}), no pending deploy candidate/);
+  assert.ok(depMatch, 'PLAN.md **Status:** must state `?v=<N>` bundle / <count> files deployed <YYYY-MM-DD>, no pending deploy candidate');
   const [, headerV, headerFiles] = depMatch;
 
-  const stagingHtml = fs.readFileSync(STAGING_HTML_PATH, 'utf8');
-  const htmlVMatch = stagingHtml.match(/staging\.js\?v=(\d+)/);
-  assert.ok(htmlVMatch, 'staging-polyfork/index.html must reference staging.js?v=<N>');
-  assert.ok(Number(htmlVMatch[1]) >= Number(headerV), `staging-polyfork/index.html (?v=${htmlVMatch[1]}) must be >= PLAN.md **Status:** ?v=${headerV}`);
+  const stagedV = readStagedStagingV();
+  assert.equal(headerV, stagedV, `PLAN.md **Status:** ?v=${headerV} must match staging-polyfork/index.html (?v=${stagedV}) when no pending deploy candidate`);
 
   const stageTestSrc = fs.readFileSync(STAGE_TEST_PATH, 'utf8');
   assert.match(
@@ -348,7 +353,9 @@ test('PLAN.md header and README.md ## Status agree on no pending deploy candidat
     false,
     'README.md ## Status must not contain next repo-only deploy candidate'
   );
-  assert.ok(readmeStatus.includes('deployed 2026-12-16'), 'README.md ## Status must include deployed 2026-12-16');
+  const headerDateMatch = statusLine.match(/deployed (\d{4}-\d{2}-\d{2})/);
+  assert.ok(headerDateMatch, 'PLAN.md **Status:** must include deployed <YYYY-MM-DD>');
+  assert.ok(readmeStatus.includes(`deployed ${headerDateMatch[1]}`), `README.md ## Status must include deployed ${headerDateMatch[1]}`);
 });
 
 test('town.json live fields agree with PLAN.md header', () => {
@@ -389,13 +396,16 @@ test('PLAN.md §12.6 live-API deploy record agrees with the header', () => {
     /Phase 2 code is complete as of\s+slice 93/,
     'PLAN.md §12.6 must record Phase 2 code is complete as of slice 93'
   );
-  assert.ok(sec126.includes('`?v=58` / 201 files'), 'PLAN.md §12.6 must record `?v=58` / 201 files');
-  assert.ok(sec126.includes('deployed 2026-12-16'), 'PLAN.md §12.6 must record deployed 2026-12-16');
-  assert.ok(sec126.includes('serves `staging.js?v=58`'), 'PLAN.md §12.6 must record serves `staging.js?v=58`');
+  const stagedV = readStagedStagingV();
+  const headerDateMatch = statusLine.match(/deployed (\d{4}-\d{2}-\d{2})/);
+  assert.ok(headerDateMatch, 'PLAN.md **Status:** must include deployed <YYYY-MM-DD>');
+  assert.ok(sec126.includes(`\`?v=${stagedV}\` / 201 files`), `PLAN.md §12.6 must record \`?v=${stagedV}\` / 201 files`);
+  assert.ok(sec126.includes(`deployed ${headerDateMatch[1]}`), `PLAN.md §12.6 must record deployed ${headerDateMatch[1]}`);
+  assert.ok(sec126.includes(`serves \`staging.js?v=${stagedV}\``), `PLAN.md §12.6 must record serves \`staging.js?v=${stagedV}\``);
 
   const liveMatch = statusLine.match(/live Polyfork town at `staging\.js\?v=(\d+)`/);
   assert.ok(liveMatch, 'PLAN.md **Status:** must state live Polyfork town at `staging.js?v=<N>`');
-  assert.equal(liveMatch[1], '58', 'PLAN.md **Status:** live staging.js?v= must be 58');
+  assert.equal(liveMatch[1], stagedV, `PLAN.md **Status:** live staging.js?v= must match staged ${stagedV}`);
 });
 
 test('README.md per-file pins are all listed in run-tests.mjs TEST_SUITES', () => {
@@ -459,10 +469,8 @@ test('No pending deploy candidate: live equals staged ?v= and README states none
   const liveMatch = statusLine.match(/live Polyfork town at `staging\.js\?v=(\d+)`/);
   assert.ok(liveMatch, 'PLAN.md **Status:** must state live Polyfork town at `staging.js?v=<N>`');
 
-  const stagingHtml = fs.readFileSync(STAGING_HTML_PATH, 'utf8');
-  const htmlVMatch = stagingHtml.match(/staging\.js\?v=(\d+)/);
-  assert.ok(htmlVMatch, 'staging-polyfork/index.html must reference staging.js?v=<N>');
-  assert.ok(Number(htmlVMatch[1]) >= Number(liveMatch[1]), `Staged ?v=${htmlVMatch[1]} must be >= live ?v=${liveMatch[1]}`);
+  const stagedV = readStagedStagingV();
+  assert.equal(liveMatch[1], stagedV, `Live ?v=${liveMatch[1]} must equal staged ?v=${stagedV} when no pending deploy candidate`);
 
   assert.ok(
     statusLine.includes('no pending deploy candidate'),
@@ -485,7 +493,9 @@ test('No pending deploy candidate: live equals staged ?v= and README states none
     readmeStatus.includes('no pending deploy candidate'),
     'README.md ## Status must include no pending deploy candidate'
   );
-  assert.ok(readmeStatus.includes('deployed 2026-12-16'), 'README.md ## Status must include deployed 2026-12-16');
+  const headerDateMatch = statusLine.match(/deployed (\d{4}-\d{2}-\d{2})/);
+  assert.ok(headerDateMatch, 'PLAN.md **Status:** must include deployed <YYYY-MM-DD>');
+  assert.ok(readmeStatus.includes(`deployed ${headerDateMatch[1]}`), `README.md ## Status must include deployed ${headerDateMatch[1]}`);
 });
 
 test('PLAN.md header status-line disclaimer — live counters not pinned, no state_seq number in the header', () => {
@@ -543,8 +553,8 @@ test('README.md ## Status pins no live state_seq number', () => {
 
 test('PLAN.md bundle counts agree across header, README Status, §4 Performance budget, and test-stage-deploy.mjs', () => {
   const { planText, statusLine } = readPlanHeader();
-  const bundleMatch = statusLine.match(/`\?v=(\d+)` bundle \/ (\d+) files deployed 2026-12-16/);
-  assert.ok(bundleMatch, 'PLAN.md **Status:** must state `?v=<N>` bundle / <M> files deployed 2026-12-16');
+  const bundleMatch = statusLine.match(/`\?v=(\d+)` bundle \/ (\d+) files deployed (\d{4}-\d{2}-\d{2})/);
+  assert.ok(bundleMatch, 'PLAN.md **Status:** must state `?v=<N>` bundle / <M> files deployed <YYYY-MM-DD>');
   assert.equal(bundleMatch[2], '201', 'Header deployed bundle count must be 201');
 
   const fallbackMatch = statusLine.match(/`town\.js\?v=(\d+)`\s*\/\s*(\d+) files/);
@@ -633,19 +643,18 @@ test('PLAN.md §12.6, header, and README Status agree on the Social Gate check',
   }
 });
 
-test('PLAN.md §12.6, header, README Status, and staging-polyfork/index.html agree on deployed live ?v=58', () => {
+test('PLAN.md §12.6, header, README Status, and staging-polyfork/index.html agree on deployed live ?v=', () => {
   const { planText, statusLine } = readPlanHeader();
   const sec126 = readSection126(planText);
   const readmeStatus = readReadmeStatusSection();
-  const stagingHtml = fs.readFileSync(STAGING_HTML_PATH, 'utf8');
-  const htmlV = stagingHtml.match(/staging\.js\?v=(\d+)/);
-  assert.ok(htmlV, 'staging-polyfork/index.html must reference staging.js?v=<N>');
-  const v = '58';
-  assert.ok(Number(htmlV[1]) >= Number(v), `staging-polyfork/index.html (?v=${htmlV[1]}) must be >= deployed ?v=${v}`);
+  const v = readStagedStagingV();
+  const dateMatch = statusLine.match(/deployed (\d{4}-\d{2}-\d{2}), no pending deploy candidate/);
+  assert.ok(dateMatch, 'PLAN.md **Status:** must record deployed <YYYY-MM-DD>, no pending deploy candidate');
+  const deployDate = dateMatch[1];
 
-  assert.ok(statusLine.includes(`\`?v=${v}\` bundle / 201 files deployed 2026-12-16, no pending deploy candidate`), 'PLAN.md **Status:** must record deployed ?v=58 bundle with no pending deploy candidate');
-  assert.ok(sec126.includes(`serves \`staging.js?v=${v}\` (the \`?v=${v}\` / 201 files bundle deployed 2026-12-16`), 'PLAN.md §12.6 must record deployed ?v=58 bundle');
-  assert.ok(readmeStatus.includes(`The \`?v=${v}\` / 201-file bundle deployed 2026-12-16 (no pending deploy candidate)`), 'README.md ## Status must record deployed ?v=58 bundle with no pending deploy candidate');
+  assert.ok(statusLine.includes(`\`?v=${v}\` bundle / 201 files deployed ${deployDate}, no pending deploy candidate`), `PLAN.md **Status:** must record deployed ?v=${v} bundle with no pending deploy candidate`);
+  assert.ok(sec126.includes(`serves \`staging.js?v=${v}\` (the \`?v=${v}\` / 201 files bundle deployed ${deployDate}`), `PLAN.md §12.6 must record deployed ?v=${v} bundle`);
+  assert.ok(readmeStatus.includes(`The \`?v=${v}\` / 201-file bundle deployed ${deployDate} (no pending deploy candidate)`), `README.md ## Status must record deployed ?v=${v} bundle with no pending deploy candidate`);
 });
 
 test('README.md ## Status per-file test tiers fall between 54 and 65 (new small suites exempt) and sum with unlisted suites to TOTAL', () => {
@@ -686,9 +695,10 @@ test('scripts/check-live.mjs and scripts/stage-deploy.mjs verify live and staged
   const checkLiveSrc = fs.readFileSync(CHECK_LIVE_PATH, 'utf8');
   const stageDeploySrc = fs.readFileSync( path.join(__dirname, 'scripts', 'stage-deploy.mjs'), 'utf8');
 
+  const stagedV = readStagedStagingV();
   assert.ok(checkLiveSrc.includes('staging.js?v='), 'scripts/check-live.mjs must verify staging.js?v=');
   assert.ok(stageDeploySrc.includes('collectSourceFilesFromTown3d'), 'scripts/stage-deploy.mjs must export collectSourceFilesFromTown3d');
-  assert.ok(statusLine.includes('`staging.js?v=58`'), 'PLAN.md **Status:** must pin staging.js?v=58');
+  assert.ok(statusLine.includes(`\`staging.js?v=${stagedV}\``), `PLAN.md **Status:** must pin staging.js?v=${stagedV}`);
 });
 
 test('run-tests.mjs summary parser matches node --test pass/fail/skipped output format', () => {
@@ -728,7 +738,7 @@ test('PLAN.md header ?v= values equal the staged bundle pair with no pending can
 
   const headerVs = [...statusLine.matchAll(/\?v=(\d+)/g)].map((m) => m[1]);
   assert.equal(new Set(headerVs).size, 2, 'PLAN.md **Status:** must contain exactly two distinct ?v= values (live, fallback)');
-  assert.ok(Number(stagingV) >= Number(headerVs[0]), `staging-polyfork ?v=${stagingV} must be >= PLAN.md **Status:** ?v=${headerVs[0]}`);
+  assert.equal(headerVs[0], stagingV, `PLAN.md **Status:** ?v=${headerVs[0]} must equal staging-polyfork ?v=${stagingV} when no pending deploy candidate`);
   assert.ok(headerVs.includes(townV), `PLAN.md **Status:** must include town-3d ?v=${townV}`);
   assert.ok(statusLine.includes('no pending deploy candidate'), 'PLAN.md **Status:** must state no pending deploy candidate');
   assert.equal(statusLine.includes('pending deploy candidate `?v='), false, 'PLAN.md **Status:** must not name a pending deploy candidate ?v=');
