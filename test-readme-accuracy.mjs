@@ -61,7 +61,7 @@ test('README.md ## Status slice pin, live staging.js?v=, and deploy-candidate ?v
   const sec126Idx = planMd.indexOf('### 12.6');
   assert.ok(sec126Idx !== -1, 'PLAN.md must contain ### 12.6');
   const sec126 = planMd.slice(sec126Idx);
-  assert.match(sec126, /\?v=(?:58|60)\b/, `PLAN.md §12.6 must pin live or deploy candidate ?v= (html=${candidateVMatch[1]})`);
+  assert.ok(sec126.includes(`?v=${candidateVMatch[1]}`), `PLAN.md §12.6 must pin ?v=${candidateVMatch[1]} matching staging-polyfork/index.html`);
 
   const portMatch = serverSrc.match(/const\s+port\s*=\s*Number\(process\.env\.TOWN_PORT\)\s*\|\|\s*(\d+);/);
   assert.ok(portMatch, 'town-api/server.mjs must define default TOWN_PORT');
@@ -72,10 +72,9 @@ test('README.md ## Status slice pin, live staging.js?v=, and deploy-candidate ?v
     statusSec.includes(`staging.js?v=${liveVMatch[1]}`),
     `README.md ## Status must match live staging.js?v=${liveVMatch[1]}`
   );
-  assert.match(
-    statusSec,
-    /`\?v=(?:58|60)`/,
-    `README.md ## Status must pin live or deploy-candidate ?v= (html=${candidateVMatch[1]})`
+  assert.ok(
+    statusSec.includes(`\`?v=${candidateVMatch[1]}\``),
+    `README.md ## Status must pin ?v=${candidateVMatch[1]} (html=${candidateVMatch[1]})`
   );
   assert.ok(statusSec.includes('since 2026-11-13'), 'README.md ## Status must state Town API live since 2026-11-13');
   assert.ok(
@@ -581,11 +580,15 @@ test('README.md intro Gazette paper of record matches town-3d/gazette/latest.jso
 
 test('README.md ## Status deployed-line ?v= and 201-file bundle count match staging-polyfork (staged collector 201)', async () => {
   const statusSec = norm(getSection(readmeMd, 'Status'));
-  const m = statusSec.match(/The `\?v=(\d+)` \/ 201-file bundle deployed 2026-12-16 \(no pending deploy candidate\)/);
+  const m = statusSec.match(/The `\?v=(\d+)` \/ 201-file bundle deployed (\d{4}-\d{2}-\d{2}) \(no pending deploy candidate\)/);
   assert.ok(m, 'README Status must carry the deployed-line sentence');
   const staged = stagingHtml.match(/staging\.js\?v=(\d+)/);
   assert.ok(staged, 'staging html must reference staging.js?v=');
-  assert.ok(Number(staged[1]) >= Number(m[1]), `staged ?v=${staged[1]} must be >= deployed-line ?v=${m[1]}`);
+  assert.equal(m[1], staged[1], `deployed-line ?v=${m[1]} must equal staged ?v=${staged[1]} when no pending deploy candidate`);
+  const planStatusLine = planMd.split(/\r?\n/).find((line) => line.startsWith('**Status:**')) || '';
+  const planDate = planStatusLine.match(/deployed (\d{4}-\d{2}-\d{2})/);
+  assert.ok(planDate, 'PLAN.md **Status:** must state deployed <YYYY-MM-DD>');
+  assert.equal(m[2], planDate[1], `README.md deploy date ${m[2]} must match PLAN.md header ${planDate[1]}`);
   const { files } = await collectSourceFiles(REPO_ROOT, 'staging-polyfork');
   assert.equal(files.length, 201);
 });
@@ -905,7 +908,7 @@ test('Slice 506: README Status Polyfork composition version matches staging READ
   const statusSec = norm(getSection(readmeMd, 'Status'));
   const stagedV = stagingHtml.match(/staging\.js\?v=(\d+)/);
   assert.ok(stagedV, 'staging-polyfork/index.html must reference staging.js?v=<N>');
-  const v = '58';
+  const v = stagedV[1];
   assert.ok(Number(stagedV[1]) >= Number(v), `staging-polyfork/index.html (?v=${stagedV[1]}) must be >= live ?v=${v}`);
   const polyforkReadme = fs.readFileSync(path.join(REPO_ROOT, 'staging-polyfork/README.md'), 'utf8');
   assert.ok(polyforkReadme.includes(`now at \`staging.js?v=${v}\``), `staging-polyfork/README.md must state now at staging.js?v=${v}`);
