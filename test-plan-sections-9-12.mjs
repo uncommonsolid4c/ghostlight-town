@@ -65,7 +65,7 @@ test('PLAN.md §10 and §12.6 match live API port, gathering-place rhythm, and s
   const sec126Match = tail.match(/### 12\.6[\s\S]*$/);
   assert.ok(sec126Match, 'PLAN.md must contain §12.6');
   const sec126 = sec126Match[0];
-  assert.match(sec126, /\?v=(?:58|60)\b/, `PLAN.md §12.6 must pin live or deploy candidate ?v= (html=${vMatch[1]})`);
+  assert.ok(sec126.includes(`?v=${vMatch[1]}`), `PLAN.md §12.6 must pin live ?v=${vMatch[1]} matching staging-polyfork/index.html`);
   assert.match(sec126, /201 files/, 'PLAN.md §12.6 must state 201 files for the staging-polyfork bundle');
 });
 
@@ -510,20 +510,27 @@ test('PLAN.md §12.5 scope claims cross-check against §§3–4 body text', () =
   assert.match(planText, /`node town-api\/ghostlight-client\.mjs keygen/, 'PLAN.md body must include node town-api/ghostlight-client.mjs keygen');
 });
 
-test('PLAN.md §12.6 supersede details — deploy date, URL, state_seq 83, ?v=58 bundle', () => {
+test('PLAN.md §12.6 supersede details — deploy date, URL, state_seq 83, live bundle', () => {
   const tail = readPlanTailSections();
   const sec126Match = tail.match(/### 12\.6[\s\S]*$/);
   assert.ok(sec126Match, 'PLAN.md must contain §12.6');
   const sec126 = sec126Match[0];
 
+  const stagingHtml = fs.readFileSync(STAGING_HTML_PATH, 'utf8');
+  const vMatch = stagingHtml.match(/staging\.js\?v=(\d+)/);
+  assert.ok(vMatch, 'staging-polyfork/index.html must include staging.js?v=<N>');
+
+  const planHead = fs.readFileSync(PLAN_PATH, 'utf8').split(/\r?\n/).find((l) => l.startsWith('**Status:**')) || '';
+  const headerDateMatch = planHead.match(/deployed (\d{4}-\d{2}-\d{2})/);
+  assert.ok(headerDateMatch, 'PLAN.md **Status:** must record deployed <YYYY-MM-DD>');
+
   assert.match(sec126, /happened on\s+2026-11-13/, 'PLAN.md §12.6 must record deploy date 2026-11-13');
   assert.ok(sec126.includes('https://milo.4167360.xyz/api/town/state'), 'PLAN.md §12.6 must include live state URL');
   assert.match(sec126, /`state_seq` `83`/, 'PLAN.md §12.6 must record state_seq 83');
-  assert.match(sec126, /`staging\.js\?v=58`/, 'PLAN.md §12.6 must record staging.js?v=58');
-  assert.match(sec126, /201 files bundle deployed 2026-12-16/, 'PLAN.md §12.6 must record 201 files bundle deployed 2026-12-16');
-
-  const stagingHtml = fs.readFileSync(STAGING_HTML_PATH, 'utf8');
-  assert.ok(stagingHtml.includes('staging.js?v=64'), 'staging-polyfork/index.html must include staging.js?v=64');
+  assert.ok(sec126.includes(`\`staging.js?v=${vMatch[1]}\``), `PLAN.md §12.6 must record staging.js?v=${vMatch[1]}`);
+  const secDateMatch = sec126.match(/201 files bundle deployed (\d{4}-\d{2}-\d{2})/);
+  assert.ok(secDateMatch, 'PLAN.md §12.6 must record 201 files bundle deployed <YYYY-MM-DD>');
+  assert.equal(secDateMatch[1], headerDateMatch[1], 'PLAN.md §12.6 deploy date must match PLAN.md **Status:** deploy date');
 });
 
 test('PLAN.md §12.4 deploy-brief corrections folded into session/live-api-deploy-brief.md', () => {
