@@ -43,7 +43,7 @@ test('staging-polyfork/README.md live staging.js?v= and deploy-candidate ?v= pin
   const sec126Idx = planMd.indexOf('### 12.6');
   assert.ok(sec126Idx !== -1, 'PLAN.md must contain ### 12.6');
   const sec126 = planMd.slice(sec126Idx);
-  assert.match(sec126, /\?v=(?:58|59)\b/, `PLAN.md §12.6 must pin live or deploy candidate ?v= (html=${candidateVMatch[1]})`);
+  assert.ok(sec126.includes(`?v=${candidateVMatch[1]}`), `PLAN.md §12.6 must pin ?v=${candidateVMatch[1]} matching staging-polyfork/index.html`);
 
   assert.ok(
     readmeMd.includes(`staging.js?v=${liveVMatch[1]}`),
