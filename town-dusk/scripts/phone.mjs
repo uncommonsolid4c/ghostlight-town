@@ -1,0 +1,41 @@
+// Pretends to be a phone: two real touches at once, small download, buttons within reach. Uses an empty made-up town.
+import { existsSync, mkdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import puppeteer from 'puppeteer-core';
+import { createServer } from 'vite';
+const root = fileURLToPath(new URL('..', import.meta.url)), chrome = [process.env.CHROME_PATH, 'C:/Program Files/Google/Chrome/Application/chrome.exe', '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find((p) => p && existsSync(p));
+if (!chrome) throw new Error('Chrome not found; set CHROME_PATH');
+mkdirSync(`${root}/shots`, { recursive: true });
+const server = await createServer({ root, cacheDir: 'node_modules/.vite-test-phone', logLevel: 'error', server: { port: 5220 } }); await server.listen();
+const browser = await puppeteer.launch({ executablePath: chrome, headless: true, args: ['--enable-gpu', '--ignore-gpu-blocklist'] });
+let bad = 0; const check = (name, ok, got) => { console.log(ok ? 'ok  ' : 'FAIL', name, got); if (!ok) bad++; }, wait = (ms) => new Promise((r) => setTimeout(r, ms));
+try {
+  const page = await browser.newPage(); await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  page.on('pageerror', (e) => check('no page errors', false, e.message)); await page.setRequestInterception(true);
+  page.on('request', (r) => { const u = new URL(r.url()); if (!u.pathname.startsWith('/api/town/')) return r.continue(); return u.searchParams.has('since') ? r.respond({ status: 304 }) : r.respond({ status: 200, contentType: 'application/json', body: '{"state_seq":1}' }); });
+  await page.goto(server.resolvedUrls.local[0]); await page.waitForFunction(() => window.__town?.stats.frames > 5, { timeout: 50000 });
+  check('phones get the lighter version', await page.evaluate(() => window.__town.stats.quality) === 'low', '');
+  const see = () => page.evaluate(() => { const { camera: c, walker: w } = window.__town; return { x: c.position.x, z: c.position.z, yaw: w.yaw, pitch: w.pitch }; });
+  await page.evaluate(() => { const { camera, walker } = window.__town; walker.view('1'); camera.position.set(0, 1.7, 28); walker.yaw = 0; walker.pitch = 0; });
+  const box = await (await page.$('#stick')).boundingBox(), sx = box.x + box.width / 2, sy = box.y + box.height / 2, a = await see();
+  const cdp = await page.createCDPSession(), touch = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y, id]) => ({ x, y, id })) });
+  await touch('touchStart', [[sx, sy, 1]]); await touch('touchMove', [[sx, sy - 44, 1]]); await wait(1200); const b = await see();
+  check('pushing the stick walks forward', a.z - b.z > 2 && Math.abs(b.x - a.x) < 0.4, `${(a.z - b.z).toFixed(1)}m`);
+  await touch('touchStart', [[sx, sy - 44, 1], [300, 300, 2]]); for (let i = 1; i <= 8; i++) { await touch('touchMove', [[sx, sy - 44, 1], [300 - i * 10, 300, 2]]); await wait(30); } const c = await see();
+  check('the other thumb looks around while you walk', Math.abs(c.yaw - b.yaw) > 0.3 && Math.hypot(c.x - b.x, c.z - b.z) > 0.5, `${(c.yaw - b.yaw).toFixed(2)} rad`);
+  await page.screenshot({ path: `${root}/shots/phone.png` });
+  await touch('touchEnd', []); await wait(900); const d = await see(); await wait(500); const e = await see();
+  check('letting go stops you', Math.hypot(e.x - d.x, e.z - d.z) < 0.03, '');
+  await page.tap('#places-open'); await wait(100); await page.screenshot({ path: `${root}/shots/phone-places.png` });
+  const menu = await page.evaluate(() => { const r = document.getElementById('places').getBoundingClientRect(); return r.top >= 0 && r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; });
+  await page.tap('[data-view="8"]'); await wait(200); check('the Places menu fits and can be tapped', menu && (await see()).x > 100, '');
+  await page.tap('#town'); await wait(100); const news = await page.$eval('#news', (n) => !n.hidden && n.textContent.length > 10); await page.touchscreen.tap(200, 500); await wait(100); check('town news opens with a tap and closes again', news && await page.$eval('#news', (n) => n.hidden), '');
+  await page.evaluate(async () => { const L = await import('/src/layout.ts'), [x, z] = L.fromSite(L.LEDGER, 0, 1.6); window.__town.walker.place([x, L.floorHeight(x, z) + 1.65, z], L.LEDGER.rot); }); await wait(400); await page.tap('#spot'); await wait(400); await page.tap('#sign-name'); await page.keyboard.type('Wade'); await page.tap('#sign-words'); await page.keyboard.type('Hello from a phone'); await wait(150);
+  const book = await page.evaluate(() => { const f = document.querySelector('.sign'), p = document.getElementById('paper').getBoundingClientRect(), b = f.querySelector('button'), all = [...f.querySelectorAll('input, textarea, button')].map((n) => n.getBoundingClientRect()); b.scrollIntoView({ block: 'nearest' }); return { fits: p.left >= 0 && p.right <= innerWidth && all.every((r) => r.left >= p.left && r.right <= p.right && r.height >= 40), zoom: ['input', 'textarea'].every((q) => parseFloat(getComputedStyle(f.querySelector(q)).fontSize) >= 16), typed: f.querySelector('textarea').value }; }); await page.screenshot({ path: `${root}/shots/phone-guestbook.png` });
+  await page.tap('.sign button'); await wait(400); check('you can sign the guestbook with your thumbs', book.fits && book.zoom && book.typed === 'Hello from a phone' && (await page.$eval('.sign .said', (n) => n.textContent)).includes('Thank you'), JSON.stringify(book)); await page.tap('#paper-close'); await wait(100);
+  await page.evaluate(async () => { const L = await import('/src/layout.ts'), [x, z] = L.fromCottage(-0.35, 5); window.__town.walker.place([x, L.floorHeight(x, z) + 1.65, z], L.COTTAGE.rot); }); await wait(400); await page.tap('#spot');
+  await page.waitForFunction(() => window.__town.inside && !document.getElementById('fade').classList.contains('on'), { timeout: 8000 }); await wait(700); check('tapping the door takes you into the cottage', true, ''); await page.screenshot({ path: `${root}/shots/phone-cottage.png` });
+  const fit = await page.evaluate(() => { const s = document.getElementById('stick').getBoundingClientRect(), n = document.getElementById('places-open').getBoundingClientRect(); return { clear: s.right <= n.left, wide: document.documentElement.scrollWidth <= innerWidth, tall: [...document.querySelectorAll('#hud > button:not([hidden])')].every((q) => q.getBoundingClientRect().height >= 44) }; });
+  check('nothing overlaps and buttons are thumb-sized', fit.clear && fit.wide && fit.tall, JSON.stringify(fit));
+} finally { await browser.close(); await server.close(); }
+process.exit(bad ? 1 : 0);
