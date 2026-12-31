@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>Ghostlight Town</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #070b1c; color: #e8e0cc; font: 14px/1.45 Verdana, Geneva, sans-serif; }
+  #view, #view canvas { position: fixed; inset: 0; display: block; touch-action: none; cursor: grab; }
+  #view canvas:active { cursor: grabbing; }
+  #status { position: fixed; inset: 0; display: grid; place-items: center; background: #070b1c; z-index: 2; padding: 24px; }
+  #hud[hidden], #hud [hidden] { display: none; }
+  #hud button { font: inherit; color: #ffdca0; background: rgba(28,20,38,.62); border: 1px solid rgba(255,220,160,.22); border-radius: 6px; padding: 8px 14px; cursor: pointer; }
+  #hud button:hover, #hud button:focus-visible { border-color: #ffbe5c; outline: none; }
+  #town, #places-open, .panel { position: fixed; }
+  #town { left: calc(14px + env(safe-area-inset-left)); top: calc(12px + env(safe-area-inset-top)); } #town b { color: #ffd58a; } #town span { color: #e8e0cc; margin-left: 6px; }
+  #places-open { right: calc(14px + env(safe-area-inset-right)); bottom: calc(14px + env(safe-area-inset-bottom)); }
+  .panel { background: rgba(28,20,38,.86); border-radius: 8px; padding: 12px 14px; max-height: calc(100dvh - 150px); overflow-y: auto; z-index: 1; }
+  #news { left: calc(14px + env(safe-area-inset-left)); top: calc(58px + env(safe-area-inset-top)); width: min(320px, calc(100vw - 28px)); box-sizing: border-box; font-size: 13px; }
+  #news p { margin: 0 0 7px; overflow-wrap: anywhere; } #news b, #places h2 { color: #ffd58a; font-weight: 600; }
+  #places { right: calc(14px + env(safe-area-inset-right)); bottom: calc(62px + env(safe-area-inset-bottom)); display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: min(300px, calc(100vw - 28px)); box-sizing: border-box; }
+  #places h2 { font-size: 12.5px; margin: 6px 0 0; grid-column: 1 / -1; } #places h2:first-child { margin-top: 0; } #places button { text-align: left; min-height: 40px; }
+  #places p { grid-column: 1 / -1; margin: 6px 0 0; font-size: 12px; color: #cfc4b0; }
+  #spot { position: fixed; left: 0; top: 0; min-height: 44px; will-change: transform; background: rgba(28,20,38,.8) !important; border-color: rgba(255,213,138,.65) !important; }
+  #hud button#spot { max-width: min(320px, calc(100vw - 40px)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #paper { position: fixed; left: 50%; top: calc(64px + env(safe-area-inset-top)); transform: translateX(-50%); width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 150px); box-sizing: border-box; display: flex; flex-direction: column; background: #f5efe0; color: #2b2118; border-radius: 5px; box-shadow: 0 10px 40px rgba(20,8,20,.55); font: 16px/1.6 Georgia, "Times New Roman", serif; z-index: 2; }
+  #paper header { display: flex; align-items: center; gap: 12px; padding: 10px 10px 8px 22px; border-bottom: 1px solid #c9b48c; } #paper h2 { flex: 1; margin: 0; font-size: 19px; color: #5a4332; overflow-wrap: anywhere; }
+  #hud #paper-close { background: none; border: 1px solid transparent; color: #5a4332; font-size: 15px; padding: 6px 12px; min-height: 44px; } #hud #paper-close:hover, #hud #paper-close:focus-visible { border-color: #b59449; }
+  #paper-body { overflow-y: auto; overscroll-behavior: contain; padding: 12px 22px 20px; -webkit-overflow-scrolling: touch; } #paper-body p { margin: 0 0 11px; overflow-wrap: anywhere; } #paper-body h3 { margin: 18px 0 6px; font-size: 16.5px; color: #7a4f2c; } #paper-body h3:first-child { margin-top: 2px; } #paper-body .item { padding-left: 12px; border-left: 2px solid #a8d8ea; } #paper .small { color: #6d5846; font-size: 14px; }
+  #paper-body a { color: #8a3f1c; } #paper-body .copy { background: #ebe1c8; border: 1px solid #c9b48c; border-radius: 4px; padding: 12px 14px; margin: 0 0 14px; } #paper-body .copy p { white-space: pre-line; user-select: text; -webkit-user-select: text; font-size: 14.5px; }
+  #hud #paper-body .copy button { background: #5a4332; color: #fdf6e6; border: 1px solid #5a4332; min-height: 44px; padding: 6px 18px; } #hud #paper-body .copy button:hover, #hud #paper-body .copy button:focus-visible { background: #7a4f2c; }
+  .sign { margin: 0 0 16px; } .sign label { display: block; font-size: 14px; margin: 0 0 4px; color: #5a4332; } .sign input, .sign textarea { display: block; width: 100%; box-sizing: border-box; margin: 0 0 11px; padding: 9px 11px; min-height: 44px; font: 16px Georgia, serif; color: #2b2118; background: #fffaf0; border: 1px solid #a98f63; border-radius: 4px; } .sign textarea { resize: vertical; min-height: 84px; }
+  .sign input:focus-visible, .sign textarea:focus-visible { outline: 2px solid #8a3f1c; outline-offset: 1px; } .sign .foot { display: flex; align-items: center; gap: 14px; margin: 0 0 10px; } .sign .said { color: #9a2f1c; font-weight: 600; } .sign .said.good { color: #3d6432; }
+  #hud .sign button { background: #5a4332; color: #fdf6e6; border: 1px solid #5a4332; min-height: 44px; padding: 6px 18px; } #hud .sign button:hover, #hud .sign button:focus-visible { background: #7a4f2c; } #hud .sign button:disabled { opacity: .65; }
+  @media (pointer: coarse) and (min-height: 501px) { #paper { max-height: calc(100dvh - 240px); } }
+  @media (max-height: 500px) { #paper { top: 8px; max-height: calc(100dvh - 16px); } }
+  #hint { position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom)); transform: translateX(-50%); margin: 0; pointer-events: none; text-shadow: 0 1px 4px #000; transition: opacity .8s; white-space: nowrap; } #hint.gone { opacity: 0; } #hint .touch { display: none; }
+  #fade { position: fixed; inset: 0; background: #0d0808; opacity: 0; pointer-events: none; transition: opacity .22s; } #fade.on { opacity: 1; }
+  #stick { display: none; position: fixed; left: calc(22px + env(safe-area-inset-left)); bottom: calc(26px + env(safe-area-inset-bottom)); width: 112px; height: 112px; border-radius: 50%; background: rgba(28,20,38,.42); border: 2px solid rgba(255,220,160,.4); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  #stick i { position: absolute; inset: 31px; border-radius: 50%; background: rgba(255,213,138,.8); pointer-events: none; }
+  @media (pointer: coarse) {
+    #stick { display: block; } #hud button { min-height: 44px; } #places p, #hint .keys { display: none; } #hint .touch { display: inline; } #hint { bottom: calc(150px + env(safe-area-inset-bottom)); }
+  }
+</style>
+</head>
+<body>
+<div id="view"></div>
+<div id="status" role="status">Lighting the lamps…</div>
+<div id="stick" aria-hidden="true"><i></i></div>
+<div id="hud">
+<button id="town" aria-expanded="false" aria-controls="news"><b>Ghostlight Town</b><span id="town-line"></span></button>
+<section id="news" class="panel" aria-label="Town news" hidden></section>
+<button id="places-open" aria-expanded="false" aria-controls="places">Places</button>
+<nav id="places" class="panel" aria-label="Places" hidden>
+  <h2>In town</h2><button data-view="1">Gate</button><button data-view="2">Bandstand</button><button data-view="4">Square</button><button data-view="3">Milo’s cottage</button>
+  <h2>Out and about</h2><button data-view="6">Find Milo</button><button data-view="7">Ride the ferry</button><button data-view="lake">The lake</button><button data-view="8">Starlight Camp</button>
+  <h2>From above</h2><button data-view="5">The town</button><button data-view="9">Both islands</button>
+  <p>WASD to walk, Shift to run, drag to look, E to use what’s in front of you, H to hide everything on screen.</p>
+</nav>
+<button id="spot" hidden></button>
+<section id="paper" role="dialog" aria-labelledby="paper-title" hidden><header><h2 id="paper-title"></h2><button id="paper-close">Close</button></header><div id="paper-body" tabindex="0" aria-live="polite"></div></section>
+<p id="hint"><span class="keys">WASD to walk, drag to look around</span><span class="touch">Stick to walk, drag to look around</span></p>
+</div>
+<div id="fade"></div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>
